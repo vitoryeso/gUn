@@ -2,13 +2,13 @@
 
 Console DJ básico para YouTube Music escrito em [Ship](https://ship-lang.dev/).
 
-Dois decks com platter giratório, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders de canal, crossfader equal-power, master, **equalizador por canal (3 bandas) + equalizador master (5 bandas)** com medidores de nível reais, além de uma biblioteca categorizada com busca por músicas, artistas, álbuns, EPs e playlists, navegação de artista/álbum/playlist, recentes e favoritos.
+Dois decks com platter giratório, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders, crossfader equal-power, master, equalizador Web Audio por canal/master com medidores reais e uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
 
 ## Requisitos
 
 - Linux x86-64 com o toolchain nightly do Ship (`ship`, `ship-serve`, ...) no `PATH` — instale em https://ship-lang.dev/download/.
 - `yt-dlp` **recente** no `PATH` (testado com 2026.12.12; versões antigas como 2026.03.17 retornam HTTP 403 ao baixar/resolver áudio).
-- Acesso de rede a `music.youtube.com` e aos hosts `*.googlevideo.com`.
+- Acesso de rede a `music.youtube.com`, `*.googlevideo.com`, `*.ytimg.com` e hosts de thumbnail do Google (`yt3.googleusercontent.com`, `*.ggpht.com`).
 
 ## Rodar
 
@@ -25,32 +25,58 @@ ship check apps/gUn@live
 
 ## Biblioteca
 
-Abas da biblioteca:
+Painel lateral maior (420 px, ocupa a altura da janela, rolagem própria) com abas e cards:
 
 | Aba | Conteúdo | Ação |
 |---|---|---|
-| **Músicas** | Resultados de música do YouTube Music com artista, álbum e duração | Estrela (favoritar) e botões `A`/`B` para carregar e tocar; duplo clique carrega no deck ativo |
-| **Artistas** | Cards de artistas com ouvintes mensais | Clique abre a página do artista com as top músicas |
-| **Álbuns** | Álbuns, EPs e singles do artista/busca | Clique abre o álbum com a lista de faixas |
-| **EPs** | Só resultados do tipo `EP` (busca com viés `"<termo> ep"` e filtro pelo subtipo) | Clique abre o EP com as faixas |
-| **Playlists** | Playlists da comunidade | Clique abre a playlist com as faixas |
-| **Recentes** | Últimas músicas tocadas nos decks (`localStorage gun.recent.v1`, até 50, sem duplicatas) | Campo de busca filtra em tempo real; `A`/`B` toca de novo |
-| **Favoritos** | Faixas favoritadas (`localStorage gun.favorites.v1`) | Estrela remove; `A`/`B` toca |
+| **Músicas** | Resultados de música do YouTube Music com artista, álbum e duração | Estrela (favoritar) e botões `A`/`B` para **carregar** no deck; duplo clique carrega no deck ativo |
+| **Artistas** | Cards com foto, nome e ouvintes mensais | Clique abre a página do artista |
+| **Álbuns** | Cards de álbuns, EPs e singles | Clique abre o álbum com a lista de faixas |
+| **EPs** | Só resultados do tipo `EP` (busca com viés `"<termo> ep"` e filtro pelo subtipo) | Clique abre o EP |
+| **Playlists** | Cards de playlists da comunidade | Clique abre a playlist |
+| **Recentes** | Últimas faixas carregadas nos decks (`localStorage gun.recent.v1`, até 50, sem duplicatas) | Campo de busca filtra em tempo real; `A`/`B` carrega de novo |
+| **Favoritos** | Faixas favoritadas (`localStorage gun.favorites.v1`) | Estrela remove; `A`/`B` carrega |
 
-Dentro de artista/álbum/EP/playlist há o cabeçalho com botão `←` para voltar aos resultados e a lista de faixas com estrela, `A`/`B` e duplo clique. A estrela também aparece no cabeçalho de cada deck para favoritar a faixa carregada.
+### Página do artista
+
+- Cabeçalho hero com foto/banner, nome, ouvintes mensais, chips de estatísticas e seção **Sobre** com descrição (3 linhas + `ler mais`/`ler menos`, com rolagem interna ao expandir).
+- **Top músicas**: até 100 faixas (via playlist de "Top músicas" do artista), 10 visíveis + `Ver todas`/`Ver menos`, com numeração, estrela e `A`/`B`.
+- **Álbuns**: discografia completa do artista (ex.: 56 no Queen), 12 visíveis + `Ver todas`.
+- **Singles e EPs**: discografia de singles/EPs (ex.: 27), cards com badge `EP`/`SINGLE`.
+- **Vídeos** e **Apresentações ao vivo**: faixas tocáveis extraídas de `watchEndpoint`.
+- **Incluído em** e **Playlists do artista**: cards de playlists que abrem a playlist.
+- **Os fãs também podem gostar de...**: artistas relacionados que abrem outra página de artista.
+- Navegação em pilha: abrir um álbum/playlist/artista relacionado a partir de um artista e voltar (`←`) restaura a página anterior sem refetch.
+
+### Álbum, EP e playlist
+
+- Cabeçalho hero com capa, título, subtítulo, metadados e chips de contagem.
+- Lista de faixas numerada com estrela e botões `A`/`B`; carregar não inicia o play.
+- Navegação: `←` volta para a página anterior (ex.: artista) ou para a busca.
+
+### Thumbnails
+
+Fotos de artistas/álbuns do Google (`yt3.googleusercontent.com`, `*.ggpht.com`, `lh3.googleusercontent.com`) passam pelo proxy same-origin `GET /api/thumb?u=<url>` (hosts permitidos, cache de 1 dia) para evitar bloqueio CORS/ORB; músicas usam `i.ytimg.com` direto; falhas caem para placeholder local.
+
+## Comportamento ao carregar uma faixa
+
+- Clicar em `A` ou `B` (ou duplo clique na linha) **apenas carrega** a faixa no deck: resolve a URL se necessário, pré-carrega o áudio (`preload="auto"`), posiciona em 0:00 e deixa o deck **pronto/pausado**. Nada toca automaticamente.
+- `▶` (ou `CUE`/`Space`) inicia a reprodução. `CUE` pausado começa no cue point; `CUE` tocando pausa e volta ao cue point.
+- Carregar no deck oposto não interrompe o deck que já está tocando.
+- Em erro de áudio, o retry preserva o estado `wantPlay` do deck.
 
 ## Controles DJ
 
 | Controle | Ação |
 |---|---|
-| Biblioteca `A` / `B` | Resolve a faixa, carrega no deck e começa a tocar |
+| Biblioteca `A` / `B` | Carrega a faixa no deck (pausado, sem tocar) |
 | Platter / PLAY | Play/pause do deck; o platter gira enquanto toca |
-| CUE | Tocar: volta ao cue point e pausa. Pausado: toca do cue point. `Shift+clique` define o cue point na posição atual |
+| CUE | Tocando: pausa e volta ao cue point. Pausado: toca do cue point. `Shift+clique` define o cue point na posição atual |
 | TEMPO | Ajusta `playbackRate` de 0.50× a 1.50× (duplo clique → 1.00×) |
 | Seek / waveform | Clique no seek ou na waveform para pular para a posição |
 | Pads HOT CUE (C1–C8) | Vazio: marca hot cue na posição atual. Marcado: pula para o cue (e toca). Botão direito / `Shift+clique`: limpa |
 | Pads LOOP (½s–60s) | Ativa loop temporal na posição atual a partir do pad; clique de novo desliga |
-| Faders A/B (mixer) | Volume de cada canal (GainNode no grafo de áudio) |
+| Faders A/B | Volume de cada canal (GainNode) |
 | Crossfader | Curva equal-power: −1 = só A, 0 = centro (−3 dB cada), +1 = só B (duplo clique → centro) |
 | MASTER | Volume master |
 | Teclado | `Space` play/pause do deck ativo · `A`/`B` seleciona deck · `1–8` pads · `C` cue |
@@ -59,7 +85,7 @@ Os dois decks têm elementos `<audio>` próprios: é possível tocar as duas fai
 
 ## Equalizador
 
-Rack `EQ` abaixo do mixer, no mesmo grafo Web Audio dos dois decks:
+Rack `EQ` no mesmo grafo Web Audio dos dois decks:
 
 | Grupo | Bandas | Faixa | Filtros |
 |---|---|---|---|
@@ -67,38 +93,51 @@ Rack `EQ` abaixo do mixer, no mesmo grafo Web Audio dos dois decks:
 | **MASTER EQ** | 60 · 230 · 910 · 3.6k · 14k | ±12 dB (passo 1 dB) | lowshelf 60 Hz · peaking 230/910/3600 Hz (Q 0.8) · highshelf 14 kHz |
 | **EQ · DECK B** | LOW · MID · HIGH | ±12 dB (passo 1 dB) | mesmos filtros do deck A |
 
-- Arraste para ajustar; o valor em dB aparece abaixo do slider. Duplo clique no slider zera a banda; botão `FLAT` zera o grupo inteiro.
-- Configuração persiste em `localStorage` (`gun.eq.v1`).
-- Cadeia de áudio: `MediaElementSource → 3 bandas do deck → GainNode (fader × crossfader) → AnalyserNode → 5 bandas master → GainNode master → AnalyserNode master → destination`.
-- Os medidores usam o sinal real dos `AnalyserNode` (RMS em tempo real), não mais o valor nominal dos faders.
+- Arraste para ajustar; valor em dB ao lado; duplo clique zera a banda; `FLAT` zera o grupo.
+- Persistência em `localStorage` (`gun.eq.v1`).
+- Cadeia: `MediaElementSource → EQ deck (3 bandas) → Gain (fader × crossfader) → Analyser → EQ master (5 bandas) → Gain master → Analyser master → destination`.
+- Medidores usam RMS real dos `AnalyserNode`.
 
 ## Cache e tempo de troca
 
-- **Cache de URL** em `localStorage` (`gun.urlcache.v1`, TTL 2 h, até 60 faixas) + memória da sessão. A URL direta do CDN é reutilizada por até 2 h, então voltar a uma faixa já resolvida não chama o `yt-dlp`.
-- **Prefetch**: após cada busca de músicas (ou ao abrir um artista/álbum/playlist), as 3 primeiras faixas são resolvidas em segundo plano, uma a uma; o ponto verde no resultado indica que a URL já está pronta.
-- O áudio é tocado pelo navegador via proxy same-origin `/api/audio/{id}?u=<url-do-cdn>` (um chunk de até 256 KB por request `Range`); o backend busca o range correspondente do `*.googlevideo.com` com `Range` e devolve `206 Partial Content` com `Content-Range`/`Content-Type`. O backend limita o tamanho de cada chunk e só aceita URLs `https://*.googlevideo.com` (ou `googlevideo.com`).
-- Se o CDN recusar uma URL (ex.: expirada), o frontend apaga a entrada do cache e re-resolve uma vez.
-- Trocar entre decks já carregados é imediato (cada deck mantém próprio `<audio>` e buffer). Carregar uma faixa nova pela primeira vez ainda leva ~2–4 s para o `yt-dlp` resolver.
+- **Cache de URL** em `localStorage` (`gun.urlcache.v1`, TTL 2 h, até 60 faixas) + memória da sessão.
+- **Prefetch**: após cada busca de músicas (ou ao abrir artista/álbum/playlist), as 3 primeiras faixas são resolvidas em segundo plano; o ponto verde marca faixas com URL pronta.
+- **Proxy de áudio same-origin**: `/api/audio/{id}?u=<url-do-cdn>` faz `Range` no `*.googlevideo.com` (chunk de até 256 KB por request, `206 Partial Content`, cache de 1 h) para o Web Audio API poder processar o sinal sem CORS.
+- Se o CDN recusar a URL (expirada), o frontend apaga a entrada e re-resolve uma vez.
+- Trocar entre faixas já carregadas nos dois decks é imediato; uma faixa nova ainda leva ~2–4 s para o `yt-dlp` resolver.
 
-## Como funciona
+## Endpoints
 
-| Parte | Papel |
+| Rota | Papel |
 |---|---|
-| `Api` / `Server` | Rotas: `GET /` (página), `GET /api/search/{q}` (busca legada), `GET /api/library/{filter}/{q}` (músicas/artistas/álbuns/playlists → JSON de `Item`), `GET /api/browse/{kind}/{id}` (artista/álbum/playlist → JSON de `BrowsePage` com faixas), `GET /api/stream/{id}` (resolve URL direta do áudio → JSON `{url}`), `GET /api/audio/{id}?u=<cdn>` (proxy `Range` same-origin para Web Audio) |
-| `Search` | Cliente InnerTube (WEB_REMIX, pt-BR): busca com `params` de filtro (`songs`, `artists`, `albums`, `playlists`), parser de `Item` (tipo, subtítulo, álbum, duração, thumb, subtipo Álbum/EP/Single/Artista) e `browse` genérico de artista/álbum/playlist com cabeçalho e faixas |
-| `Audio` | Resolve a URL direta do melhor áudio com `yt-dlp -f bestaudio/best -g`, valida com `Range: bytes=0-1023` no CDN (até 4 tentativas) e faz o proxy de ranges para o navegador |
-| `Page` | Página HTML/CSS/JS autocontida embutida no binário: biblioteca, abas, navegação de artista/álbum/playlist, recentes/favoritos, 2 decks, pads, mixer, equalizador Web Audio e cache/prefetch no navegador |
+| `GET /` | Página HTML/CSS/JS autocontida |
+| `GET /api/search/{q}` | Busca legada (tracks) |
+| `GET /api/library/{filter}/{q}` | Busca categorizada (`songs`, `artists`, `albums`, `playlists`) → `Array(Item)` |
+| `GET /api/browse/{kind}/{id}` | Página `artist`, `album` ou `playlist` → `BrowsePage` com `tracks`, `sections`, `description`, `meta` |
+| `GET /api/stream/{id}` | Resolve e valida URL direta de áudio via `yt-dlp` (até 4 tentativas) → `{url}` |
+| `GET /api/audio/{id}?u=<cdn>` | Proxy de áudio same-origin com suporte a `Range` |
+| `GET /api/thumb?u=<google-url>` | Proxy de thumbnails Google same-origin (cache 1 dia) |
 
-> Nota técnica: a rota `/api/stream/{id}` responde com `Connection: close`. Sem isso, no Ship nightly atual, uma conexão keep-alive reutilizada depois de um handler que chama `Std.Process.output` (o `yt-dlp`) fica pendurada na requisição seguinte.
+### Backend de browse
+
+- `Search.browse` base via InnerTube (`youtubei/v1/browse`, WEB_REMIX, pt-BR).
+- Para `artist`, além do browse base, busca:
+  - playlist "Top músicas" (`musicShelfRenderer.bottomEndpoint.browseEndpoint.browseId`) → até ~100 faixas;
+  - discografia (`MPAD` + `artistId`, params de álbuns e de singles/EPs) → 50+ álbuns e 20+ singles/EPs;
+  - carrosséis da página do artista (vídeos, apresentações ao vivo, playlists, artistas relacionados) e descrição/`monthlyListenerCount`.
+- `Item` unifica faixas (`kind: "song"`) e coleções (`album`, `artist`, `playlist`) com `subtitle`, `detail`, `duration`, `thumb`, `subtype`.
+- `BrowseSection` = `{title, kind, items: Array(Item)}` com `kind` `songs`/`albums`/`artists`/`playlists`.
+
+> Nota técnica: `/api/stream/{id}` responde com `Connection: close`. Sem isso, no Ship nightly atual, uma conexão keep-alive reutilizada depois de um handler que chama `Std.Process.output` (`yt-dlp`) fica pendurada na requisição seguinte.
 
 ## Limitações
 
 - Uso pessoal/local, um único usuário; sem login, playlists próprias ou biblioteca no servidor.
-- Sem paginação: busca e páginas de artista/álbum/playlist usam o primeiro lote que o YouTube Music devolve (artista = 5 top músicas; álbum/playlist = lote inicial, ex. 9–10 faixas em playlists; busca = 20 itens).
-- A aba **EPs** enviesa a consulta com `" ep"` e mantém só subtipo `EP`; resultados podem incluir karaokês/epônimos devolvidos pelo próprio YouTube Music.
-- Thumbnails de artistas/álbuns vindos de `yt3.googleusercontent.com` às vezes são recusados pelo CDN; a UI cai para um placeholder local (músicas usam `i.ytimg.com` diretamente).
-- O áudio trafega pelo backend Ship (proxy) porque o `googlevideo.com` não envia cabeçalhos CORS; com isso o Web Audio API pode processar o sinal. Cada range é limitado a 256 KB e não há streaming contínuo chunk-a-chunk no proxy (o navegador pede o próximo range conforme precisa; no localhost é imperceptível, via túnel SSH a latência por range aparece).
+- Sem paginação além do lote que o YouTube Music fornece (top músicas 100, discografia 56 álbuns/27 singles, buscadores ~20 itens).
+- A aba **EPs** enviesa a consulta com `" ep"` e mantém só subtipo `EP`; resultados podem incluir karaokês/epônimos devolvidos pelo YouTube Music.
+- Thumbnails passam pelo backend (custo de latência extra para 84+ imagens por página de artista; carregamento é lazy e em cache por 1 dia no navegador).
+- O áudio trafega pelo backend Ship (proxy) para o Web Audio API; cada range é limitado a 256 KB.
 - Mixer sem efeitos além do EQ (sem delay/reverb/flanger).
 - A waveform é um padrão visual determinístico por ID da faixa (não é análise de amplitude do áudio).
 - Tempo/pitch altera `playbackRate` (sem time-stretch de qualidade DJ).
-- A versão do cliente InnerTube usada na busca está fixa em `Search.request_body`; se o YouTube mudar, atualize `clientVersion`.
+- A versão do cliente InnerTube usada está fixa em `Search.search_context` (`clientVersion`); se o YouTube mudar, atualize.
