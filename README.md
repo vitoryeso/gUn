@@ -2,7 +2,7 @@
 
 Console DJ básico para YouTube Music escrito em [Ship](https://ship-lang.dev/).
 
-Dois decks com platter giratório, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders de canal, crossfader equal-power e master, busca no catálogo do YouTube Music e cache de URLs resolvidas com prefetch.
+Dois decks com platter giratório, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders de canal, crossfader equal-power e master, além de uma biblioteca categorizada com busca por músicas, artistas, álbuns, EPs e playlists, navegação de artista/álbum/playlist, recentes e favoritos.
 
 ## Requisitos
 
@@ -23,7 +23,23 @@ Para validar a tipagem/efeitos:
 ship check apps/gUn@live
 ```
 
-## Controles
+## Biblioteca
+
+Abas da biblioteca:
+
+| Aba | Conteúdo | Ação |
+|---|---|---|
+| **Músicas** | Resultados de música do YouTube Music com artista, álbum e duração | Estrela (favoritar) e botões `A`/`B` para carregar e tocar; duplo clique carrega no deck ativo |
+| **Artistas** | Cards de artistas com ouvintes mensais | Clique abre a página do artista com as top músicas |
+| **Álbuns** | Álbuns, EPs e singles do artista/busca | Clique abre o álbum com a lista de faixas |
+| **EPs** | Só resultados do tipo `EP` (busca com viés `"<termo> ep"` e filtro pelo subtipo) | Clique abre o EP com as faixas |
+| **Playlists** | Playlists da comunidade | Clique abre a playlist com as faixas |
+| **Recentes** | Últimas músicas tocadas nos decks (`localStorage gun.recent.v1`, até 50, sem duplicatas) | Campo de busca filtra em tempo real; `A`/`B` toca de novo |
+| **Favoritos** | Faixas favoritadas (`localStorage gun.favorites.v1`) | Estrela remove; `A`/`B` toca |
+
+Dentro de artista/álbum/EP/playlist há o cabeçalho com botão `←` para voltar aos resultados e a lista de faixas com estrela, `A`/`B` e duplo clique. A estrela também aparece no cabeçalho de cada deck para favoritar a faixa carregada.
+
+## Controles DJ
 
 | Controle | Ação |
 |---|---|
@@ -44,7 +60,7 @@ Os dois decks têm elementos `<audio>` próprios: é possível tocar as duas fai
 ## Cache e tempo de troca
 
 - **Cache de URL** em `localStorage` (`gun.urlcache.v1`, TTL 2 h, até 60 faixas) + memória da sessão. A URL direta do CDN é reutilizada por até 2 h, então voltar a uma faixa já resolvida não chama o `yt-dlp`.
-- **Prefetch**: após cada busca, as 3 primeiras faixas são resolvidas em segundo plano, uma a uma; o ponto verde no resultado indica que a URL já está pronta.
+- **Prefetch**: após cada busca de músicas (ou ao abrir um artista/álbum/playlist), as 3 primeiras faixas são resolvidas em segundo plano, uma a uma; o ponto verde no resultado indica que a URL já está pronta.
 - O áudio em si **não** é armazenado em cache/baixado pelo backend: o navegador faz streaming direto do `*.googlevideo.com` em chunks `Range`. Se o CDN recusar uma URL (ex.: expirada), o frontend apaga a entrada e re-resolve uma vez.
 - Trocar entre decks já carregados é imediato (cada deck mantém próprio `<audio>` e buffer). Carregar uma faixa nova pela primeira vez ainda leva ~2–4 s para o `yt-dlp` resolver.
 
@@ -52,17 +68,20 @@ Os dois decks têm elementos `<audio>` próprios: é possível tocar as duas fai
 
 | Parte | Papel |
 |---|---|
-| `Api` / `Server` | Rotas HTTP: `GET /` (página), `GET /api/search/{q}` (busca → JSON), `GET /api/stream/{id}` (resolve a URL direta do áudio → JSON `{url}`) |
-| `Search` | Chama o endpoint InnerTube `youtubei/v1/search` (WEB_REMIX, pt-BR) e converte o JSON dinâmico (`Std.Wire.Value`) em `Std.Array(Track)` |
+| `Api` / `Server` | Rotas: `GET /` (página), `GET /api/search/{q}` (busca legada), `GET /api/library/{filter}/{q}` (músicas/artistas/álbuns/playlists → JSON de `Item`), `GET /api/browse/{kind}/{id}` (artista/álbum/playlist → JSON de `BrowsePage` com faixas), `GET /api/stream/{id}` (resolve URL direta do áudio → JSON `{url}`) |
+| `Search` | Cliente InnerTube (WEB_REMIX, pt-BR): busca com `params` de filtro (`songs`, `artists`, `albums`, `playlists`), parser de `Item` (tipo, subtítulo, álbum, duração, thumb, subtipo Álbum/EP/Single/Artista) e `browse` genérico de artista/álbum/playlist com cabeçalho e faixas |
 | `Audio` | Resolve a URL direta do melhor áudio com `yt-dlp -f bestaudio/best -g`, valida com uma requisição `Range: bytes=0-1023` no CDN e repete até 4 vezes se o CDN rejeitar a URL |
-| `Page` | Página HTML/CSS/JS autocontida embutida no binário: biblioteca, 2 decks, pads, mixer e cache/prefetch no navegador |
+| `Page` | Página HTML/CSS/JS autocontida embutida no binário: biblioteca, abas, navegação de artista/álbum/playlist, recentes/favoritos, 2 decks, pads, mixer e cache/prefetch no navegador |
 
 > Nota técnica: a rota `/api/stream/{id}` responde com `Connection: close`. Sem isso, no Ship nightly atual, uma conexão keep-alive reutilizada depois de um handler que chama `Std.Process.output` (o `yt-dlp`) fica pendurada na requisição seguinte.
 
 ## Limitações
 
-- Uso pessoal/local, um único usuário; sem login, playlists ou biblioteca persistente.
+- Uso pessoal/local, um único usuário; sem login, playlists próprias ou biblioteca no servidor.
+- Sem paginação: busca e páginas de artista/álbum/playlist usam o primeiro lote que o YouTube Music devolve (artista = 5 top músicas; álbum/playlist = lote inicial, ex. 9–10 faixas em playlists; busca = 20 itens).
+- A aba **EPs** enviesa a consulta com `" ep"` e mantém só subtipo `EP`; resultados podem incluir karaokês/epônimos devolvidos pelo próprio YouTube Music.
+- Thumbnails de artistas/álbuns vindos de `yt3.googleusercontent.com` às vezes são recusados pelo CDN; a UI cai para um placeholder local (músicas usam `i.ytimg.com` diretamente).
 - Mixer sem EQ/efeitos por limitação de CORS: áudio direto de `googlevideo.com` não pode passar por `Web Audio API` (MediaElementSource ficaria mudo), então faders/crossfader/master atuam sobre `audio.volume`.
 - A waveform é um padrão visual determinístico por ID da faixa (não é análise de amplitude do áudio).
-- Tempo/pitch altera `playbackRate` (as mesmas mudanças de velocidade do `<audio>`; sem time-stretch de qualidade DJ).
+- Tempo/pitch altera `playbackRate` (sem time-stretch de qualidade DJ).
 - A versão do cliente InnerTube usada na busca está fixa em `Search.request_body`; se o YouTube mudar, atualize `clientVersion`.
