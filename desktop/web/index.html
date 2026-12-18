@@ -3826,7 +3826,11 @@
       btn.addEventListener('click', function () {
         state.queue = set.tracks.map(normalizeTrack).filter(Boolean);
         saveQueue();
+        state.browse = null;
+        state.browseStack = [];
+        state.sectionExpanded = {};
         exitBrowseView();
+        hideBrowseHead();
         switchPanel('queue');
         renderQueue();
         setActiveNav('nav-controls');
@@ -3868,6 +3872,11 @@
       return;
     }
     if (!state.queue.length) {
+      state.browse = null;
+      state.browseStack = [];
+      state.sectionExpanded = {};
+      exitBrowseView();
+      hideBrowseHead();
       switchPanel('queue');
       setStatus('A SEGUIR está vazia — adicione faixas pelo ＋ antes de salvar um set.');
       return;

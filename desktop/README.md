@@ -95,8 +95,11 @@ diagnóstico; o padrão tenta InnerTube primeiro).
   de thumbnails.
 - `desktop_app.py` — sobe o servidor em `127.0.0.1` (porta livre por padrão) e
   abre a janela WebView2.
-- `web/index.html` — UI extraída de `Page.html` no commit `d1ed809` do app Ship.
-  Se a UI Ship mudar, sincronize este arquivo novamente.
+- `web/index.html` — UI com o redesign v2 (controladora, sidebar, A SEGUIR/sets,
+  Master Output STFT/FFT/SCOPE e mini-player duplo), mantida em sincronia com
+  `Page.html` do app Ship. Se a UI Ship mudar, sincronize este arquivo novamente.
+- `web/brand-gun.png` e `web/brand-wm.png` — logo e wordmark da topbar (servidos
+  em `/brand-gun.png` e `/brand-wm.png` pelo backend desktop).
 - `requirements.txt` — dependências de runtime.
 - `build.ps1` — build PyInstaller para Windows x64.
 - `build_installers.ps1` — compila `gUnSetup-1.0.0.exe` (Inno) e `gUn-1.0.0.msi` (WiX); instala as extensões WiX UI/Util em `~/.wix` se faltarem.

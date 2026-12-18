@@ -1,8 +1,10 @@
 # gUn
 
-Console DJ básico para YouTube Music escrito em [Ship](https://ship-lang.dev/).
+Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/).
 
-Dois decks com platter giratório, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders, crossfader equal-power, master, saídas independentes MASTER + FONE (PFL) e equalizador Web Audio por canal/master com medidores reais, além de uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
+Dois decks com capa/platter, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders, crossfader equal-power, master, saídas independentes MASTER + FONE (PFL) e equalizador Web Audio por canal/master com medidores reais, além de uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
+
+A interface **redesign v2** (_controladora_) traz barra lateral de navegação e sets, palco central com os dois decks, painel direito com abas **BIBLIOTECA / A SEGUIR**, rack inferior de **MASTER EQ + SAÍDAS**, visualizador **MASTER OUTPUT** (HEAT/FFT/SCOPE) e barra inferior de mini-player dupla. A paleta é preta/cinza com vermelho e aço apenas para estado (progresso, PFL, deck A/B).
 
 ## Requisitos
 
@@ -57,13 +59,29 @@ python -m venv .venv
 .\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.0.0.exe e gUn-1.0.0.msi
 ```
 
-O executável embute Python, `requests`, `yt-dlp` e a UI (`desktop/web/index.html`, extraída de `Page.html`); requer WebView2 Runtime (padrão no Windows 10/11). Cookies opcionais: `GUN_COOKIES`, `%APPDATA%\gUn\cookies.txt` ou `%USERPROFILE%\.config\gun\cookies.txt`; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
+O executável embute Python, `requests`, `yt-dlp` e a UI redesign v2 (`desktop/web/index.html`, mantida em sincronia com `Page.html` do app Ship); requer WebView2 Runtime (padrão no Windows 10/11). Cookies opcionais: `GUN_COOKIES`, `%APPDATA%\gUn\cookies.txt` ou `%USERPROFILE%\.config\gun\cookies.txt`; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
 
 Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/icon.*`) para diferenciar o instalador do `gUn.exe`/atalhos (ícone escuro original). O MSI tem wizard em português com tela final **“Concluído”** e checkbox **“Iniciar gUn”** marcado (abre o app ao clicar em Concluir). O MSI não controla o ícone do arquivo `.msi` no Explorer (Windows usa o ícone genérico de pacote MSI); o cinza aparece no ARP e o setup Inno usa o ícone cinza embutido.
 
+## Interface (redesign v2)
+
+| Região | Conteúdo |
+|---|---|
+| Topbar | Hamburger (recolhe/expande a lateral), logo gUn, busca, status e **PROVA** |
+| Sidebar | **Controladora**, **Explorar**, **Biblioteca**, botão **+ Novo set** e atalhos Favoritos/Recentes + sets salvos |
+| Controladora | Deck A · mixer estreito (EQ 3 bandas por deck embutido, faders, crossfader) · Deck B; abaixo **MASTER OUTPUT** e rack **MASTER EQ + SAÍDAS** |
+| Painel direito | Abas **BIBLIOTECA** (busca e listas) e **A SEGUIR** (fila de preparação, contador no badge) |
+| Barra inferior | Mini-decks A/B clicáveis (selecionam o deck ativo), capa, título/artista, tempo e progresso de cada deck + crossfader espelhado |
+
+- **A SEGUIR**: o botão `＋` em cada faixa enfileira a música (`localStorage gun.queue.v1`, até 100, sem duplicar). A aba permite carregar em `A`/`B`, remover item ou `LIMPAR` a fila.
+- **Sets**: `+ Novo set` abre um modal próprio (sem `prompt` nativo, compatível com WebView2) e salva uma cópia da fila A SEGUIR em `localStorage gun.sets.v1` (até 30 sets). Clicar num set recarrega suas faixas em A SEGUIR; `×` abre confirmação para remover.
+- **Explorar / páginas**: abrir artista, álbum ou playlist substitui o console por uma página completa (hero grande + seções em tela cheia); o playback continua na barra inferior. `←` volta para a tela anterior (pilha) ou para a biblioteca.
+- **Master Output**: `HEAT` = espectrograma waterfall STFT logarítmico; `FFT` = espectro log de 64 bandas com peak-hold; `SCOPE` = forma de onda no domínio do tempo. Lê o `AnalyserNode` master (pós-master EQ), mostra RMS em dB no cabeçalho (`−∞ dB` em silêncio) e alterna modos pelos botões ou clique no canvas.
+- **Master EQ + SAÍDAS** ficam no rack inferior; **EQ A/B** ficam dentro do mixer. Todos os IDs/controles de áudio continuam os mesmos.
+
 ## Biblioteca
 
-Painel lateral maior (420 px, ocupa a altura da janela, rolagem própria) com abas e cards:
+Painel direito fixo (328–380 px conforme a largura, ocupa a altura da janela, rolagem própria) com abas, chips e cards:
 
 | Aba | Conteúdo | Ação |
 |---|---|---|
@@ -109,6 +127,10 @@ Fotos de artistas/álbuns do Google (`yt3.googleusercontent.com`, `*.ggpht.com`,
 | Controle | Ação |
 |---|---|
 | Biblioteca `A` / `B` | Carrega a faixa no deck (pausado, sem tocar) |
+| Biblioteca `＋` | Adiciona a faixa à fila **A SEGUIR** |
+| Mini-decks na barra inferior | Clique seleciona o deck ativo; mostram capa, título/artista, tempo e progresso |
+| Platter (arrastar / roda) | Arrastar o prato faz scratch/seek; roda do mouse avança/volta (Shift = 2 s); clique simples no prato vazio alterna play |
+| Sidebar | Controladora/Explorar/Biblioteca, + Novo set e atalhos Favoritos/Recentes/sets |
 | Platter / PLAY | Play/pause do deck; o platter gira enquanto toca |
 | CUE | Tocando: pausa e volta ao cue point. Pausado: toca do cue point. `Shift+clique` define o cue point na posição atual |
 | TEMPO | Ajusta `playbackRate` de 0.50× a 1.50× (duplo clique → 1.00×) |
@@ -251,13 +273,15 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 
 ## Limitações
 
-- Uso pessoal/local, um único usuário; sem login, playlists próprias ou biblioteca no servidor.
+- Uso pessoal/local, um único usuário; **não há tela de login/Conta na UI** (cookies opcionais são lidos de `GUN_COOKIES`/arquivo/env; no desktop, os caminhos em `%APPDATA%\gUn\cookies.txt` etc.), sem playlists próprias ou biblioteca no servidor.
+- Sets e A SEGUIR são locais do navegador; não sincronizam entre máquinas.
+- O **Master Output** e a waveform do deck são visualizações; a waveform principal ainda é padrão visual determinístico por ID, não análise de amplitude da faixa.
 - Sem paginação além do lote que o YouTube Music fornece (top músicas 100, discografia 56 álbuns/27 singles, buscadores ~20 itens).
 - A aba **EPs** enviesa a consulta com `" ep"` e mantém só subtipo `EP`; resultados podem incluir karaokês/epônimos devolvidos pelo YouTube Music.
 - Thumbnails passam pelo backend (custo de latência extra para 84+ imagens por página de artista; carregamento é lazy e em cache por 1 dia no navegador).
 - O áudio trafega pelo backend Ship (proxy) para o Web Audio API; cada range é limitado a 256 KB.
 - Mixer sem efeitos além do EQ (sem delay/reverb/flanger).
 - PFL manda o áudio bruto do deck (pré-fader/pré-EQ) para a saída FONE; a sincronização do `cueAudio` busca acompanhar o deck principal (correções de posição em saltos > 120 ms). `PFL DLY` é um atraso manual (0 por padrão); `AUTO` usa a latência reportada pelo navegador (não faz loopback físico nem mede o atraso acústico/DAC real), e `TESTE` serve para conferir/ajustar de ouvido.
-- A waveform é um padrão visual determinístico por ID da faixa (não é análise de amplitude do áudio).
+- A waveform dos decks é um padrão visual determinístico por ID da faixa (não é análise de amplitude do áudio); apenas o **MASTER OUTPUT** usa o sinal real do `AnalyserNode` master (HEAT/FFT/SCOPE).
 - Tempo/pitch altera `playbackRate` (sem time-stretch de qualidade DJ).
 - A versão do cliente InnerTube usada está fixa em `Search.search_context` (`clientVersion`); se o YouTube mudar, atualize.
