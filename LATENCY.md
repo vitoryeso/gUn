@@ -36,37 +36,54 @@ O `AnalyserNode` fica imediatamente antes do destino do `AudioContext`; o que ve
 - O `visitorData` volta no JSON (`{url, visitor, source}`), é guardado pelo frontend em `localStorage` (`gun.visitor.v1`) e reenviado como `?v=`; só a primeira resolução busca a home do YouTube.
 - Se a resolução direta falhar (ou o host não for `*.googlevideo.com`), cai para `yt-dlp` com validação de Range.
 
-Medições no servidor (`curl` no próprio `yalien`, `/api/stream/{id}`):
+Medições no servidor (`curl` no próprio `yalien`, `/api/stream/{id}`, 17/12/2026 ~23:55 BRT):
 
 | Caso | Tempo total | `Server-Timing` | Fonte |
 |---|---:|---:|---|
-| Primeira resolução (sem `visitorData`) | **739 ms** | `gun_resolve;dur=738` | `innertube` |
-| Resolução seguinte (com `?v=`) | **138 ms** | `gun_resolve;dur=137` | `innertube` |
+| Primeira resolução (sem `visitorData`) | **600 ms** | `gun_resolve;dur=591` | `innertube` |
+| Resoluções seguintes (com `?v=`, 3 amostras) | **162–174 ms** | `gun_resolve;dur=154–166` | `innertube` |
 
 Antes (só `yt-dlp`), a mesma resolução levava ~3,0 s no servidor e ~3,7 s de `load.total` no browser.
 
-## Caminho de áudio já resolvido (cache)
+## Benchmark completo (17/12/2026, 23:53 BRT)
 
-Com a faixa já em `gun.urlcache.v1` e `preload="metadata"` (medição no Chromium via túnel SSH `xmain → yalien`):
+Executado no Chromium real (xmain → túnel SSH para yalien) pelo botão **PROVA → Rodar benchmark** com `gunLatency.benchmark({coldRuns:3, warmRuns:20, cueRuns:20})`, faixa **Bohemian Rhapsody** (YTM).
 
-| Métrica | Valor |
-|---|---:|
-| `load.total_ms` (metadata/canplay) | 490 ms |
-| `play.playing_ms` | 5,2 ms |
-| `play.ttfa_signal_ms` | **12,4 ms** |
-| `play.ttfa_output_est_ms` | **62,4 ms** (`12,4 + 10 + 40`) |
+Ambiente reportado pelo benchmark: Chrome 159, Windows 10 x64, 16 threads, 32 GB, viewport 1365×768 DPR 1.25; `AudioContext` `running`, 48 kHz, `baseLatency=10 ms`, `outputLatency=40 ms`; 5 URLs em cache; 126 registros instrumentados.
+
+| Cenário | Métrica | n | p50 | p95 | p99 |
+|---|---|---:|---:|---:|---:|
+| **cold** | `load.total_ms` | 3 | 3700 ms | 3725 ms | 3728 ms |
+| **cold** | `load.resolve_ms` | 3 | 2384 ms | 3045 ms | 3104 ms |
+| **cold** | `resolve.server_ms` | 3 | 162 ms | 183 ms | 185 ms |
+| **cold** | `proxy.server_upstream_ms` | 3 | 82 ms | 150 ms | 156 ms |
+| **cold** | `play.ttfa_signal_ms` | 3 | 6,7 ms | 8,0 ms | 8,1 ms |
+| **cold** | `play.ttfa_output_est_ms` | 3 | 56,7 ms | 58,0 ms | 58,1 ms |
+| **warm** | `load.total_ms` | 20 | 3,85 ms | 24,3 ms | 320,6 ms |
+| **warm** | `play.playing_ms` | 20 | 0,3 ms | 1,32 ms | 1,54 ms |
+| **warm** | `play.ttfa_signal_ms` | 20 | 5,75 ms | 12,11 ms | 12,18 ms |
+| **warm** | `play.ttfa_output_est_ms` | 20 | 55,75 ms | 62,11 ms | 62,18 ms |
+| **warm** | `play.new_requests` | 20 | 0 | 0,05 | 0,81 |
+| **warm** | `seek.seeked_ms` | 20 | 0,5 ms | 90,0 ms | 1445 ms |
+| **cued** | `load.total_ms` | 20 | 3,95 ms | 4,43 ms | 4,89 ms |
+| **cued** | `play.playing_ms` | 20 | 0,3 ms | 0,4 ms | 0,4 ms |
+| **cued** | `play.ttfa_signal_ms` | 20 | 6,4 ms | 11,12 ms | 11,34 ms |
+| **cued** | `play.ttfa_output_est_ms` | 20 | 56,4 ms | 61,12 ms | 61,34 ms |
+| **cued** | `play.new_requests` | 20 | 0 | 0 | 0 |
+| **cued** | `seek.seeked_ms` | 20 | 1,1 ms | 2,01 ms | 2,08 ms |
 
 O deck não baixa a faixa inteira ao carregar: `preload="metadata"`; ao pausar, o page muda para `preload="none"`, o `networkState` volta a `1` (idle) e o `buffered.end` para de crescer. Ao dar play novamente, volta para `preload="auto"`.
 
 ### O que isso prova
 
-1. **No play de faixa já carregada**, o gUn não adiciona espera artificial: `playing` em ~5 ms, primeiro sinal no analisador em 12,4 ms, e o restante é o pipeline reportado pelo browser (`12,4 + 10 + 40 = 62,4 ms`). A medição do sinal usa polling de ~2 ms (resolução efetiva ~4 ms).
+1. **No play de faixa já carregada**, o gUn não adiciona espera artificial: `playing` em ~0,3 ms; primeiro sinal no analisador em **6,4 ms p50** (cued) / **5,75 ms p50** (warm); nenhuma requisição nova durante o play no caminho cued (`new_requests = 0` em 20/20). O restante é o pipeline reportado pelo browser (`6,4 + 10 + 40 = 56,4 ms`). A medição do sinal usa polling de ~2 ms (resolução efetiva ~4 ms).
 2. **O que o browser não mostra** é o buffer físico depois do `AudioContext`. `baseLatency`/`outputLatency` são estimativas do Chromium; para fechar a prova física é preciso loopback de áudio (cabo/placa ou captura WASAPI/ALSA).
-3. **A resolução fria agora é dominada por rede/YouTube**, não por `yt-dlp`: 739 ms na primeira vez e 138 ms com `visitorData` em cache. Se o YouTube bloquear o IP com "Sign in to confirm you're not a bot" (ex.: excesso de testes automatizados), tanto InnerTube quanto `yt-dlp` falham até o cooldown do IP; faixas já em `gun.urlcache.v1` continuam tocando.
+3. **A resolução fria ainda é dominada por rede/YouTube**, não por `yt-dlp`: no servidor local a primeira resolução leva ~600 ms e as seguintes com `visitorData` ~160 ms; no browser via túnel, `load.total_ms` cold ficou em ~3,7 s p50 (o `Server-Timing` foi só ~160 ms, então a diferença é rede/túnel/validação e variabilidade externa). O primeiro cold do lote foi 1,0 s; os outros dois ~3,7 s. Se o YouTube bloquear o IP com "Sign in to confirm you're not a bot" (ex.: excesso de testes automatizados), tanto InnerTube quanto `yt-dlp` falham até o cooldown do IP; faixas já em `gun.urlcache.v1` continuam tocando.
+4. **Seek**: no caminho cued o seek fica em 1,1 ms p50 e 2,01 ms p95; no warm com seek para 25% da faixa, p50 0,5 ms mas p95 90 ms / p99 1,45 s quando o proxy precisa buscar um `Range` novo no CDN.
 
 ## Limites
 
-1. Os números de browser incluem o túnel SSH `xmain → yalien`; o `Server-Timing` separa o tempo do servidor do caminho cliente-servidor.
+1. Os números de browser incluem o túnel SSH `xmain → yalien`; o `Server-Timing` separa o tempo do servidor do caminho cliente-servidor. O benchmark cold de 23:53 BRT reflete essa latência adicional: `resolve.server_ms` ~162 ms enquanto o `fetch` no browser levou ~2,4–3,1 s.
 2. `seek.seeked_ms` mede eventos do `<audio>`, não a chegada do som ao falante.
 3. O benchmark altera o deck A para a faixa de teste e restaura os valores de mixer que ele mesmo alterou para garantir sinal. Faixas em reprodução são pausadas.
 4. Sem loopback físico, a latência até o falante é `ttfa_output_est_ms` (lower bound reportado pelo Chromium), não uma medição acústica.
