@@ -116,7 +116,9 @@ python tools/calibrate_pfl_loopback.py --cdp http://127.0.0.1:9333 --runs 9 --ap
 
 O script zera temporariamente o `PFL DLY`, faz um disparo de aquecimento, captura simultaneamente o loopback WASAPI do dispositivo MASTER e do FONE enquanto o **TESTE** toca beeps sincronizados de 1 kHz, calcula a mediana da diferença de chegada e (com `--apply`) grava o valor em `PFL DLY`.
 
-Exemplo real medido: BEHRINGER OUT 1-2 → LG FULL HD deu mediana `−0,77 ms` (aplicado `−1 ms`), enquanto BEHRINGER OUT 1-2 → S/PDIF deu `−45,59 ms` (aplicado `−46 ms`) — o `AUTO` do navegador informava apenas `−1 ms`, pois não vê o buffer do endpoint S/PDIF. Tabela completa em [`LATENCY.md`](LATENCY.md).
+Também mede a **latência absoluta** de cada endpoint (`agendamento do TESTE → onset no loopback`, ex.: ~31–34 ms em BEHRINGER/LG) e salva um JSON por par e por dispositivo de loopback em `~/.config/gun/pfl-calibration.json` (ou `--json CAMINHO`), com `abs_ms` por lado, `diff_ms`, `suggested_pfl_dly_ms`, `applied`/`applied_value_ms` e timestamps. O JSON é mesclado entre execuções (`pairs` e `devices`).
+
+Exemplos reais medidos: BEHRINGER OUT 1-2 → LG FULL HD: 9 runs deram `MASTER abs 33,85 ms`, `FONE abs 32,64 ms`, `diff +1,31 ms` → `PFL DLY +1 ms` (outra sessão com 5 runs deu `−0,77 ms`); BEHRINGER OUT 1-2 → S/PDIF deu `−45,59 ms` → `−46 ms`, enquanto o `AUTO` do navegador informava `−1 ms` porque não vê o buffer do endpoint S/PDIF. A variação entre sessões é ~±3 ms pelo alinhamento dos streams de loopback; prefira `--runs 9`. Tabela completa em [`LATENCY.md`](LATENCY.md).
 
 ## Equalizador
 

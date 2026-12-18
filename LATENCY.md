@@ -138,6 +138,29 @@ Para medir diferenças reais de dispositivo, o script externo `tools/calibrate_p
 - Sinal: `diff = chegada(MASTER) − chegada(FONE)`. Positivo → MASTER chegou depois → atrasar FONE (valor positivo); negativo → atrasar MASTER (valor negativo).
 - **A divergência no par BEHRINGER → S/PDIF é a prova da limitação do AUTO:** o navegador informou `−1 ms`, mas o loopback real mediu `−45,6 ms` (buffer do endpoint S/PDIF). Para compensação de hardware real, use o script externo.
 - O script aplica o valor no gUn com `--apply` (testado: gravou `-1 ms` no `PFL DLY`); em SPLIT CUE ou mesma saída retorna `0 ms` sem tocar no loopback.
+- **Latência absoluta por endpoint:** além do diff, o script mede `agendamento do TESTE → onset no loopback` para cada dispositivo. Exemplo (9 runs, BEHRINGER OUT 1-2 → LG FULL HD): `MASTER abs` mediana **33,85 ms** (31,32–35,87), `FONE abs` mediana **32,64 ms** (29,89–37,48), `diff` mediana **+1,31 ms** → `PFL DLY +1 ms`. Em outra sessão (3 runs, `--apply`) deu `M 30,94 / F 33,06 / diff −2,72 ms` → `−3 ms`; a variação entre sessões é ~±3 ms pelo alinhamento do início dos streams de loopback — use 9+ execuções. Os valores absolutos ficam na mesma ordem dos **33,91 ms** medidos no loopback do clique em ▶ (seção anterior).
+- **JSON de calibração por dispositivo:** por padrão grava em `~/.config/gun/pfl-calibration.json` (ou `--json CAMINHO`), mantendo pares e dispositivos:
+  ```json
+  {
+    "version": 1,
+    "pairs": {
+      "MASTER -> FONE": {
+        "measured_at": "...",
+        "master": { "label": "...", "sink_id": "...", "loopback": "...", "abs_ms": { "n": 9, "median": 33.85, "min": 31.32, "max": 35.87, "mean": 33.35 } },
+        "cue": { "label": "...", "sink_id": "...", "loopback": "...", "abs_ms": { "n": 9, "median": 32.64, "min": 29.89, "max": 37.48, "mean": 32.81 } },
+        "diff_ms": { "n": 9, "median": 1.31, "min": -1.61, "max": 3.53, "mean": 0.55 },
+        "suggested_pfl_dly_ms": 1,
+        "applied": false,
+        "applied_value_ms": null,
+        "runs": 9,
+        "target_delay_ms": 249.9
+      }
+    },
+    "devices": {
+      "<loopback>": { "loopback": "...", "last_label": "...", "last_sink_id": "...", "last_abs_ms": 33.85, "last_abs_range_ms": [31.32, 35.87], "last_n": 9, "updated_at": "..." }
+    }
+  }
+  ```
 - Uso:
   ```sh
   python tools/calibrate_pfl_loopback.py --cdp http://127.0.0.1:9333 --runs 9 --apply

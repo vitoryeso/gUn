@@ -6,19 +6,25 @@ Pré-requisitos (Windows):
   - Chrome iniciado com --remote-debugging-port=9333 (ou passe --cdp).
   - Python com: numpy, soundcard, requests, websocket-client.
 
-O script zera temporariamente o PFL DLY, dispara o botão TESTE (beep de 1 kHz
+O script zera temporariamente o PFL DLY, dispara o tom de teste (beep de 1 kHz
 sincronizado no MASTER e no FONE), captura o loopback dos dois dispositivos
-simultaneamente e calcula a diferença de chegada. Positivo = MASTER chegou
-depois -> FONE precisa de atraso positivo; negativo = FONE chegou depois ->
-MASTER precisa de atraso (valor negativo no PFL DLY).
+simultaneamente, mede a latência absoluta de cada endpoint (agendamento do
+TESTE -> onset capturado no loopback) e calcula a diferença de chegada.
+Positivo = MASTER chegou depois -> FONE precisa de atraso positivo; negativo =
+FONE chegou depois -> MASTER precisa de atraso (valor negativo no PFL DLY).
+
+Salva um JSON de calibração por par de saídas e por dispositivo de loopback
+(padrão: ~/.config/gun/pfl-calibration.json; use --json para outro caminho).
 
 Exemplo:
-  python tools/calibrate_pfl_loopback.py --cdp http://127.0.0.1:9333 --runs 5 --apply
+  python tools/calibrate_pfl_loopback.py --cdp http://127.0.0.1:9333 --runs 9 --apply
   python tools/calibrate_pfl_loopback.py --master-loopback BEHRINGER --cue-loopback "LG FULL HD"
 """
 
 import argparse
+from datetime import datetime
 import json
+from pathlib import Path
 import re
 import statistics
 import sys
@@ -116,7 +122,7 @@ def find_loopback(devices, label, override=None):
     return best, best_score
 
 
-def detect_onset(y, sr):
+def detect_onset(y, sr, expected_s=None):
     x = np.asarray(y, dtype=np.float64)
     if x.ndim > 1:
         x = x[:, 0]
@@ -127,18 +133,25 @@ def detect_onset(y, sr):
     peak = float(env.max())
     if peak < 1e-5:
         return None, peak
-    # Ignora o primeiro trecho: o stream WASAPI loopback pode entregar um
-    # transiente/pacote antigo no início da captura (o beep chega ~0,3 s).
-    skip = min(len(env), int(0.12 * sr))
-    tail = env[skip:]
-    if tail.size == 0:
+    if expected_s is not None:
+        # O TESTE foi agendado para target_py; procuramos o beep numa janela
+        # ao redor desse alvo (evita transientes antigos do stream loopback).
+        start = max(0, int((expected_s - 0.05) * sr))
+        end = min(len(env), int((expected_s + 0.30) * sr))
+        if end <= start:
+            return None, peak
+        seg = env[start:end]
+    else:
+        start = min(len(env), int(0.12 * sr))
+        seg = env[start:]
+    if seg.size == 0:
         return None, peak
-    tail_peak = float(tail.max())
-    if tail_peak < 1e-5:
+    seg_peak = float(seg.max())
+    if seg_peak < 1e-5:
         return None, peak
-    thr = tail_peak * 0.25
-    idx = int(np.argmax(tail > thr)) + skip
-    return idx, tail_peak
+    thr = seg_peak * 0.25
+    idx = int(np.argmax(seg > thr)) + start
+    return idx, seg_peak
 
 
 def capture_once(ws, master_mic, cue_mic, seconds=1.2):
@@ -160,22 +173,33 @@ def capture_once(ws, master_mic, cue_mic, seconds=1.2):
     while "master_t" not in res or "cue_t" not in res:
         time.sleep(0.001)
     time.sleep(0.05)
-    ev(ws, "document.getElementById('cue-test').click(); true")
+    py_before_ms = time.time() * 1000.0
+    info = ev(ws, "gunAudio.playCueTest()")
+    py_after_ms = time.time() * 1000.0
+    if not isinstance(info, dict) or "targetEpochMs" not in info or "pageNowEpochMs" not in info:
+        raise RuntimeError("página não retornou o timing de playCueTest(); atualize o gUn")
+    py_ref_ms = (py_before_ms + py_after_ms) / 2.0
+    target_py_ms = py_ref_ms + (info["targetEpochMs"] - info["pageNowEpochMs"])
     for th in threads:
         th.join()
-    m_idx, m_peak = detect_onset(res["master"], SR)
-    c_idx, c_peak = detect_onset(res["cue"], SR)
+    m_expected_s = target_py_ms / 1000.0 - res["master_t"]
+    c_expected_s = target_py_ms / 1000.0 - res["cue_t"]
+    m_idx, m_peak = detect_onset(res["master"], SR, m_expected_s)
+    c_idx, c_peak = detect_onset(res["cue"], SR, c_expected_s)
     if m_idx is None or c_idx is None:
         raise RuntimeError("beep não detectado (picos M=%.5f F=%.5f)" % (m_peak, c_peak))
-    m_arr = res["master_t"] + m_idx / SR
-    c_arr = res["cue_t"] + c_idx / SR
-    diff_ms = (m_arr - c_arr) * 1000.0
+    m_arr_ms = res["master_t"] * 1000.0 + (m_idx / SR) * 1000.0
+    c_arr_ms = res["cue_t"] * 1000.0 + (c_idx / SR) * 1000.0
+    diff_ms = m_arr_ms - c_arr_ms
     return {
         "diff_ms": diff_ms,
+        "master_abs_ms": m_arr_ms - target_py_ms,
+        "cue_abs_ms": c_arr_ms - target_py_ms,
         "master_arrival_s": m_idx / SR,
         "cue_arrival_s": c_idx / SR,
         "master_peak": m_peak,
         "cue_peak": c_peak,
+        "target_delay_ms": info.get("delayMs"),
     }
 
 
@@ -188,6 +212,42 @@ def set_page_delay(ws, value):
     })()""" % int(value))
 
 
+def stats(values):
+    return {
+        "n": len(values),
+        "median": round(statistics.median(values), 2),
+        "min": round(min(values), 2),
+        "max": round(max(values), 2),
+        "mean": round(statistics.mean(values), 2),
+    }
+
+
+def default_json_path():
+    return str(Path.home() / ".config" / "gun" / "pfl-calibration.json")
+
+
+def load_calibration(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return data
+    except FileNotFoundError:
+        pass
+    except Exception as e:
+        print("AVISO: não consegui ler %s (%s); criando novo." % (path, e), file=sys.stderr)
+    return {"version": 1, "pairs": {}, "devices": {}}
+
+
+def save_calibration(path, data):
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    tmp.replace(p)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cdp", default="http://127.0.0.1:9333")
@@ -195,6 +255,7 @@ def main():
     ap.add_argument("--apply", action="store_true", help="aplicar o valor medido no PFL DLY da página")
     ap.add_argument("--master-loopback", default="", help="substring do nome do loopback do MASTER")
     ap.add_argument("--cue-loopback", default="", help="substring do nome do loopback do FONE")
+    ap.add_argument("--json", default=default_json_path(), help="arquivo JSON de calibração (padrão: ~/.config/gun/pfl-calibration.json)")
     args = ap.parse_args()
 
     ws = cdp_connect(args.cdp)
@@ -236,6 +297,9 @@ def main():
         time.sleep(0.2)
 
         diffs = []
+        m_abs = []
+        c_abs = []
+        target_delays = []
         try:
             # A primeira captura de loopback pode ter um transitório de início;
             # descarta um aquecimento para os streams assentarem.
@@ -246,18 +310,30 @@ def main():
             for i in range(max(1, args.runs)):
                 r = capture_once(ws, master_mic, cue_mic)
                 diffs.append(r["diff_ms"])
-                print("  run %d: M=%.3f s F=%.3f s (peak M %.4f / F %.4f) -> diff=%+.2f ms" % (
-                    i + 1, r["master_arrival_s"], r["cue_arrival_s"],
+                m_abs.append(r["master_abs_ms"])
+                c_abs.append(r["cue_abs_ms"])
+                if r.get("target_delay_ms") is not None:
+                    target_delays.append(r["target_delay_ms"])
+                print("  run %d: M_abs=%+.2f ms F_abs=%+.2f ms (peak M %.4f / F %.4f) -> diff=%+.2f ms" % (
+                    i + 1, r["master_abs_ms"], r["cue_abs_ms"],
                     r["master_peak"], r["cue_peak"], r["diff_ms"]))
         except Exception:
             set_page_delay(ws, old_delay)
             raise
 
-        median = statistics.median(diffs)
+        m_stat = stats(m_abs)
+        c_stat = stats(c_abs)
+        d_stat = stats(diffs)
+        median = d_stat["median"]
         suggested = max(-150, min(150, int(round(median))))
-        print("n=%d  mediana=%+.2f ms  min=%+.2f ms  max=%+.2f ms" % (
-            len(diffs), median, min(diffs), max(diffs)))
+        print("MASTER abs: n=%d mediana=%+.2f ms (min %+.2f, max %+.2f)" % (
+            m_stat["n"], m_stat["median"], m_stat["min"], m_stat["max"]))
+        print("FONE   abs: n=%d mediana=%+.2f ms (min %+.2f, max %+.2f)" % (
+            c_stat["n"], c_stat["median"], c_stat["min"], c_stat["max"]))
+        print("Diferença (M-F): mediana=%+.2f ms  min=%+.2f ms  max=%+.2f ms" % (
+            d_stat["median"], d_stat["min"], d_stat["max"]))
         print("PFL DLY sugerido: %+d ms (positivo atrasa FONE; negativo atrasa MASTER)" % suggested)
+        applied = None
         if args.apply:
             applied = set_page_delay(ws, suggested)
             print("Aplicado no gUn: %s ms" % applied)
@@ -265,6 +341,57 @@ def main():
             set_page_delay(ws, old_delay)
             print("Não aplicado (use --apply para gravar PFL DLY=%+d ms). Delay anterior restaurado: %s ms" % (
                 suggested, old_delay))
+
+        measured_at = datetime.now().astimezone().isoformat(timespec="seconds")
+        data = load_calibration(args.json)
+        data.setdefault("version", 1)
+        data["updated_at"] = measured_at
+        data["method"] = (
+            "TESTE 1 kHz/90 ms sincronizado; WASAPI loopback; "
+            "abs = agendamento -> onset no loopback (inclui alinhamento do stream); "
+            "diff = MASTER - FONE; positivo atrasa FONE"
+        )
+        pairs = data.setdefault("pairs", {})
+        pair_key = "%s -> %s" % (st["masterLabel"], st["cueLabel"])
+        pairs[pair_key] = {
+            "measured_at": measured_at,
+            "master": {
+                "label": st["masterLabel"],
+                "sink_id": st["masterSink"],
+                "loopback": master_mic.name,
+                "abs_ms": m_stat,
+            },
+            "cue": {
+                "label": st["cueLabel"],
+                "sink_id": st["cueSink"],
+                "loopback": cue_mic.name,
+                "abs_ms": c_stat,
+            },
+            "diff_ms": d_stat,
+            "suggested_pfl_dly_ms": suggested,
+            "applied": bool(args.apply),
+            "applied_value_ms": applied,
+            "runs": d_stat["n"],
+            "sample_rate_hz": SR,
+            "test_tone_hz": BEEP_HZ,
+            "test_tone_ms": BEEP_MS,
+            "target_delay_ms": round(statistics.median(target_delays), 2) if target_delays else None,
+        }
+        devices = data.setdefault("devices", {})
+        for side, label, sink, mic, st_abs in (
+            ("master", st["masterLabel"], st["masterSink"], master_mic, m_stat),
+            ("cue", st["cueLabel"], st["cueSink"], cue_mic, c_stat),
+        ):
+            dev = devices.setdefault(mic.name, {"loopback": mic.name})
+            dev["last_label"] = label
+            dev["last_sink_id"] = sink
+            dev["last_abs_ms"] = st_abs["median"]
+            dev["last_abs_range_ms"] = [st_abs["min"], st_abs["max"]]
+            dev["last_n"] = st_abs["n"]
+            dev["updated_at"] = measured_at
+        save_calibration(args.json, data)
+        print("JSON de calibração salvo em %s (%d pares, %d dispositivos)" % (
+            args.json, len(pairs), len(devices)))
     finally:
         try:
             ws.close()
