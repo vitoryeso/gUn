@@ -1191,7 +1191,7 @@ class GunHandler(BaseHTTPRequestHandler):
             self._send(200, index.read_bytes(), "text/html; charset=utf-8", {"cache-control": "no-cache"})
             return
 
-        if path in ("/favicon.ico", "/icon.png", "/icon.svg"):
+        if path in ("/favicon.ico", "/icon.png", "/icon.svg", "/brand-gun.png", "/brand-wm.png"):
             name = path.lstrip("/")
             asset = web_root() / name
             if not asset.is_file():
