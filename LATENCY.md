@@ -89,7 +89,17 @@ Para sair da estimativa do browser, medi o sinal que o Windows entrega ao endpoi
 - `click_return_ms` do CDP (inclui ida/volta): 0,74–2,03 ms.
 - O loopback captura o stream já mixado pelo Windows, depois do `AudioContext` do Chrome e **antes** do DAC/alto-falante. O número mede a latência observável por software até o endpoint de saída; **não inclui** conversão D/A, amplificador, cabo e propagação acústica.
 - Incerteza: o timestamp de início da captura é anotado logo após `IAudioClient.Start`; pré-roll/buffer do audio engine pode deslocar a estimativa em cerca de um período de engine (ordem de ~10 ms). O valor medido fica abaixo dos 50 ms de `baseLatency + outputLatency` (10 + 40), que é uma estimativa conservadora do Chromium.
-- O IN 1-2 da Behringer não apresentou loopback físico limpo (sinal fraco/crosstalk), então não foi usado como prova acústica; para fechar até o ar seria necessário microfone calibrado ou cabo OUT→IN.
+### Loopback físico/eletrônico pela entrada IN 1-2 (mesmo teste, 10 execuções)
+
+Também tentei capturar o sinal pela entrada analógica `IN 1-2` da própria BEHRINGER (cabo/loopback físico ou acoplamento elétrico), no mesmo protocolo e com 300 ms de warm-up antes do clique para estabilizar o stream de entrada.
+
+| Métrica | n | min | p50 | p95 | max | média |
+|---|---:|---:|---:|---:|---:|---:|
+| Clique ▶ → marcador capturado em `IN 1-2` | 10 | 65,06 ms | **69,70 ms** | 73,14 ms | 73,22 ms | 69,49 ms |
+
+- Correlação com o template: 0,772–0,896; pico capturado 0,0036–0,0093 (≈ −28 dB em relação ao loopback WASAPI, consistente com ganho baixo de entrada ou acoplamento).
+- O valor inclui o pipeline de captura da entrada (`IN 1-2`), que não é um microfone calibrado; portanto não isola a latência do alto-falante nem conversão D/A–amplificador–D/A acústica. É um limite superior observável do caminho físico/eletrônico na interface, não uma medição acústica no ar.
+- O microfone da câmera Intelbras foi testado como alternativa acústica, mas o sinal ficou fraco e a correlação baixa/imprevisível (`pico ~0,0033`, `corr ~−0,45`), então foi descartado como prova. Sem microfone calibrado ou cabo OUT→IN com calibração de latência, não é possível fechar a medição até o som no ambiente.
 
 ### O que isso prova
 
@@ -103,4 +113,4 @@ Para sair da estimativa do browser, medi o sinal que o Windows entrega ao endpoi
 1. Os números de browser incluem o túnel SSH `xmain → yalien`; o `Server-Timing` separa o tempo do servidor do caminho cliente-servidor. O benchmark cold de 23:53 BRT reflete essa latência adicional: `resolve.server_ms` ~162 ms enquanto o `fetch` no browser levou ~2,4–3,1 s.
 2. `seek.seeked_ms` mede eventos do `<audio>`, não a chegada do som ao falante.
 3. O benchmark altera o deck A para a faixa de teste e restaura os valores de mixer que ele mesmo alterou para garantir sinal. Faixas em reprodução são pausadas.
-4. A prova de loopback foi feita por WASAPI na saída padrão (BEHRINGER UMC 202HD) do xmain, em Chrome desktop; mede até o endpoint do SO, não o som acústico. Para o som no ar ainda seria necessário loopback físico OUT→IN ou microfone calibrado.
+4. A prova de loopback foi feita por WASAPI na saída padrão (BEHRINGER UMC 202HD) do xmain, em Chrome desktop; a entrada `IN 1-2` da mesma interface também foi medida (69,70 ms p50, incluindo o pipeline de captura da entrada). Nenhuma das duas mede o som acústico no ar; para isso seria necessário microfone calibrado ou cabo OUT→IN com calibração independente de latência.
