@@ -95,6 +95,8 @@ O painel **SAÍDAS** no mixer roteia dois barramentos independentes no Chrome/Ed
 - **FONE** → saída de monitoração: recebe apenas os decks com **PFL** ativo, em volume `CUE VOL`.
 - **SPLIT** (`SPLIT CUE`) → usa **uma única saída estéreo** (a saída MASTER): MASTER mixado no canal **L** e PFL no canal **R**. O select FONE fica desabilitado enquanto o split está ligado; o PFL passa pelo mesmo `AudioContext` do master, sem duplicar saída direta.
 - **PFL DLY** (`-150` a `+150 ms`) → compensação de latência entre os barramentos: valor positivo atrasa o FONE (R no split); valor negativo atrasa o MASTER (L no split). Fica em 0 ms por padrão.
+- **AUTO** → estima a compensação a partir da latência reportada pelos dois `AudioContexts` (`baseLatency`/`outputLatency` e `getOutputTimestamp`), ajusta `PFL DLY` e mostra `M`/`F` em ms. Em split cue ou com MASTER e FONE na mesma saída, define 0 ms.
+- **TESTE** → dispara um beep de 1 kHz no MASTER e no FONE ao mesmo tempo (L/R no split cue) para conferir roteamento e compensação de ouvido.
 
 Fluxo típico: escolha `MASTER` na interface ligada à caixa e `FONE` nos fones (ou na segunda saída da interface). Clique em **HABILITAR** uma vez — o Chrome pede permissão de microfone apenas para listar os dispositivos de saída (`enumerateDevices`); o stream é encerrado na hora e nada é gravado. Ligue **PFL** no deck B (ou `P` com ele ativo) e dê play no deck B: você ouve B no fone para achar o drop enquanto o deck A continua tocando na caixa; fader/crossfader do canal B seguem controlando só a saída MASTER.
 
@@ -189,7 +191,7 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 - Thumbnails passam pelo backend (custo de latência extra para 84+ imagens por página de artista; carregamento é lazy e em cache por 1 dia no navegador).
 - O áudio trafega pelo backend Ship (proxy) para o Web Audio API; cada range é limitado a 256 KB.
 - Mixer sem efeitos além do EQ (sem delay/reverb/flanger).
-- PFL manda o áudio bruto do deck (pré-fader/pré-EQ) para a saída FONE; a sincronização do `cueAudio` busca acompanhar o deck principal (correções de posição em saltos > 120 ms). `PFL DLY` é um atraso manual (0 por padrão), não uma calibração automática de dispositivo.
+- PFL manda o áudio bruto do deck (pré-fader/pré-EQ) para a saída FONE; a sincronização do `cueAudio` busca acompanhar o deck principal (correções de posição em saltos > 120 ms). `PFL DLY` é um atraso manual (0 por padrão); `AUTO` usa a latência reportada pelo navegador (não faz loopback físico nem mede o atraso acústico/DAC real), e `TESTE` serve para conferir/ajustar de ouvido.
 - A waveform é um padrão visual determinístico por ID da faixa (não é análise de amplitude do áudio).
 - Tempo/pitch altera `playbackRate` (sem time-stretch de qualidade DJ).
 - A versão do cliente InnerTube usada está fixa em `Search.search_context` (`clientVersion`); se o YouTube mudar, atualize.
