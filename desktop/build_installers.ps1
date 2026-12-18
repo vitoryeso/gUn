@@ -51,7 +51,22 @@ Write-Host "`n[2/2] Gerando gUn-$version.msi (WiX)..."
 $msi = Join-Path $out "gUn-$version.msi"
 Push-Location (Join-Path $desktop "installer\wix")
 try {
-    & $wix build "gUn.wxs" -arch x64 -o $msi
+    $extensions = @(
+        "WixToolset.UI.wixext",
+        "WixToolset.Util.wixext"
+    )
+    $extArgs = @()
+    foreach ($extId in $extensions) {
+        $extVersion = "6.0.2"
+        $extDll = Join-Path $env:USERPROFILE ".wix\extensions\$extId\$extVersion\wixext6\$extId.dll"
+        if (-not (Test-Path $extDll)) {
+            & $wix extension add -g "$extId/$extVersion" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Falha ao obter extensão WiX $extId/$extVersion" }
+        }
+        if (-not (Test-Path $extDll)) { throw "Extensão WiX não encontrada: $extDll" }
+        $extArgs += @("-ext", $extDll)
+    }
+    & $wix build "gUn.wxs" -arch x64 -culture pt-BR @extArgs -o $msi
     if ($LASTEXITCODE -ne 0) { throw "WiX falhou (exit $LASTEXITCODE)" }
 } finally {
     Pop-Location

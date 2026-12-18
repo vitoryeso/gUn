@@ -53,8 +53,11 @@ Saídas em `desktop\dist\installers\`:
   `%LOCALAPPDATA%\Programs\gUn`, cria atalhos no Desktop e no Menu Iniciar
   (ícone escuro original do app) e registra desinstalador.
 - `gUn-1.0.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
-  pasta de instalação e atalhos (ícone escuro), `MajorUpgrade` configurado;
-  `ARPPRODUCTICON` usa o ícone cinza (`InstallerIcon.ico`).
+  pasta de instalação e atalhos (ícone escuro), `MajorUpgrade` com upgrade de
+  mesma versão; `ARPPRODUCTICON` usa o ícone cinza (`InstallerIcon.ico`).
+  Tem wizard em português (`WixUI_InstallDir`): boas-vindas, aviso/licença,
+  pasta de destino, pronto e tela final **“Concluído”** com o checkbox
+  **“Iniciar gUn”** marcado que abre o app ao clicar em **Concluir**.
 - O ícone do **arquivo** `.msi` no Explorer não é controlável pelo pacote
   (Windows mostra o ícone genérico de MSI); o Inno setup EXE carrega o cinza
   embutido, e o ARP/desinstalador do MSI também usa o cinza.
@@ -96,8 +99,8 @@ diagnóstico; o padrão tenta InnerTube primeiro).
   Se a UI Ship mudar, sincronize este arquivo novamente.
 - `requirements.txt` — dependências de runtime.
 - `build.ps1` — build PyInstaller para Windows x64.
-- `build_installers.ps1` — compila `gUnSetup-1.0.0.exe` (Inno) e `gUn-1.0.0.msi` (WiX).
-- `installer\inno\gUn.iss` e `installer\wix\gUn.wxs` — definições dos instaladores.
+- `build_installers.ps1` — compila `gUnSetup-1.0.0.exe` (Inno) e `gUn-1.0.0.msi` (WiX); instala as extensões WiX UI/Util em `~/.wix` se faltarem.
+- `installer\inno\gUn.iss` e `installer\wix\gUn.wxs` — definições dos instaladores; `installer\wix\license.rtf` é o aviso/licença exibido no wizard do MSI.
 - `assets/icon.svg`, `assets/icon.png`, `assets/icon.ico` — ícone do app: uma
   Desert Eagle enferrujada em SVG vetorial (design gerado pelo subagente agy
   Helium), com PNG 512 px e ICO multi-tamanho (16–256 px); `web/icon.png` e

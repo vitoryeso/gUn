@@ -1,19 +1,36 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="gUn"
            Manufacturer="Vitor Yeso"
            Version="1.0.0"
            UpgradeCode="DB5C0EC3-F5DD-436E-AA9F-7B5763EF750B"
            Scope="perUser"
            Compressed="yes">
-    <MajorUpgrade DowngradeErrorMessage="Já existe uma versão mais nova do gUn instalada." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="Já existe uma versão mais nova do gUn instalada." />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="AppIcon.ico" SourceFile="..\..\assets\icon.ico" />
     <Icon Id="InstallerIcon.ico" SourceFile="..\assets\icon.ico" />
     <Property Id="ARPPRODUCTICON" Value="InstallerIcon.ico" />
     <Property Id="ARPHELPLINK" Value="https://github.com/vitoryeso/gUn" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/vitoryeso/gUn" />
-    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Iniciar gUn" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#gUnExe]" />
+
+    <WixVariable Id="WixUILicenseRtf" Value="license.rtf" />
+    <CustomAction Id="LaunchgUn"
+                  BinaryRef="Wix4UtilCA_X64"
+                  DllEntry="WixShellExec"
+                  Impersonate="yes" />
+    <UI>
+      <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+      <Publish Dialog="ExitDialog"
+               Control="Finish"
+               Event="DoAction"
+               Value="LaunchgUn"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="ProgramsFolder" Name="Programs">

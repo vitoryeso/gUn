@@ -59,7 +59,7 @@ python -m venv .venv
 
 O executável embute Python, `requests`, `yt-dlp` e a UI (`desktop/web/index.html`, extraída de `Page.html`); requer WebView2 Runtime (padrão no Windows 10/11). Cookies opcionais: `GUN_COOKIES`, `%APPDATA%\gUn\cookies.txt` ou `%USERPROFILE%\.config\gun\cookies.txt`; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
 
-Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/icon.*`) para diferenciar o instalador do `gUn.exe`/atalhos (ícone escuro original). O MSI não controla o ícone do arquivo `.msi` no Explorer (Windows usa o ícone genérico de pacote MSI); o cinza aparece no ARP e o setup Inno usa o ícone cinza embutido.
+Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/icon.*`) para diferenciar o instalador do `gUn.exe`/atalhos (ícone escuro original). O MSI tem wizard em português com tela final **“Concluído”** e checkbox **“Iniciar gUn”** marcado (abre o app ao clicar em Concluir). O MSI não controla o ícone do arquivo `.msi` no Explorer (Windows usa o ícone genérico de pacote MSI); o cinza aparece no ARP e o setup Inno usa o ícone cinza embutido.
 
 ## Biblioteca
 
