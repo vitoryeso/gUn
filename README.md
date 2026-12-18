@@ -23,6 +23,21 @@ Para validar a tipagem/efeitos:
 ship check apps/gUn@live
 ```
 
+## Desktop Windows
+
+Há um app desktop Windows independente do toolchain Ship em [`desktop/`](desktop/README.md):
+WebView2 + backend Python com port da API (`search`, `library`, `browse`, `stream`, proxy de áudio/thumb).
+
+```powershell
+cd desktop
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe desktop_app.py   # janela nativa
+.\build.ps1                               # gera desktop\dist\gUn.exe
+```
+
+O executável embute Python, `requests`, `yt-dlp` e a UI (`desktop/web/index.html`, extraída de `Page.html`); requer WebView2 Runtime (padrão no Windows 10/11). Cookies opcionais: `GUN_COOKIES`, `%APPDATA%\gUn\cookies.txt` ou `%USERPROFILE%\.config\gun\cookies.txt`; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
+
 ## Biblioteca
 
 Painel lateral maior (420 px, ocupa a altura da janela, rolagem própria) com abas e cards:

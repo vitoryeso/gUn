@@ -1,3 +1,9 @@
 .ship/
 *.ship-bundle.lock
 cookies.txt
+desktop/.venv/
+desktop/build/
+desktop/dist/
+desktop/gUn.spec
+__pycache__/
+*.pyc

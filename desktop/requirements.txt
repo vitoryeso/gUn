@@ -1,0 +1,3 @@
+pywebview>=6.2
+requests>=2.34
+yt-dlp>=2026.12.12
