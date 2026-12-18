@@ -108,9 +108,47 @@ Também tentei capturar o sinal pela entrada analógica `IN 1-2` da própria BEH
 3. **A resolução fria ainda é dominada por rede/YouTube**, não por `yt-dlp`: no servidor local a primeira resolução leva ~600 ms e as seguintes com `visitorData` ~160 ms; no browser via túnel, `load.total_ms` cold ficou em ~3,7 s p50 (o `Server-Timing` foi só ~160 ms, então a diferença é rede/túnel/validação e variabilidade externa). O primeiro cold do lote foi 1,0 s; os outros dois ~3,7 s. Se o YouTube bloquear o IP com "Sign in to confirm you're not a bot" (ex.: excesso de testes automatizados), tanto InnerTube quanto `yt-dlp` falham até o cooldown do IP; faixas já em `gun.urlcache.v1` continuam tocando.
 4. **Seek**: no caminho cued o seek fica em 1,1 ms p50 e 2,01 ms p95; no warm com seek para 25% da faixa, p50 0,5 ms mas p95 90 ms / p99 1,45 s quando o proxy precisa buscar um `Range` novo no CDN.
 
+## Calibração PFL: AUTO vs loopback WASAPI (18/12/2026)
+
+### AUTO (latência reportada pelo navegador)
+
+Medido no Chrome desktop (xmain) com dispositivos reais, 3 execuções por par; todos os valores foram idênticos nas 3 execuções.
+
+| MASTER | FONE | AUTO | Latência informada (M / F) | Origem |
+|---|---|---:|---|---|
+| OUT 1-2 (BEHRINGER UMC 202HD) | LG FULL HD (NVIDIA) | **−2 ms** | 54,5 / 56,4 ms | `getOutputTimestamp` |
+| LG FULL HD (NVIDIA) | OUT 1-2 (BEHRINGER UMC 202HD) | **−1 ms** | 52,0 / 53,0 ms | `baseLatency+outputLatency` |
+| OUT 1-2 (BEHRINGER UMC 202HD) | Digital Audio (S/PDIF) | **−1 ms** | 52,0 / 53,0 ms | `baseLatency+outputLatency` |
+| Digital Audio (S/PDIF) | OUT 1-2 (BEHRINGER UMC 202HD) | **0 ms** | 53,0 / 53,0 ms | `baseLatency+outputLatency` |
+| LG FULL HD (NVIDIA) | Digital Audio (S/PDIF) | **−1 ms** | 52,0 / 53,0 ms | `baseLatency+outputLatency` |
+| Digital Audio (S/PDIF) | LG FULL HD (NVIDIA) | **−1 ms** | 52,0 / 53,0 ms | `baseLatency+outputLatency` |
+
+O `AUTO` usa `getOutputTimestamp` quando **os dois** contextos têm timestamp fresco (< 500 ms); caso contrário usa `baseLatency + outputLatency`. Ele reflete o que o Chromium reporta, não o buffer específico de cada endpoint.
+
+### Loopback WASAPI externo (`tools/calibrate_pfl_loopback.py`)
+
+Para medir diferenças reais de dispositivo, o script externo `tools/calibrate_pfl_loopback.py` (Python + `soundcard`) usa o botão **TESTE** do gUn: zera temporariamente o `PFL DLY`, faz um disparo de aquecimento, dispara beeps de 1 kHz sincronizados no MASTER e no FONE e captura o loopback WASAPI dos dois dispositivos simultaneamente. A detecção usa o onset RMS do beep (ignorando os primeiros 120 ms do stream) e o resultado é a mediana de 5–9 execuções.
+
+| MASTER | FONE | n | diffs (ms) | mediana | PFL DLY sugerido |
+|---|---|---:|---|---:|---:|
+| OUT 1-2 (BEHRINGER UMC 202HD) | LG FULL HD (NVIDIA) | 5 | −0,94 … −0,64 | **−0,77 ms** | **−1 ms** |
+| OUT 1-2 (BEHRINGER UMC 202HD) | Digital Audio (S/PDIF) | 3 | −46,09 … −45,59 | **−45,59 ms** | **−46 ms** |
+| LG FULL HD (NVIDIA) | OUT 1-2 (BEHRINGER UMC 202HD) | 3 | +0,98 … +1,05 | **+1,04 ms** | **+1 ms** |
+
+- Sinal: `diff = chegada(MASTER) − chegada(FONE)`. Positivo → MASTER chegou depois → atrasar FONE (valor positivo); negativo → atrasar MASTER (valor negativo).
+- **A divergência no par BEHRINGER → S/PDIF é a prova da limitação do AUTO:** o navegador informou `−1 ms`, mas o loopback real mediu `−45,6 ms` (buffer do endpoint S/PDIF). Para compensação de hardware real, use o script externo.
+- O script aplica o valor no gUn com `--apply` (testado: gravou `-1 ms` no `PFL DLY`); em SPLIT CUE ou mesma saída retorna `0 ms` sem tocar no loopback.
+- Uso:
+  ```sh
+  python tools/calibrate_pfl_loopback.py --cdp http://127.0.0.1:9333 --runs 9 --apply
+  ```
+  Requer Chrome desktop com `--remote-debugging-port`, gUn aberto com MASTER/FONE escolhidos, e Python com `numpy`, `soundcard`, `requests`, `websocket-client` (Windows/WASAPI).
+- A sincronização do **TESTE** entre os dois `AudioContexts` foi corrigida: agenda ambos os beeps em `performance.now() + 250 ms`; o `setSinkId` agora desperta o contexto via `suspend/resume` quando o clock do Chrome fica parado após trocar de saída.
+
 ## Limites
 
 1. Os números de browser incluem o túnel SSH `xmain → yalien`; o `Server-Timing` separa o tempo do servidor do caminho cliente-servidor. O benchmark cold de 23:53 BRT reflete essa latência adicional: `resolve.server_ms` ~162 ms enquanto o `fetch` no browser levou ~2,4–3,1 s.
 2. `seek.seeked_ms` mede eventos do `<audio>`, não a chegada do som ao falante.
 3. O benchmark altera o deck A para a faixa de teste e restaura os valores de mixer que ele mesmo alterou para garantir sinal. Faixas em reprodução são pausadas.
 4. A prova de loopback foi feita por WASAPI na saída padrão (BEHRINGER UMC 202HD) do xmain, em Chrome desktop; a entrada `IN 1-2` da mesma interface também foi medida (69,70 ms p50, incluindo o pipeline de captura da entrada). Nenhuma das duas mede o som acústico no ar; para isso seria necessário microfone calibrado ou cabo OUT→IN com calibração independente de latência.
+5. A calibração PFL externa (`tools/calibrate_pfl_loopback.py`) mede o loopback digital de cada endpoint (antes do DAC/alto-falante). O `AUTO` do gUn é apenas uma estimativa pelo navegador; para diferenças reais de endpoint, use o script externo ou o `TESTE` + ajuste fino.

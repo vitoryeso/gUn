@@ -95,8 +95,8 @@ O painel **SAÍDAS** no mixer roteia dois barramentos independentes no Chrome/Ed
 - **FONE** → saída de monitoração: recebe apenas os decks com **PFL** ativo, em volume `CUE VOL`.
 - **SPLIT** (`SPLIT CUE`) → usa **uma única saída estéreo** (a saída MASTER): MASTER mixado no canal **L** e PFL no canal **R**. O select FONE fica desabilitado enquanto o split está ligado; o PFL passa pelo mesmo `AudioContext` do master, sem duplicar saída direta.
 - **PFL DLY** (`-150` a `+150 ms`) → compensação de latência entre os barramentos: valor positivo atrasa o FONE (R no split); valor negativo atrasa o MASTER (L no split). Fica em 0 ms por padrão.
-- **AUTO** → estima a compensação a partir da latência reportada pelos dois `AudioContexts` (`baseLatency`/`outputLatency` e `getOutputTimestamp`), ajusta `PFL DLY` e mostra `M`/`F` em ms. Em split cue ou com MASTER e FONE na mesma saída, define 0 ms.
-- **TESTE** → dispara um beep de 1 kHz no MASTER e no FONE ao mesmo tempo (L/R no split cue) para conferir roteamento e compensação de ouvido.
+- **AUTO** → estima a compensação a partir da latência reportada pelos dois `AudioContexts` (`baseLatency`/`outputLatency` e `getOutputTimestamp`), ajusta `PFL DLY` e mostra `M`/`F` em ms. Em split cue ou com MASTER e FONE na mesma saída, define 0 ms. É uma estimativa do navegador; para o buffer real de cada endpoint use o calibrador externo abaixo.
+- **TESTE** → dispara um beep de 1 kHz sincronizado no MASTER e no FONE (L/R no split cue) para conferir roteamento e compensação de ouvido.
 
 Fluxo típico: escolha `MASTER` na interface ligada à caixa e `FONE` nos fones (ou na segunda saída da interface). Clique em **HABILITAR** uma vez — o Chrome pede permissão de microfone apenas para listar os dispositivos de saída (`enumerateDevices`); o stream é encerrado na hora e nada é gravado. Ligue **PFL** no deck B (ou `P` com ele ativo) e dê play no deck B: você ouve B no fone para achar o drop enquanto o deck A continua tocando na caixa; fader/crossfader do canal B seguem controlando só a saída MASTER.
 
@@ -105,6 +105,18 @@ Fluxo típico: escolha `MASTER` na interface ligada à caixa e `FONE` nos fones 
 - Em `SPLIT CUE`, o tap de cada deck (`source` pré-EQ) vai para um `ChannelMerger` (L = master, R = PFL) dentro do `AudioContext` do master, com `DelayNode` no braço do cue para `PFL DLY` positivo e nos braços do master para `PFL DLY` negativo.
 - Seleção de dispositivos, `CUE VOL`, `PFL DLY` e `SPLIT CUE` persistem em `localStorage` (`gun.output.v1`); PFL começa desligado a cada carregamento.
 - Se as saídas não estiverem liberadas ou o navegador não suportar `setSinkId`, só a saída padrão fica disponível e a interface avisa no status do painel.
+
+### Calibração externa de PFL (WASAPI loopback)
+
+Para medir a diferença real de latência entre dois endpoints (não só a estimativa do Chrome), use `tools/calibrate_pfl_loopback.py` (requer Chrome desktop com `--remote-debugging-port=9333`, gUn aberto com MASTER/FONE escolhidos, e Python com `numpy`, `soundcard`, `requests`, `websocket-client`):
+
+```sh
+python tools/calibrate_pfl_loopback.py --cdp http://127.0.0.1:9333 --runs 9 --apply
+```
+
+O script zera temporariamente o `PFL DLY`, faz um disparo de aquecimento, captura simultaneamente o loopback WASAPI do dispositivo MASTER e do FONE enquanto o **TESTE** toca beeps sincronizados de 1 kHz, calcula a mediana da diferença de chegada e (com `--apply`) grava o valor em `PFL DLY`.
+
+Exemplo real medido: BEHRINGER OUT 1-2 → LG FULL HD deu mediana `−0,77 ms` (aplicado `−1 ms`), enquanto BEHRINGER OUT 1-2 → S/PDIF deu `−45,59 ms` (aplicado `−46 ms`) — o `AUTO` do navegador informava apenas `−1 ms`, pois não vê o buffer do endpoint S/PDIF. Tabela completa em [`LATENCY.md`](LATENCY.md).
 
 ## Equalizador
 
