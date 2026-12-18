@@ -36,6 +36,36 @@ O build usa PyInstaller (`--onefile --windowed`) e gera
 `web/index.html` embutidos. O `.exe` não precisa de Python instalado; precisa
 do WebView2 Runtime e de acesso à rede.
 
+## Instaladores (Inno Setup e WiX MSI)
+
+Requer `ISCC.exe` (Inno Setup 6) e `wix.exe` (WiX Toolset v6) no PATH. O
+script gera os dois formatos a partir do `dist\gUn.exe`:
+
+```powershell
+cd desktop
+.\build_installers.ps1
+```
+
+Saídas em `desktop\dist\installers\`:
+
+- `gUnSetup-1.0.0.exe` — instalador Inno Setup, por usuário (sem admin),
+  instala em `%LOCALAPPDATA%\Programs\gUn`, cria atalhos no Desktop e no Menu
+  Iniciar e registra desinstalador.
+- `gUn-1.0.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
+  pasta de instalação e atalhos, `MajorUpgrade` configurado.
+
+Ambos preservam `%LOCALAPPDATA%\gUn\webview` (favoritos/cache) ao desinstalar
+e podem ser instalados silenciosamente:
+
+```powershell
+.\dist\installers\gUnSetup-1.0.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+msiexec /i .\dist\installers\gUn-1.0.0.msi /qn
+```
+
+São alternativas para o mesmo app: não instale os dois ao mesmo tempo (ambos
+usam o mesmo diretório e os mesmos atalhos). Ao subir a versão, atualize
+`installer\inno\gUn.iss`, `installer\wix\gUn.wxs` e `build_installers.ps1`.
+
 ## Cookies / login do YouTube Music (opcional)
 
 Mesma semântica do backend Ship, adaptada para Windows:
@@ -61,6 +91,8 @@ diagnóstico; o padrão tenta InnerTube primeiro).
   Se a UI Ship mudar, sincronize este arquivo novamente.
 - `requirements.txt` — dependências de runtime.
 - `build.ps1` — build PyInstaller para Windows x64.
+- `build_installers.ps1` — compila `gUnSetup-1.0.0.exe` (Inno) e `gUn-1.0.0.msi` (WiX).
+- `installer\inno\gUn.iss` e `installer\wix\gUn.wxs` — definições dos instaladores.
 - `assets/icon.svg`, `assets/icon.png`, `assets/icon.ico` — ícone do app: uma
   Desert Eagle enferrujada em SVG vetorial (design gerado pelo subagente agy
   Helium), com PNG 512 px e ICO multi-tamanho (16–256 px); `web/icon.png` e

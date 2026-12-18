@@ -34,6 +34,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe desktop_app.py   # janela nativa
 .\build.ps1                               # gera desktop\dist\gUn.exe
+.\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.0.0.exe e gUn-1.0.0.msi
 ```
 
 O executável embute Python, `requests`, `yt-dlp` e a UI (`desktop/web/index.html`, extraída de `Page.html`); requer WebView2 Runtime (padrão no Windows 10/11). Cookies opcionais: `GUN_COOKIES`, `%APPDATA%\gUn\cookies.txt` ou `%USERPROFILE%\.config\gun\cookies.txt`; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
