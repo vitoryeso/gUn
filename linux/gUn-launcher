@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+URL="http://127.0.0.1:8787/"
+SERVER="/usr/libexec/gUn/gUn"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/gUn"
+LOG_FILE="$STATE_DIR/server.log"
+
+port_open() {
+    (exec 3<>/dev/tcp/127.0.0.1/8787) 2>/dev/null
+}
+
+if ! port_open; then
+    mkdir -p "$STATE_DIR"
+    nohup "$SERVER" >>"$LOG_FILE" 2>&1 &
+    for _ in $(seq 1 50); do
+        port_open && break
+        sleep 0.1
+    done
+fi
+
+if command -v xdg-open >/dev/null 2>&1; then
+    nohup xdg-open "$URL" >/dev/null 2>&1 &
+else
+    printf 'gUn rodando em %s\n' "$URL" >&2
+fi

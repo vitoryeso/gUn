@@ -7,3 +7,7 @@ desktop/dist/
 desktop/gUn.spec
 __pycache__/
 *.pyc
+
+# Linux package build outputs
+/build/
+/dist/

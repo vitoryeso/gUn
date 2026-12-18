@@ -1,0 +1,784 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- ===== BACKGROUND & DARK DJ/CONSOLE PAD GRADIENTS ===== -->
+    <radialGradient id="padBase" cx="50%" cy="34%" r="78%">
+      <stop offset="0%" stop-color="#252930"/>
+      <stop offset="46%" stop-color="#14171c"/>
+      <stop offset="84%" stop-color="#0b0d11"/>
+      <stop offset="100%" stop-color="#050608"/>
+    </radialGradient>
+
+    <radialGradient id="ambientRustGlow" cx="54%" cy="44%" r="48%">
+      <stop offset="0%" stop-color="#f06c18" stop-opacity="0.34"/>
+      <stop offset="34%" stop-color="#a83b0a" stop-opacity="0.16"/>
+      <stop offset="70%" stop-color="#4d1a05" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="underConsoleGlow" cx="52%" cy="72%" r="44%">
+      <stop offset="0%" stop-color="#ff7f24" stop-opacity="0.16"/>
+      <stop offset="52%" stop-color="#7c2d0c" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="rimOuter" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#73553e" stop-opacity="0.95"/>
+      <stop offset="26%" stop-color="#3f4650" stop-opacity="0.78"/>
+      <stop offset="68%" stop-color="#20242b" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#a85624" stop-opacity="0.88"/>
+    </linearGradient>
+
+    <linearGradient id="rimInner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+      <stop offset="24%" stop-color="#f5a669" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.5"/>
+    </linearGradient>
+
+    <linearGradient id="topGlassSweep" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.015"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- ===== GUNMETAL STEEL GRADIENTS ===== -->
+    <linearGradient id="barrelTopGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bcc5d1"/>
+      <stop offset="45%" stop-color="#858e9b"/>
+      <stop offset="100%" stop-color="#535c68"/>
+    </linearGradient>
+
+    <linearGradient id="barrelSideGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#78818d"/>
+      <stop offset="18%" stop-color="#5b636e"/>
+      <stop offset="66%" stop-color="#3d444e"/>
+      <stop offset="100%" stop-color="#252a31"/>
+    </linearGradient>
+
+    <linearGradient id="barrelLowerBevel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e2228"/>
+      <stop offset="52%" stop-color="#333942"/>
+      <stop offset="100%" stop-color="#181c22"/>
+    </linearGradient>
+
+    <linearGradient id="slideGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#98a2af"/>
+      <stop offset="16%" stop-color="#68717d"/>
+      <stop offset="58%" stop-color="#404852"/>
+      <stop offset="100%" stop-color="#232830"/>
+    </linearGradient>
+
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5f6874"/>
+      <stop offset="32%" stop-color="#3e454f"/>
+      <stop offset="76%" stop-color="#272c34"/>
+      <stop offset="100%" stop-color="#181b21"/>
+    </linearGradient>
+
+    <linearGradient id="gripFrameGrad" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#68717d"/>
+      <stop offset="34%" stop-color="#3e454f"/>
+      <stop offset="76%" stop-color="#2a2f37"/>
+      <stop offset="100%" stop-color="#1b1f25"/>
+    </linearGradient>
+
+    <linearGradient id="gripRubberGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#31363e"/>
+      <stop offset="48%" stop-color="#1e2228"/>
+      <stop offset="100%" stop-color="#111317"/>
+    </linearGradient>
+
+    <linearGradient id="magPlateGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#707884"/>
+      <stop offset="42%" stop-color="#353b44"/>
+      <stop offset="100%" stop-color="#191c22"/>
+    </linearGradient>
+
+    <linearGradient id="hammerGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a8b1bd"/>
+      <stop offset="48%" stop-color="#565f6b"/>
+      <stop offset="100%" stop-color="#21252b"/>
+    </linearGradient>
+
+    <linearGradient id="triggerGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#a6602d"/>
+      <stop offset="32%" stop-color="#525a64"/>
+      <stop offset="72%" stop-color="#2b3038"/>
+      <stop offset="100%" stop-color="#16191e"/>
+    </linearGradient>
+
+    <linearGradient id="muzzleFaceGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a7b1bd"/>
+      <stop offset="42%" stop-color="#4e5661"/>
+      <stop offset="100%" stop-color="#1d2128"/>
+    </linearGradient>
+
+    <linearGradient id="chamberGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090b0e"/>
+      <stop offset="52%" stop-color="#1e1916"/>
+      <stop offset="100%" stop-color="#452817"/>
+    </linearGradient>
+
+    <radialGradient id="screwGrad" cx="35%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#d4b293"/>
+      <stop offset="45%" stop-color="#735d4d"/>
+      <stop offset="82%" stop-color="#312620"/>
+      <stop offset="100%" stop-color="#19130f"/>
+    </radialGradient>
+
+    <linearGradient id="topSpecLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#e3e9f2" stop-opacity="0.78"/>
+      <stop offset="28%" stop-color="#eda164" stop-opacity="0.52"/>
+      <stop offset="58%" stop-color="#e3e9f2" stop-opacity="0.86"/>
+      <stop offset="86%" stop-color="#ffd5a8" stop-opacity="0.74"/>
+      <stop offset="100%" stop-color="#fff4e6" stop-opacity="0.92"/>
+    </linearGradient>
+
+    <linearGradient id="bottomBounceLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff8c38" stop-opacity="0.38"/>
+      <stop offset="42%" stop-color="#f06a1a" stop-opacity="0.68"/>
+      <stop offset="82%" stop-color="#ffa04d" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#ffc07a" stop-opacity="0.54"/>
+    </linearGradient>
+
+    <!-- ===== RUST GRADIENTS & FEATHERED CORROSION MASKS ===== -->
+    <linearGradient id="rustStreakH" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#4e1a06" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#9e3d11" stop-opacity="0.86"/>
+      <stop offset="54%" stop-color="#d46620" stop-opacity="0.92"/>
+      <stop offset="78%" stop-color="#87310d" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#3b1304" stop-opacity="0"/>
+    </linearGradient>
+
+    <radialGradient id="rustStain" cx="48%" cy="48%" r="54%">
+      <stop offset="0%" stop-color="#cf631e" stop-opacity="0.92"/>
+      <stop offset="34%" stop-color="#993b10" stop-opacity="0.82"/>
+      <stop offset="66%" stop-color="#571f08" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#260c02" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="rustBrightStain" cx="46%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#e88030" stop-opacity="0.95"/>
+      <stop offset="36%" stop-color="#b54916" stop-opacity="0.82"/>
+      <stop offset="68%" stop-color="#5e2109" stop-opacity="0.44"/>
+      <stop offset="100%" stop-color="#260c02" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="rustEdgeWear" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#69260a" stop-opacity="0.9"/>
+      <stop offset="48%" stop-color="#a84414" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#300f03" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Soft organic alpha mask driven by fractal noise: creates believable broken-up rust islands -->
+    <filter id="rustMaskTex" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.068 0.082" numOctaves="4" seed="27" result="n1"/>
+      <feColorMatrix in="n1" type="matrix" values="
+        0 0 0 0 1
+        0 0 0 0 1
+        0 0 0 0 1
+        3.2 0 0 0 -1.28" result="alpha1"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.22 0.25" numOctaves="2" seed="63" result="n2"/>
+      <feColorMatrix in="n2" type="matrix" values="
+        0 0 0 0 1
+        0 0 0 0 1
+        0 0 0 0 1
+        2.1 0 0 0 -0.62" result="alpha2"/>
+      <feComposite in="alpha1" in2="alpha2" operator="in" result="combined"/>
+      <feComposite in="SourceGraphic" in2="combined" operator="in"/>
+    </filter>
+
+    <!-- Organic rust speckles for finer dust/oxidation & screw collars -->
+    <filter id="rustMicroMask" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.14 0.16" numOctaves="3" seed="44" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="
+        0 0 0 0 1
+        0 0 0 0 1
+        0 0 0 0 1
+        2.6 0 0 0 -0.92" result="m"/>
+      <feComposite in="SourceGraphic" in2="m" operator="in"/>
+    </filter>
+
+    <!-- Deep iron oxide micro-color breakup (mottled burnt orange + dark espresso brown) -->
+    <filter id="rustGrainColor" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.11 0.13" numOctaves="4" seed="12" result="turb"/>
+      <feColorMatrix in="turb" type="matrix" values="
+        0.92 0    0    0  0.04
+        0.38 0    0    0 -0.05
+        0.09 0    0    0 -0.04
+        3.4  0    0    0 -1.52" result="oxide"/>
+      <feComposite in="oxide" in2="SourceAlpha" operator="in"/>
+    </filter>
+
+    <!-- Subtle bright dusty rust highlights -->
+    <filter id="rustHighlightSpecks" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.18 0.21" numOctaves="3" seed="88" result="t"/>
+      <feColorMatrix in="t" type="matrix" values="
+        1.1  0 0 0  0.10
+        0.58 0 0 0  0.02
+        0.18 0 0 0 -0.02
+        4.6  0 0 0 -2.65" result="specks"/>
+      <feComposite in="specks" in2="SourceAlpha" operator="in"/>
+    </filter>
+
+    <!-- Subtle dark corrosion pitting -->
+    <filter id="pittingOverlay" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="0.26 0.29" numOctaves="2" seed="19" result="pits"/>
+      <feColorMatrix in="pits" type="matrix" values="
+        0.14 0 0 0 0.04
+        0.05 0 0 0 0.01
+        0.02 0 0 0 0.00
+        6.2  0 0 0 -4.15" result="pitMask"/>
+      <feComposite in="pitMask" in2="SourceAlpha" operator="in"/>
+    </filter>
+
+    <!-- Soft brushed metal horizontal grain -->
+    <filter id="brushedMetal" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.010 0.36" numOctaves="2" seed="7" result="stripes"/>
+      <feColorMatrix in="stripes" type="matrix" values="
+        0.33 0.33 0.33 0 -0.22
+        0.33 0.33 0.33 0 -0.22
+        0.33 0.33 0.33 0 -0.22
+        0    0    0    0  0.13" result="grain"/>
+      <feBlend in="SourceGraphic" in2="grain" mode="overlay" result="blended"/>
+      <feComposite in="blended" in2="SourceAlpha" operator="in"/>
+    </filter>
+
+    <!-- Subtle anodized chassis grain -->
+    <filter id="chassisGrain" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="2" seed="11" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="
+        0 0 0 0 0.92
+        0 0 0 0 0.86
+        0 0 0 0 0.80
+        0 0 0 0.04 0" result="tint"/>
+      <feComposite in="tint" in2="SourceAlpha" operator="in" result="masked"/>
+      <feMerge>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="masked"/>
+      </feMerge>
+    </filter>
+
+    <!-- Floating gun drop shadow onto dark console pad -->
+    <filter id="gunShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
+      <feOffset dx="0" dy="14" result="offset"/>
+      <feColorMatrix in="offset" type="matrix" values="
+        0 0 0 0 0
+        0 0 0 0 0
+        0 0 0 0 0
+        0 0 0 0.76 0"/>
+    </filter>
+
+    <!-- Subtle orange backlight halo hugging the Desert Eagle -->
+    <filter id="gunRimGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+
+    <!-- ===== GRIP CHECKERING PATTERN ===== -->
+    <pattern id="gripCheckering" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+      <path d="M0 4.5 L4.5 0 L9 4.5 L4.5 9 Z" fill="#16181c" stroke="#3a404a" stroke-width="0.85" opacity="0.92"/>
+      <path d="M4.5 0.9 L8.1 4.5 L4.5 8.1 L0.9 4.5 Z" fill="#23272e" opacity="0.65"/>
+      <path d="M1.2 4.5 L4.5 1.2 L7.8 4.5" fill="none" stroke="#68707c" stroke-width="0.45" opacity="0.34"/>
+    </pattern>
+
+    <!-- ===== CLIP PATHS ===== -->
+    <clipPath id="padClip">
+      <rect x="16" y="16" width="480" height="480" rx="108"/>
+    </clipPath>
+
+    <!-- Exact outer silhouette of the Desert Eagle (trigger guard punched out with evenodd) -->
+    <clipPath id="deSilhouetteClip" clip-rule="evenodd">
+      <path d="
+        M 108 142
+        L 116 125 L 140 125 L 148 142
+        L 196 142 L 201 157 L 250 157 L 256 142
+        L 264 142 L 264 149 L 278 149 L 278 142
+        L 296 142 L 296 149 L 310 149 L 310 142
+        L 328 142 L 328 149 L 342 149 L 342 142
+        L 360 142 L 360 149 L 374 149 L 374 142
+        L 392 142 L 392 149 L 406 149 L 406 142
+        L 420 142 L 438 124 L 450 124 L 452 142
+        L 462 150 L 464 210 L 442 230
+        L 319 230 L 315 282 Q 313 300 296 300
+        L 218 300 Q 202 300 198 282
+        L 164 368 L 168 377 L 162 387 L 58 385 L 52 376 L 57 366
+        L 86 280 Q 94 256 96 244 Q 90 232 62 222 Q 49 216 53 206 Q 60 198 84 202
+        L 108 142 Z
+        M 225 236 L 295 236 L 291 278 Q 290 285 282 285 L 228 285 Q 219 285 219 275 Z
+      "/>
+    </clipPath>
+
+    <!-- Rubber grip panel inset clip -->
+    <clipPath id="gripPanelClip">
+      <path d="
+        M 122 252
+        Q 152 248 188 250
+        Q 197 250 194 260
+        Q 188 272 184 286
+        L 156 355
+        Q 153 361 146 361
+        L 78 360
+        Q 71 360 74 352
+        L 99 282
+        Q 106 264 112 256
+        Q 116 252 122 252 Z
+      "/>
+    </clipPath>
+
+    <!-- Barrel flank mask so rust stays naturally integrated on machined flats -->
+    <clipPath id="barrelFlankClip">
+      <path d="M 246 158 L 456 158 L 456 206 L 230 206 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- =================================================================== -->
+  <!-- 1. DARK DJ / CONSOLE ROUNDED HARDWARE PLATE                         -->
+  <!-- =================================================================== -->
+  <g clip-path="url(#padClip)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#padBase)" filter="url(#chassisGrain)"/>
+
+    <!-- Subtle warm rust-orange atmospheric console glow -->
+    <rect x="16" y="16" width="480" height="480" fill="url(#ambientRustGlow)"/>
+    <rect x="16" y="16" width="480" height="480" fill="url(#underConsoleGlow)"/>
+
+    <!-- Restrained dark DJ jog-wheel / milled console rings -->
+    <g fill="none" stroke-linecap="round">
+      <circle cx="256" cy="256" r="200" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1.2"/>
+      <circle cx="256" cy="256" r="176" stroke="#f08230" stroke-opacity="0.055" stroke-width="1" stroke-dasharray="14 22"/>
+      <circle cx="256" cy="256" r="142" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+      <path d="M 48 418 A 230 230 0 0 0 464 418" stroke="#e86a1c" stroke-opacity="0.075" stroke-width="1.5"/>
+    </g>
+
+    <!-- Subtle precision console index ticks -->
+    <g stroke="#ffffff" stroke-opacity="0.05" stroke-width="1.2" stroke-linecap="round">
+      <line x1="256" y1="36" x2="256" y2="46"/>
+      <line x1="256" y1="466" x2="256" y2="476"/>
+      <line x1="36" y1="256" x2="46" y2="256"/>
+      <line x1="466" y1="256" x2="476" y2="256"/>
+    </g>
+
+    <!-- Soft upper anodized bevel sheen -->
+    <rect x="16" y="16" width="480" height="220" fill="url(#topGlassSweep)"/>
+
+    <!-- Recessed console inner bezel ring -->
+    <rect x="28" y="28" width="456" height="456" rx="96" fill="none" stroke="url(#rimInner)" stroke-width="2"/>
+  </g>
+
+  <!-- Crisp metallic/copper outer border of icon pad -->
+  <rect x="17" y="17" width="478" height="478" rx="107" fill="none" stroke="url(#rimOuter)" stroke-width="3.4"/>
+  <rect x="20.5" y="20.5" width="471" height="471" rx="103.5" fill="none" stroke="#000000" stroke-opacity="0.58" stroke-width="1.4"/>
+
+  <!-- =================================================================== -->
+  <!-- 2. BACKLIGHT HALO & DIRECTIONAL SHADOW BEHIND DESERT EAGLE          -->
+  <!-- =================================================================== -->
+  <g clip-path="url(#padClip)">
+    <!-- Soft rust-orange halo hugging silhouette for strong 16-256px separation -->
+    <path d="
+      M 108 142 L 452 142 L 464 150 L 464 212 L 442 230 L 319 230
+      L 315 288 L 296 300 L 200 300 L 164 385 L 55 385 L 90 250 L 55 212 Z"
+      fill="#e05d14" opacity="0.34" filter="url(#gunRimGlow)"/>
+
+    <!-- Floating dark drop shadow onto console surface -->
+    <path fill-rule="evenodd" d="
+      M 108 142 L 116 125 L 140 125 L 148 142 L 420 142 L 438 124 L 450 124 L 452 142
+      L 462 150 L 464 210 L 442 230 L 319 230 L 315 282 Q 313 300 296 300
+      L 218 300 Q 202 300 198 282 L 164 368 L 168 377 L 162 387 L 58 385 L 52 376 L 57 366
+      L 86 280 Q 94 256 96 244 Q 90 232 62 222 Q 49 216 53 206 Q 60 198 84 202
+      L 92 184 Q 76 178 72 162 Q 70 144 88 140 Z
+      M 225 236 L 295 236 L 291 278 Q 290 285 282 285 L 228 285 Q 219 285 219 275 Z"
+      fill="#000000" filter="url(#gunShadow)"/>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- 3. DESERT EAGLE MARK XIX — PROFILE POINTING RIGHT                   -->
+  <!-- =================================================================== -->
+  <g id="desertEagle">
+
+    <!-- 3A. EXPOSED HAMMER (tucked cleanly into slanted rear slide pocket) -->
+    <g id="hammer">
+      <path d="M 88 196 Q 85 180 76 168 Q 71 158 79 148 Q 87 141 98 146 Q 106 150 105 166 L 106 196 Z"
+            fill="url(#hammerGrad)" stroke="#0e1114" stroke-width="2" stroke-linejoin="round"/>
+      <!-- Skeletonized spur hollow -->
+      <path d="M 82 158 Q 85 150 92 153 Q 96 156 94 165 Q 89 169 84 165 Z"
+            fill="#14171b" stroke="#858e99" stroke-width="0.9" opacity="0.88"/>
+      <!-- Subtle rust hint near hammer hinge & spur edge -->
+      <path d="M 84 172 L 96 178 L 94 190 L 86 190 Z" fill="#9c4113" opacity="0.45"/>
+      <!-- Hammer spur serrations -->
+      <g stroke="#dce3ec" stroke-width="1.2" opacity="0.62" stroke-linecap="round">
+        <line x1="77" y1="152" x2="81" y2="150"/>
+        <line x1="74" y1="158" x2="79" y2="156"/>
+        <line x1="75" y1="164" x2="80" y2="162"/>
+      </g>
+    </g>
+
+    <!-- 3B. TRIGGER (extends cleanly behind frame recess, visible through cutout) -->
+    <g id="trigger">
+      <path d="M 263 226 Q 250 254 262 278 L 270 274 Q 260 254 273 226 Z"
+            fill="url(#triggerGrad)" stroke="#0d0f12" stroke-width="1.6" stroke-linejoin="round"/>
+      <!-- Warm orange front curve catchlight -->
+      <path d="M 262 234 Q 253 254 262 275" fill="none" stroke="#eb9f63" stroke-width="1.5" opacity="0.82" stroke-linecap="round"/>
+      <!-- Subtle curved trigger serrations -->
+      <g stroke="#1b120c" stroke-width="1" opacity="0.68">
+        <line x1="258" y1="246" x2="263" y2="246"/>
+        <line x1="256" y1="254" x2="262" y2="254"/>
+        <line x1="257" y1="262" x2="263" y2="262"/>
+      </g>
+    </g>
+
+    <!-- 3C. MAIN BODY: METAL PLANES, ORGANIC RUST, THEN CRISP MACHINED SEAMS -->
+    <g clip-path="url(#deSilhouetteClip)">
+
+      <!-- Base gunmetal steel planes with subtle brushed horizontal grain -->
+      <g filter="url(#brushedMetal)">
+        <!-- Rear slide main block -->
+        <path d="M 108 142 L 200 142 L 206 168 L 248 168 L 256 142 L 266 142 L 258 208 L 84 208 Z"
+              fill="url(#slideGrad)"/>
+
+        <!-- Recessed open ejection port chamber behind fixed barrel -->
+        <path d="M 196 140 L 257 140 L 252 169 L 200 169 Z" fill="url(#chamberGrad)"/>
+        <!-- Heavy breech/barrel hood peeking inside ejection port -->
+        <path d="M 205 157 L 250 157 L 248 168 L 202 168 Z" fill="#63564c" opacity="0.9"/>
+        <line x1="204" y1="159.5" x2="249" y2="159.5" stroke="#d4aa82" stroke-width="1.2" opacity="0.48"/>
+
+        <!-- Fixed heavy barrel shroud: Top chamfer plane -->
+        <path d="M 254 142 L 452 142 L 462 150 L 462 158 L 246 158 Z"
+              fill="url(#barrelTopGrad)"/>
+
+        <!-- Fixed barrel shroud: Massive flat vertical side flank -->
+        <path d="M 244 158 L 462 158 L 464 196 L 238 196 Z"
+              fill="url(#barrelSideGrad)"/>
+
+        <!-- Fixed barrel shroud: Signature lower bevel facet -->
+        <path d="M 234 196 L 464 196 L 464 209 L 222 209 Z"
+              fill="url(#barrelLowerBevel)"/>
+
+        <!-- Frame + heavy dust cover + trigger guard outer body -->
+        <path d="M 80 206 L 464 206 L 442 230 L 319 230 L 315 282 Q 313 300 296 300
+                 L 218 300 Q 202 300 198 282 L 194 252 L 96 246 Q 90 232 62 222
+                 Q 49 216 53 206 Z"
+              fill="url(#frameGrad)"/>
+
+        <!-- Magnum grip outer steel frame (backstrap, frontstrap, heel) -->
+        <path d="M 96 242 L 210 242 L 198 282 L 164 368 L 57 366 L 86 280 Q 94 256 96 242 Z"
+              fill="url(#gripFrameGrad)"/>
+      </g>
+
+      <!-- Magazine baseplate steel slab -->
+      <path d="M 55 365 L 166 367 L 170 378 L 162 388 L 58 386 L 51 376 Z" fill="url(#magPlateGrad)"/>
+
+      <!-- Muzzle end chamfered crown cap (kept cleaner so thick barrel silhouette reads crisply) -->
+      <path d="M 451 142 L 462 150 L 464 210 L 453 219 L 452 152 Z" fill="url(#muzzleFaceGrad)"/>
+      <path d="M 459 156 L 464 158 L 464 200 L 459 202 Z" fill="#0d0f12" opacity="0.9"/>
+
+      <!-- ===== ORGANIC, BLENDED CORROSION & RUST (UNDER MACHINED SEAMS!) ===== -->
+      <!-- Layer 1: Subtle diffused iron-oxide patina across steel -->
+      <rect x="46" y="138" width="424" height="252" fill="#a84314" opacity="0.28" filter="url(#rustGrainColor)"/>
+
+      <!-- Layer 2: Curated feathered rust zones broken into organic islands via noise alpha mask -->
+      <g filter="url(#rustMaskTex)">
+        <!-- Mid-barrel flank & lower seam oxidation (classic moisture pooling along barrel/dust cover) -->
+        <ellipse cx="348" cy="186" rx="80" ry="27" fill="url(#rustStain)" opacity="0.96"/>
+        <ellipse cx="382" cy="194" rx="48" ry="19" fill="url(#rustBrightStain)" opacity="0.94"/>
+        <ellipse cx="312" cy="172" rx="34" ry="15" fill="url(#rustBrightStain)" opacity="0.72"/>
+        <!-- Subtle muzzle lower-corner wear rust (keeps muzzle face crisp) -->
+        <ellipse cx="436" cy="210" rx="36" ry="21" fill="url(#rustStain)" opacity="0.88"/>
+        <!-- Rear slide-to-barrel split crevice rust bleeding rearward & down -->
+        <ellipse cx="228" cy="188" rx="40" ry="27" fill="url(#rustStain)" opacity="0.9"/>
+        <ellipse cx="212" cy="204" rx="32" ry="15" fill="url(#rustBrightStain)" opacity="0.82"/>
+        <!-- Long horizontal frame-rail rust streak -->
+        <rect x="158" y="200" width="282" height="24" fill="url(#rustStreakH)" opacity="0.88"/>
+        <!-- Dust cover underside & trigger guard front corner oxidation -->
+        <ellipse cx="332" cy="224" rx="58" ry="14" fill="url(#rustEdgeWear)" opacity="0.84"/>
+        <ellipse cx="298" cy="282" rx="29" ry="24" fill="url(#rustBrightStain)" opacity="0.92"/>
+        <ellipse cx="208" cy="282" rx="23" ry="24" fill="url(#rustStain)" opacity="0.8"/>
+        <!-- Rear slide upper wear & beavertail sweat corrosion -->
+        <ellipse cx="122" cy="154" rx="38" ry="18" fill="url(#rustBrightStain)" opacity="0.62"/>
+        <ellipse cx="92" cy="218" rx="42" ry="18" fill="url(#rustStain)" opacity="0.88"/>
+        <!-- Grip backstrap, frontstrap & heel rust -->
+        <path d="M 80 278 L 112 282 L 88 370 L 52 366 Z" fill="url(#rustBrightStain)" opacity="0.9"/>
+        <path d="M 176 284 L 204 282 L 172 370 L 146 368 Z" fill="url(#rustEdgeWear)" opacity="0.8"/>
+        <ellipse cx="86" cy="378" rx="48" ry="16" fill="url(#rustBrightStain)" opacity="0.88"/>
+        <ellipse cx="144" cy="378" rx="36" ry="14" fill="url(#rustEdgeWear)" opacity="0.84"/>
+      </g>
+
+      <!-- Layer 3: Finer creeping rust streaks tucked along seams & corners -->
+      <g filter="url(#rustMicroMask)">
+        <!-- Upper barrel rail seam rust specks -->
+        <rect x="262" y="144" width="148" height="14" fill="#b84d17" opacity="0.48"/>
+        <!-- Ejection port rear edge brown bloom -->
+        <ellipse cx="192" cy="164" rx="18" ry="14" fill="#a84414" opacity="0.58"/>
+        <!-- Mag base edge orange highlights -->
+        <rect x="54" y="378" width="112" height="10" fill="#d96b22" opacity="0.42"/>
+        <!-- Beavertail lip orange dust -->
+        <ellipse cx="66" cy="215" rx="18" ry="7" fill="#d46820" opacity="0.52"/>
+        <!-- Trigger guard bottom rim specks -->
+        <rect x="228" y="290" width="76" height="10" fill="#cf6620" opacity="0.48"/>
+      </g>
+
+      <!-- Layer 4: Fine bright dusty-orange oxidation highlights & deep dark pitting -->
+      <rect x="48" y="138" width="420" height="252" fill="#ff963d" opacity="0.40" filter="url(#rustHighlightSpecks)"/>
+      <rect x="48" y="138" width="420" height="252" fill="#240b03" opacity="0.62" filter="url(#pittingOverlay)"/>
+
+      <!-- ===== CRISP MACHINED SEAMS & BEVEL LINES (ON TOP OF RUST SO GEOMETRY STAYS RAZOR SHARP!) ===== -->
+      <!-- Main barrel-to-frame horizontal split seam -->
+      <path d="M 78 207 L 462 207" stroke="#0c0e11" stroke-width="3.0" opacity="0.92"/>
+      <path d="M 78 209.8 L 456 209.8" stroke="#9aa4b0" stroke-width="0.9" opacity="0.38"/>
+
+      <!-- Upper barrel chamfer groove & lower chamfer crease -->
+      <path d="M 246 158 L 460 158" stroke="#13161a" stroke-width="1.8" opacity="0.78"/>
+      <path d="M 246 159.4 L 454 159.4" stroke="#d0d9e4" stroke-width="1.05" opacity="0.42"/>
+      <path d="M 232 196 L 458 196" stroke="#13161a" stroke-width="1.2" opacity="0.55"/>
+      <path d="M 232 197.2 L 454 197.2" stroke="#cdd6e2" stroke-width="0.9" opacity="0.32"/>
+
+      <!-- Iconic diagonal fixed-barrel-to-rear-slide split line -->
+      <path d="M 255 142 L 236 168 L 228 207" fill="none" stroke="#0c0e11" stroke-width="3.0" stroke-linejoin="round" opacity="0.92"/>
+      <path d="M 257.2 143 L 238.2 169 L 230.4 206" fill="none" stroke="#d0d9e4" stroke-width="1.05" opacity="0.45"/>
+
+      <!-- Subtle horizontal slide recess & muzzle crown bevel highlight -->
+      <path d="M 218 176 L 233 176" stroke="#111418" stroke-width="1.8" opacity="0.65"/>
+      <line x1="453.5" y1="152" x2="453.5" y2="212" stroke="#cbd4e0" stroke-width="1.3" opacity="0.48"/>
+
+      <!-- Ejection port dark inner cutout crisp re-stroke so rust never blurs the chamber opening -->
+      <path d="M 196 140 L 256 140 L 251 163 L 201 163 Z" fill="url(#chamberGrad)" opacity="0.76"/>
+      <path d="M 206 157 L 249 157" stroke="#c89e78" stroke-width="1.1" opacity="0.52"/>
+      <path d="M 199 158 L 252 158" fill="none" stroke="#0c0e11" stroke-width="1.4"/>
+
+      <!-- Coarse slanted Mark XIX rear slide serrations (parallel to rear slide rake /) -->
+      <g id="serrations" stroke-linecap="round">
+        <g stroke="#0d1014" stroke-width="4.2">
+          <line x1="126" y1="149" x2="108" y2="202"/>
+          <line x1="138" y1="149" x2="120" y2="202"/>
+          <line x1="150" y1="149" x2="132" y2="202"/>
+          <line x1="162" y1="149" x2="144" y2="202"/>
+          <line x1="174" y1="149" x2="156" y2="202"/>
+          <line x1="186" y1="149" x2="168" y2="202"/>
+        </g>
+        <!-- Subtle oxidized rust settling inside grooves -->
+        <g stroke="#8c370f" stroke-width="1.5" opacity="0.65">
+          <line x1="126.5" y1="152" x2="109" y2="200"/>
+          <line x1="138.5" y1="155" x2="122" y2="196"/>
+          <line x1="150.5" y1="160" x2="137" y2="198"/>
+          <line x1="162.5" y1="153" x2="147" y2="190"/>
+          <line x1="174.5" y1="161" x2="158" y2="199"/>
+          <line x1="186.5" y1="150" x2="170" y2="195"/>
+        </g>
+        <!-- Crisp metallic lip highlights between grooves -->
+        <g stroke="#c2cbd6" stroke-width="1.0" opacity="0.38">
+          <line x1="129.2" y1="149" x2="111.2" y2="201"/>
+          <line x1="141.2" y1="149" x2="123.2" y2="201"/>
+          <line x1="153.2" y1="149" x2="135.2" y2="201"/>
+          <line x1="165.2" y1="149" x2="147.2" y2="201"/>
+          <line x1="177.2" y1="149" x2="159.2" y2="201"/>
+          <line x1="189.2" y1="149" x2="171.2" y2="201"/>
+        </g>
+      </g>
+
+      <!-- Magazine baseplate machined seam & crisp bevel edge -->
+      <line x1="56" y1="366" x2="165" y2="368" stroke="#0c0e11" stroke-width="2.6"/>
+      <line x1="54" y1="376" x2="168" y2="378" stroke="#9aa4b0" stroke-width="0.95" opacity="0.38"/>
+      <circle cx="152" cy="378" r="2.2" fill="#14171c" stroke="#7d8692" stroke-width="0.6"/>
+
+      <!-- ===== FINE REALISTIC HOLSTER-WEAR SCRATCHES ===== -->
+      <!-- Etched dark micro-grooves paired with hairline bright bare-steel gleams -->
+      <g fill="none" stroke="#0d0e11" stroke-width="0.9" stroke-linecap="round" opacity="0.62">
+        <path d="M 294 176 L 328 182"/>
+        <path d="M 358 169 L 392 175"/>
+        <path d="M 412 166 L 438 172"/>
+        <path d="M 326 190 L 352 187"/>
+        <path d="M 262 186 L 284 180"/>
+        <path d="M 140 185 L 178 179"/>
+        <path d="M 342 219 L 388 221"/>
+        <path d="M 264 292 L 292 291"/>
+        <path d="M 424 152 L 448 153"/>
+        <path d="M 176 322 L 166 346"/>
+        <path d="M 78 334 L 72 354"/>
+      </g>
+      <g fill="none" stroke="#dce4ed" stroke-linecap="round" opacity="0.58">
+        <path d="M 294 175.1 L 328 181.1" stroke-width="0.65"/>
+        <path d="M 358 168.1 L 392 174.1" stroke-width="0.6"/>
+        <path d="M 412 165.1 L 438 171.1" stroke-width="0.6"/>
+        <path d="M 326 189.1 L 352 186.1" stroke-width="0.6"/>
+        <path d="M 262 185.1 L 284 179.1" stroke-width="0.6"/>
+        <path d="M 140 184.1 L 178 178.1" stroke-width="0.65"/>
+        <path d="M 342 218.1 L 388 220.1" stroke-width="0.65"/>
+        <path d="M 264 291.1 L 292 290.1" stroke-width="0.6"/>
+        <path d="M 424 151.1 L 448 152.1" stroke-width="0.75"/>
+        <path d="M 175.2 322 L 165.2 346" stroke-width="0.6"/>
+        <path d="M 77.2 334 L 71.2 354" stroke-width="0.6"/>
+        <!-- Subtle shorter wear ticks -->
+        <path d="M 428 162 L 442 157" stroke-width="0.55" opacity="0.5"/>
+        <path d="M 378 164 L 391 170" stroke-width="0.5" opacity="0.45"/>
+        <path d="M 308 166 L 319 162" stroke-width="0.5" opacity="0.45"/>
+        <path d="M 102 215 L 128 219" stroke-width="0.55" opacity="0.45"/>
+        <path d="M 68 372 L 90 373" stroke-width="0.55" opacity="0.42"/>
+      </g>
+
+      <!-- Warm console orange bounce reflection kissing lower steel edges -->
+      <path d="M 318 228 L 441 228 L 461 209" fill="none" stroke="url(#bottomBounceLine)" stroke-width="3.2"/>
+      <path d="M 218 298 L 296 298 Q 311 298 314 282" fill="none" stroke="url(#bottomBounceLine)" stroke-width="2.6"/>
+      <path d="M 59 384 L 161 386" fill="none" stroke="url(#bottomBounceLine)" stroke-width="2.6"/>
+
+      <!-- Crisp top silver/rust edgewear rim highlight -->
+      <path d="M 108 143.5 L 196 143.5 M 256 143.5 L 450 143.5 L 461 151"
+            fill="none" stroke="url(#topSpecLine)" stroke-width="2.7" stroke-linecap="round"/>
+      <!-- Sleek beavertail top steel edge highlight -->
+      <path d="M 55 206 Q 63 200 84 203" fill="none" stroke="#c8d2de" stroke-width="1.3" opacity="0.52" stroke-linecap="round"/>
+
+    </g><!-- /deSilhouetteClip -->
+
+    <!-- 3D. WRAP-AROUND TEXTURED MAGNUM GRIP PANEL -->
+    <g id="gripPanel">
+      <path d="
+        M 122 250 Q 152 246 188 248 Q 200 248 196 260 Q 190 272 186 286
+        L 158 355 Q 155 363 146 363 L 78 362 Q 68 362 72 352 L 97 282
+        Q 104 263 111 255 Q 115 250 122 250 Z"
+        fill="#0d0f12" stroke="#5a4537" stroke-width="1.0" opacity="0.94"/>
+
+      <g clip-path="url(#gripPanelClip)">
+        <rect x="66" y="246" width="136" height="120" fill="url(#gripRubberGrad)"/>
+        <rect x="66" y="246" width="136" height="120" fill="url(#gripCheckering)"/>
+
+        <!-- Subtle worn rust dust settled in diamond texture -->
+        <path d="M 78 312 Q 116 300 156 320 L 148 362 L 70 362 Z"
+              fill="#9c4214" opacity="0.26" filter="url(#rustMicroMask)"/>
+        <path d="M 118 252 Q 162 248 192 272 L 176 296 Q 138 282 108 286 Z"
+              fill="#b54f1a" opacity="0.16" filter="url(#rustMicroMask)"/>
+
+        <!-- Palm swell subtle overhead specular -->
+        <path d="M 102 274 Q 134 262 178 268 L 154 334 Q 116 326 88 338 Z"
+              fill="#ffffff" opacity="0.05"/>
+        <path d="M 76 352 L 101 282 Q 108 262 117 254 Q 148 250 188 252"
+              fill="none" stroke="#8f9aa8" stroke-width="1.4" opacity="0.26"/>
+      </g>
+
+      <!-- TWO PROMINENT RECESSED GRIP SCREWS (with rust collars & crisp slotted heads) -->
+      <g transform="translate(152, 286)">
+        <circle r="12" fill="#5e240b" opacity="0.68" filter="url(#rustMicroMask)"/>
+        <circle r="9" fill="#0f1215" stroke="#363b44" stroke-width="1"/>
+        <circle r="6.9" fill="url(#screwGrad)" stroke="#1b140f" stroke-width="0.9"/>
+        <line x1="-4.5" y1="-2.2" x2="4.5" y2="2.2" stroke="#16100b" stroke-width="2.0" stroke-linecap="round"/>
+        <line x1="-4.2" y1="-3.0" x2="4.2" y2="1.4" stroke="#e8be96" stroke-width="0.65" opacity="0.62"/>
+        <circle cx="-2.1" cy="-2.2" r="1.4" fill="#ffe6c9" opacity="0.52"/>
+      </g>
+      <g transform="translate(128, 336)">
+        <circle r="12" fill="#6b280b" opacity="0.72" filter="url(#rustMicroMask)"/>
+        <circle r="9" fill="#0f1215" stroke="#363b44" stroke-width="1"/>
+        <circle r="6.9" fill="url(#screwGrad)" stroke="#1b140f" stroke-width="0.9"/>
+        <line x1="-2.4" y1="-4.4" x2="2.4" y2="4.4" stroke="#16100b" stroke-width="2.0" stroke-linecap="round"/>
+        <line x1="-3.0" y1="-4.0" x2="1.8" y2="4.8" stroke="#e8be96" stroke-width="0.65" opacity="0.62"/>
+        <circle cx="-2.1" cy="-2.2" r="1.4" fill="#ffe6c9" opacity="0.52"/>
+      </g>
+    </g>
+
+    <!-- 3E. AUTHENTIC DESERT EAGLE CONTROLS, LEVERS, PINS & SIGHTS -->
+    <g id="controls">
+      <!-- Slide-mounted ambidextrous safety / decocker paddle -->
+      <g>
+        <path d="M 106 164 L 144 160 Q 152 162 150 172 Q 144 180 112 178 Q 100 174 106 164 Z"
+              fill="#0d1014" opacity="0.9"/>
+        <!-- Muted crimson fire indicator dot -->
+        <circle cx="145" cy="176" r="2.7" fill="#cc381f" stroke="#1f0a06" stroke-width="0.6"/>
+        <circle cx="144.3" cy="175.3" r="0.9" fill="#ff987d" opacity="0.8"/>
+        <path d="M 108 166 Q 112 160 124 161 L 146 163 Q 150 167 145 171 L 116 173 Q 106 172 108 166 Z"
+              fill="url(#slideGrad)" stroke="#0e1115" stroke-width="1.3"/>
+        <line x1="115" y1="163" x2="144" y2="165" stroke="#dce4ed" stroke-width="1.0" opacity="0.58"/>
+        <circle cx="117" cy="167.5" r="3.8" fill="url(#screwGrad)" stroke="#14100d" stroke-width="0.8"/>
+      </g>
+
+      <!-- Slide stop / release lever -->
+      <g>
+        <path d="M 164 212 L 210 212 L 214 219 L 204 224 L 166 222 Q 160 217 164 212 Z"
+              fill="url(#barrelTopGrad)" stroke="#0e1115" stroke-width="1.5" stroke-linejoin="round"/>
+        <g stroke="#1b1f24" stroke-width="1.1">
+          <line x1="173" y1="213" x2="173" y2="221"/>
+          <line x1="178" y1="213" x2="178" y2="221"/>
+          <line x1="183" y1="213" x2="183" y2="221"/>
+        </g>
+        <circle cx="206" cy="217.5" r="3.2" fill="#23272e" stroke="#909aa6" stroke-width="0.8"/>
+      </g>
+
+      <!-- Rotating Desert Eagle takedown lever -->
+      <g>
+        <path d="M 248 214 L 288 214 Q 294 214 294 220 Q 294 226 286 226 L 254 225 Q 246 224 248 214 Z"
+              fill="url(#slideGrad)" stroke="#0e1115" stroke-width="1.4"/>
+        <line x1="252" y1="216" x2="288" y2="216" stroke="#ced8e3" stroke-width="0.95" opacity="0.52"/>
+        <circle cx="286" cy="220" r="4.0" fill="url(#screwGrad)" stroke="#120f0c" stroke-width="0.8"/>
+      </g>
+
+      <!-- Magazine release button -->
+      <g transform="translate(205, 256)">
+        <circle r="6.8" fill="#111418" stroke="#61371d" stroke-width="1"/>
+        <circle r="4.8" fill="#3f4752" stroke="#0d0f12" stroke-width="0.9"/>
+        <line x1="-2.5" y1="-1.5" x2="2.5" y2="-1.5" stroke="#aab5c2" stroke-width="0.8" opacity="0.65"/>
+        <line x1="-2.5" y1="1.2" x2="2.5" y2="1.2" stroke="#14171c" stroke-width="0.8"/>
+      </g>
+
+      <!-- Frame screws & roll pins -->
+      <g transform="translate(148, 226)">
+        <circle r="4.2" fill="#121418" stroke="#5e2a12" stroke-width="0.8"/>
+        <circle r="2.8" fill="url(#screwGrad)"/>
+        <line x1="-1.8" y1="0" x2="1.8" y2="0" stroke="#1a120d" stroke-width="0.9"/>
+      </g>
+      <g transform="translate(232, 226)">
+        <circle r="3.4" fill="#121418"/>
+        <circle r="2.2" fill="#737c88"/>
+      </g>
+      <g transform="translate(106, 226)">
+        <circle r="3.0" fill="#121418"/>
+        <circle r="1.8" fill="#7a543c"/>
+      </g>
+
+      <!-- Front ramped combat sight -->
+      <g>
+        <path d="M 418 143 L 438 124 L 450 124 L 452 143 Z"
+              fill="url(#barrelTopGrad)" stroke="#0d1014" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M 422 141 L 439 125.5 L 448.5 125.5" fill="none" stroke="#ffd8b0" stroke-width="1.3" opacity="0.72"/>
+        <circle cx="446" cy="132" r="2.1" fill="#e0ccb0" opacity="0.65"/>
+      </g>
+
+      <!-- Rear combat sight block -->
+      <g>
+        <path d="M 106 143 L 116 125 L 140 125 L 148 143 Z"
+              fill="url(#slideGrad)" stroke="#0d1014" stroke-width="1.6" stroke-linejoin="round"/>
+        <line x1="117" y1="126.5" x2="139" y2="126.5" stroke="#dce4ed" stroke-width="1.35" opacity="0.68"/>
+        <path d="M 108 141 L 146 141" stroke="#bf561d" stroke-width="2.1" opacity="0.72"/>
+      </g>
+
+      <!-- Picatinny rail notches -->
+      <g fill="#0c0e11" stroke="#6c7683" stroke-width="0.65" opacity="0.9">
+        <rect x="264" y="142" width="14" height="7" rx="1"/>
+        <rect x="296" y="142" width="14" height="7" rx="1"/>
+        <rect x="328" y="142" width="14" height="7" rx="1"/>
+        <rect x="360" y="142" width="14" height="7" rx="1"/>
+        <rect x="392" y="142" width="14" height="7" rx="1"/>
+      </g>
+    </g>
+
+    <!-- 3F. FINAL CRISP CONTOUR DEFINITION (razor-sharp silhouette at 16-256px) -->
+    <path fill="none" stroke="#080a0d" stroke-width="2.2" stroke-linejoin="round" d="
+      M 108 142
+      L 116 125 L 140 125 L 148 142
+      L 196 142 L 201 157 L 250 157 L 256 142
+      L 264 142 L 264 149 L 278 149 L 278 142
+      L 296 142 L 296 149 L 310 149 L 310 142
+      L 328 142 L 328 149 L 342 149 L 342 142
+      L 360 142 L 360 149 L 374 149 L 374 142
+      L 392 142 L 392 149 L 406 149 L 406 142
+      L 420 142 L 438 124 L 450 124 L 452 142
+      L 462 150 L 464 210 L 442 230
+      L 319 230 L 315 282 Q 313 300 296 300
+      L 218 300 Q 202 300 198 282
+      L 164 368 L 168 377 L 162 387 L 58 385 L 52 376 L 57 366
+      L 86 280 Q 94 256 96 244 Q 90 232 62 222 Q 49 216 53 206 Q 60 198 84 202
+      L 108 142 Z"/>
+    <!-- Inner trigger guard opening crisp edge -->
+    <path d="M 225 236 L 295 236 L 291 278 Q 290 285 282 285 L 228 285 Q 219 285 219 275 Z"
+          fill="none" stroke="#080a0d" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M 228 283.5 L 282 283.5 Q 288 283.5 289.5 277 L 293 238"
+          fill="none" stroke="#e89046" stroke-width="1.15" opacity="0.5"/>
+
+    <!-- Top catchlight along upper silhouette for immediate 16px legibility -->
+    <path d="M 55 206 Q 62 200 84 203 M 108 142.5 L 195 142.5 M 257 142.5 L 451 142.5 L 461 150.5"
+          fill="none" stroke="#ffe5c9" stroke-width="1.5" stroke-linecap="round" opacity="0.48"/>
+  </g>
+</svg>

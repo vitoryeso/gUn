@@ -6,9 +6,10 @@ Dois decks com platter giratório, pads de hot cue e loop, pitch/tempo, seek por
 
 ## Requisitos
 
-- Linux x86-64 com o toolchain nightly do Ship (`ship`, `ship-serve`, ...) no `PATH` — instale em https://ship-lang.dev/download/.
+- Linux x86-64 com glibc >= 2.34. Para rodar do fonte precisa do toolchain nightly do Ship no `PATH` (https://ship-lang.dev/download/); nos pacotes `.deb`/`.rpm` o binário já vai compilado.
 - `yt-dlp` **recente** no `PATH` (testado com 2026.12.12; versões antigas como 2026.03.17 retornam HTTP 403 ao baixar/resolver áudio).
 - Acesso de rede a `music.youtube.com`, `*.googlevideo.com`, `*.ytimg.com` e hosts de thumbnail do Google (`yt3.googleusercontent.com`, `*.ggpht.com`).
+- Navegador com Web Audio; Chromium/Chrome desktop para saídas MASTER/FONE independentes (`setSinkId`).
 
 ## Rodar
 
@@ -22,6 +23,25 @@ Para validar a tipagem/efeitos:
 ```sh
 ship check apps/gUn@live
 ```
+
+## Linux (pacotes `.deb` e `.rpm`)
+
+Instaladores nativos para as principais distros, ambos com o app no menu, ícones hicolor, `/usr/bin/gUn` e `/usr/bin/gUn-launcher` (que sobe o servidor em background e abre `http://127.0.0.1:8787/` no navegador):
+
+```sh
+ship build apps/gUn@live --release -o build/gUn
+./linux/build_linux_packages.sh --version 1.0.0
+# saídas em dist/linux/
+sudo apt install ./dist/linux/gun_1.0.0_amd64.deb       # Ubuntu/Debian/Mint/Pop!
+sudo dnf install ./dist/linux/gun-1.0.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
+```
+
+- `.deb`: `gun_1.0.0_amd64.deb` (depende de `libc6 >= 2.34` e `bash`; recomenda `yt-dlp`, `xdg-utils`, `chromium | firefox`).
+- `.rpm`: `gun-1.0.0-1.x86_64.rpm` (mesmos `Requires`/`Recommends`).
+- Para rebuildar: requer `dpkg-deb` (e `fakeroot` se a versão não tiver `--root-owner-group`) para o `.deb`; para o `.rpm` usa `rpmbuild` se instalado, senão Docker com `linux/Dockerfile.rpm`.
+- Instala `/usr/libexec/gUn/gUn`, `/usr/bin/gUn` (symlink), `/usr/bin/gUn-launcher`, `/usr/share/applications/gUn.desktop`, ícones em `/usr/share/icons/hicolor/.../apps/gUn.*` e docs em `/usr/share/doc/gun/`.
+- Instale `yt-dlp` recente (recomendado via pip/pipx em `~/.local/bin`, que o launcher inclui no `PATH`) e um navegador compatível.
+- Pacotes de arquivo `.deb`/`.rpm` em si não têm ícone customizável no gerenciador de arquivos (o ícone de tipo é do desktop/MIME); o app instalado, atalhos e menu usam o ícone do gUn.
 
 ## Desktop Windows
 
@@ -38,6 +58,8 @@ python -m venv .venv
 ```
 
 O executável embute Python, `requests`, `yt-dlp` e a UI (`desktop/web/index.html`, extraída de `Page.html`); requer WebView2 Runtime (padrão no Windows 10/11). Cookies opcionais: `GUN_COOKIES`, `%APPDATA%\gUn\cookies.txt` ou `%USERPROFILE%\.config\gun\cookies.txt`; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
+
+Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/icon.*`) para diferenciar o instalador do `gUn.exe`/atalhos (ícone escuro original). O MSI não controla o ícone do arquivo `.msi` no Explorer (Windows usa o ícone genérico de pacote MSI); o cinza aparece no ARP e o setup Inno usa o ícone cinza embutido.
 
 ## Biblioteca
 

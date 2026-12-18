@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=gUn
+GenericName=DJ Console
+Comment=Console DJ básica para YouTube Music
+Comment[pt_BR]=Console DJ básica para YouTube Music
+Exec=/usr/bin/gUn-launcher
+TryExec=/usr/bin/gUn-launcher
+Icon=gUn
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=DJ;music;YouTube Music;mixer;deck;
+StartupNotify=true

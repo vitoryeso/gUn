@@ -9,7 +9,8 @@
     <MajorUpgrade DowngradeErrorMessage="Já existe uma versão mais nova do gUn instalada." />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="AppIcon.ico" SourceFile="..\..\assets\icon.ico" />
-    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Icon Id="InstallerIcon.ico" SourceFile="..\assets\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="InstallerIcon.ico" />
     <Property Id="ARPHELPLINK" Value="https://github.com/vitoryeso/gUn" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/vitoryeso/gUn" />
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />

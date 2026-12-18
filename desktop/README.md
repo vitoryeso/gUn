@@ -48,11 +48,16 @@ cd desktop
 
 Saídas em `desktop\dist\installers\`:
 
-- `gUnSetup-1.0.0.exe` — instalador Inno Setup, por usuário (sem admin),
-  instala em `%LOCALAPPDATA%\Programs\gUn`, cria atalhos no Desktop e no Menu
-  Iniciar e registra desinstalador.
+- `gUnSetup-1.0.0.exe` — instalador Inno Setup, por usuário (sem admin), com
+  o **ícone cinza do instalador** (`installer/assets/icon.ico`), instala em
+  `%LOCALAPPDATA%\Programs\gUn`, cria atalhos no Desktop e no Menu Iniciar
+  (ícone escuro original do app) e registra desinstalador.
 - `gUn-1.0.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
-  pasta de instalação e atalhos, `MajorUpgrade` configurado.
+  pasta de instalação e atalhos (ícone escuro), `MajorUpgrade` configurado;
+  `ARPPRODUCTICON` usa o ícone cinza (`InstallerIcon.ico`).
+- O ícone do **arquivo** `.msi` no Explorer não é controlável pelo pacote
+  (Windows mostra o ícone genérico de MSI); o Inno setup EXE carrega o cinza
+  embutido, e o ARP/desinstalador do MSI também usa o cinza.
 
 Ambos preservam `%LOCALAPPDATA%\gUn\webview` (favoritos/cache) ao desinstalar
 e podem ser instalados silenciosamente:
@@ -97,6 +102,9 @@ diagnóstico; o padrão tenta InnerTube primeiro).
   Desert Eagle enferrujada em SVG vetorial (design gerado pelo subagente agy
   Helium), com PNG 512 px e ICO multi-tamanho (16–256 px); `web/icon.png` e
   `web/favicon.ico` são as cópias servidas como favicon.
+- `installer/assets/icon.svg`, `icon.png`, `icon.ico` — variante do ícone com
+  fundo cinza metálico para diferenciar os instaladores do `gUn.exe`/atalhos
+  (usada pelo setup Inno e pelo `ARPPRODUCTICON` do MSI).
 
 ## Limitações conhecidas
 
