@@ -105,6 +105,20 @@ Fluxo típico: escolha `MASTER` na interface ligada à caixa e `FONE` nos fones 
 - Em `SPLIT CUE`, o tap de cada deck (`source` pré-EQ) vai para um `ChannelMerger` (L = master, R = PFL) dentro do `AudioContext` do master, com `DelayNode` no braço do cue para `PFL DLY` positivo e nos braços do master para `PFL DLY` negativo.
 - Seleção de dispositivos, `CUE VOL`, `PFL DLY` e `SPLIT CUE` persistem em `localStorage` (`gun.output.v1`); PFL começa desligado a cada carregamento.
 - Se as saídas não estiverem liberadas ou o navegador não suportar `setSinkId`, só a saída padrão fica disponível e a interface avisa no status do painel.
+- Com MASTER e FONE na mesma saída e SPLIT desligado, o PFL não toca (evita duplicar/phasing); o status e a dica do painel orientam a usar SPLIT ou escolher outra saída.
+
+### Guia rápido e caso da Behringer UMC 202HD
+
+O painel `SAÍDAS` mostra uma dica dinâmica (`#routing-hint`) e o botão `?` abre um guia com a lista de saídas que o Chrome está vendo e os cenários de ligação.
+
+- Se `MASTER` e `FONE` apontam para a mesma saída e SPLIT está desligado, a dica avisa que caixa e fone ouvem o mesmo mix; nesse estado o `PFL` fica **silencioso** (para não duplicar ou causar cancelamento de fase). Escolha outra saída em `FONE` ou use `SPLIT`.
+- **Behringer UMC 202HD sozinha:** o Windows expõe **uma única saída estéreo** (`OUT 1-2 (BEHRINGER UMC 202HD 192k)`); o jack de fone e as saídas principais compartilham esse stream. Com caixa e fone ambos nela, não há separação por software.
+  - `SPLIT CUE` resolve para fone estéreo: **L = MASTER**, **R = FONE/PFL**. Se a caixa também estiver no mesmo par estéreo, ela recebe L e R (o R com PFL) — é limitação física; para caixa separada, mova a caixa ou o fone para outra saída.
+  - Alternativa real: mova o fone (ou a caixa) para outra saída do PC e selecione em `FONE`/`MASTER`.
+- **Saídas detectadas neste PC (xmain):** `OUT 1-2 (BEHRINGER UMC 202HD 192k)`, `LG FULL HD (2- NVIDIA High Definition Audio)` (áudio HDMI/DP do monitor) e `Digital Audio (S/PDIF) (2- High Definition Audio Device)`.
+- **P3 da placa-mãe:** o Windows/Chrome atualmente **não lista** uma saída analógica do codec da placa-mãe; só o `Digital Audio (S/PDIF)` (digital, não é o P3). Para usar o P3, habilite o codec/driver de áudio da placa-mãe (Realtek/High Definition Audio) no Windows/BIOS; aí a saída analógica aparece para `HABILITAR`.
+- **S/PDIF para fone:** não é recomendado — é digital e o loopback mostrou **~45,6 ms** de buffer extra nesse endpoint; prefira BEHRINGER, monitor LG/HDMI ou uma saída analógica/USB.
+- Para conferir o roteamento: `TESTE` toca um beep no MASTER e no FONE (L/R no split); `AUTO`/`PFL DLY` ajustam a compensação.
 
 ### Calibração externa de PFL (WASAPI loopback)
 
