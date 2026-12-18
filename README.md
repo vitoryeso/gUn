@@ -60,9 +60,10 @@ Fotos de artistas/álbuns do Google (`yt3.googleusercontent.com`, `*.ggpht.com`,
 
 ## Comportamento ao carregar uma faixa
 
-- Clicar em `A` ou `B` (ou duplo clique na linha) **apenas carrega** a faixa no deck: resolve a URL se necessário, pré-carrega o áudio (`preload="auto"`), posiciona em 0:00 e deixa o deck **pronto/pausado**. Nada toca automaticamente.
+- Clicar em `A` ou `B` (ou duplo clique na linha) **apenas carrega** a faixa no deck: resolve a URL se necessário, pré-carrega metadados/primeiro trecho (`preload="metadata"`), posiciona em 0:00 e deixa o deck **pronto/pausado**. Nada toca automaticamente.
 - `▶` (ou `CUE`/`Space`) inicia a reprodução. `CUE` pausado começa no cue point; `CUE` tocando pausa e volta ao cue point.
 - Carregar no deck oposto não interrompe o deck que já está tocando.
+- Ao pausar, o deck muda para `preload="none"`: o navegador para de baixar o resto da faixa e não ocupa conexões do proxy. Ao dar play de novo, volta para `preload="auto"`.
 - Em erro de áudio, o retry preserva o estado `wantPlay` do deck.
 
 ## Controles DJ
@@ -101,10 +102,11 @@ Rack `EQ` no mesmo grafo Web Audio dos dois decks:
 ## Cache e tempo de troca
 
 - **Cache de URL** em `localStorage` (`gun.urlcache.v1`, TTL 2 h, até 60 faixas) + memória da sessão.
-- **Prefetch**: após cada busca de músicas (ou ao abrir artista/álbum/playlist), as 3 primeiras faixas são resolvidas em segundo plano; o ponto verde marca faixas com URL pronta.
+- **Resolução direta**: `/api/stream/{id}` usa o `player` da InnerTube (cliente `VISIONOS`) com `visitorData` primeiro (~0,1–0,7 s) e cai para `yt-dlp` só se a API direta falhar. O `visitorData` é devolvido junto com a URL, guardado em `localStorage` (`gun.visitor.v1`) e enviado como `?v=` nas próximas resoluções, evitando buscar a home do YouTube a cada faixa.
+- **Prefetch**: após cada busca de músicas (ou ao abrir artista/álbum/playlist), a primeira faixa é resolvida em segundo plano; o ponto verde marca faixas com URL pronta. Prefetch limitado a 1 reduz chamadas ao YouTube.
 - **Proxy de áudio same-origin**: `/api/audio/{id}?u=<url-do-cdn>` faz `Range` no `*.googlevideo.com` (chunk de até 256 KB por request, `206 Partial Content`, cache de 1 h) para o Web Audio API poder processar o sinal sem CORS.
 - Se o CDN recusar a URL (expirada), o frontend apaga a entrada e re-resolve uma vez.
-- Trocar entre faixas já carregadas nos dois decks é imediato; uma faixa nova ainda leva ~2–4 s para o `yt-dlp` resolver.
+- Trocar entre faixas já carregadas nos dois decks é imediato; uma faixa nova resolve em ~0,14 s (com `visitorData` em cache) ou ~0,74 s (primeira resolução) no servidor.
 
 ## Endpoints
 
@@ -114,7 +116,7 @@ Rack `EQ` no mesmo grafo Web Audio dos dois decks:
 | `GET /api/search/{q}` | Busca legada (tracks) |
 | `GET /api/library/{filter}/{q}` | Busca categorizada (`songs`, `artists`, `albums`, `playlists`) → `Array(Item)` |
 | `GET /api/browse/{kind}/{id}` | Página `artist`, `album` ou `playlist` → `BrowsePage` com `tracks`, `sections`, `description`, `meta` |
-| `GET /api/stream/{id}` | Resolve e valida URL direta de áudio via `yt-dlp` (até 4 tentativas) → `{url}` |
+| `GET /api/stream/{id}?v=<visitor>` | Resolve URL direta de áudio: InnerTube `VISIONOS` primeiro, `yt-dlp` como fallback → `{url, visitor, source}`; `v` é opcional |
 | `GET /api/audio/{id}?u=<cdn>` | Proxy de áudio same-origin com suporte a `Range` |
 | `GET /api/thumb?u=<google-url>` | Proxy de thumbnails Google same-origin (cache 1 dia) |
 
