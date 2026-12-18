@@ -74,6 +74,23 @@ Ambiente reportado pelo benchmark: Chrome 159, Windows 10 x64, 16 threads, 32 GB
 
 O deck não baixa a faixa inteira ao carregar: `preload="metadata"`; ao pausar, o page muda para `preload="none"`, o `networkState` volta a `1` (idle) e o `buffered.end` para de crescer. Ao dar play novamente, volta para `preload="auto"`.
 
+## Prova física: WASAPI loopback (18/12/2026, 00:13 BRT)
+
+Para sair da estimativa do browser, medi o sinal que o Windows entrega ao endpoint de saída padrão (**BEHRINGER UMC 202HD 192k**, 48 kHz) com WASAPI loopback (`soundcard`) enquanto o deck A do gUn toca no Chrome desktop (não-headless, perfil dedicado).
+
+- **Sinal de teste:** WAV estéreo 48 kHz com 200 ms de silêncio + burst de 1 kHz por 100 ms (amplitude 0,20), carregado no `<audio id="audio-A">` do gUn para passar pelo mesmo grafo Web Audio (MediaElementSource → EQ → fader → crossfader → analyser → master → destination).
+- **Confirmação de que passou pelo mixer:** o pico observado no loopback foi **0,0962** = `0,20 × 0,85 × 0,80 × 0,7071` (amp × fader A × master × centro equal-power do crossfader).
+- **Cronometragem:** 20 execuções; `performance.timeOrigin + performance.now()` imediatamente antes do clique em ▶; captura iniciada antes; marcador localizado por correlação normalizada com o template (correlação **0,9971** em todas as execuções); `delay = tempo_capturado(marcador) − timestamp_clique − 0,20 s`.
+
+| Métrica | n | min | p50 | p95 | max | média |
+|---|---:|---:|---:|---:|---:|---:|
+| Clique ▶ → início do burst no WASAPI loopback | 20 | 30,73 ms | **33,91 ms** | 41,79 ms | 43,67 ms | 34,74 ms |
+
+- `click_return_ms` do CDP (inclui ida/volta): 0,74–2,03 ms.
+- O loopback captura o stream já mixado pelo Windows, depois do `AudioContext` do Chrome e **antes** do DAC/alto-falante. O número mede a latência observável por software até o endpoint de saída; **não inclui** conversão D/A, amplificador, cabo e propagação acústica.
+- Incerteza: o timestamp de início da captura é anotado logo após `IAudioClient.Start`; pré-roll/buffer do audio engine pode deslocar a estimativa em cerca de um período de engine (ordem de ~10 ms). O valor medido fica abaixo dos 50 ms de `baseLatency + outputLatency` (10 + 40), que é uma estimativa conservadora do Chromium.
+- O IN 1-2 da Behringer não apresentou loopback físico limpo (sinal fraco/crosstalk), então não foi usado como prova acústica; para fechar até o ar seria necessário microfone calibrado ou cabo OUT→IN.
+
 ### O que isso prova
 
 1. **No play de faixa já carregada**, o gUn não adiciona espera artificial: `playing` em ~0,3 ms; primeiro sinal no analisador em **6,4 ms p50** (cued) / **5,75 ms p50** (warm); nenhuma requisição nova durante o play no caminho cued (`new_requests = 0` em 20/20). O restante é o pipeline reportado pelo browser (`6,4 + 10 + 40 = 56,4 ms`). A medição do sinal usa polling de ~2 ms (resolução efetiva ~4 ms).
@@ -86,4 +103,4 @@ O deck não baixa a faixa inteira ao carregar: `preload="metadata"`; ao pausar, 
 1. Os números de browser incluem o túnel SSH `xmain → yalien`; o `Server-Timing` separa o tempo do servidor do caminho cliente-servidor. O benchmark cold de 23:53 BRT reflete essa latência adicional: `resolve.server_ms` ~162 ms enquanto o `fetch` no browser levou ~2,4–3,1 s.
 2. `seek.seeked_ms` mede eventos do `<audio>`, não a chegada do som ao falante.
 3. O benchmark altera o deck A para a faixa de teste e restaura os valores de mixer que ele mesmo alterou para garantir sinal. Faixas em reprodução são pausadas.
-4. Sem loopback físico, a latência até o falante é `ttfa_output_est_ms` (lower bound reportado pelo Chromium), não uma medição acústica.
+4. A prova de loopback foi feita por WASAPI na saída padrão (BEHRINGER UMC 202HD) do xmain, em Chrome desktop; mede até o endpoint do SO, não o som acústico. Para o som no ar ainda seria necessário loopback físico OUT→IN ou microfone calibrado.
