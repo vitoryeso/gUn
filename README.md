@@ -108,6 +108,21 @@ Rack `EQ` no mesmo grafo Web Audio dos dois decks:
 - Se o CDN recusar a URL (expirada), o frontend apaga a entrada e re-resolve uma vez.
 - Trocar entre faixas já carregadas nos dois decks é imediato; uma faixa nova resolve em ~0,14 s (com `visitorData` em cache) ou ~0,74 s (primeira resolução) no servidor.
 
+## Cookies (opcional, para contornar bloqueio do YouTube)
+
+Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita cookies de uma conta YouTube logada sem precisar reiniciar o servidor:
+
+| Configuração | Uso |
+|---|---|
+| `GUN_COOKIES=/caminho/cookies.txt` | Arquivo em formato Netscape; lido a cada resolução e enviado no header `Cookie` do player InnerTube e ao fallback `yt-dlp` |
+| `~/.config/gun/cookies.txt` | Mesmo arquivo, caminho padrão quando `GUN_COOKIES` não está definido |
+| `GUN_COOKIES_FROM_BROWSER=chrome:Default` | Opcional, só para o fallback `yt-dlp` (ex.: `chrome`, `firefox`, `chrome:Profile 2`) |
+
+- O arquivo **não é alterado**: o fallback copia os cookies para `/tmp/gun-ytdlp-cookies.txt` a cada tentativa e executa `yt-dlp --cookies /tmp/gun-ytdlp-cookies.txt`, porque o `yt-dlp` reescreve o cookie jar ao finalizar.
+- O parser envia apenas cookies de domínios `youtube.com` e `google.com`; linhas `#HttpOnly_` são aceitas.
+- Para exportar do navegador: extensão "Get cookies.txt LOCALLY" (com a aba `music.youtube.com` aberta e logada), ou `yt-dlp --cookies-from-browser chrome --cookies cookies.txt --skip-download "<url>"` em uma máquina onde o navegador esteja logado.
+- O caminho direto (InnerTube) continua priorizado; se o arquivo existir mas for rejeitado, o fallback `yt-dlp` tenta resolver com os mesmos cookies. Sem arquivo, o gUn usa o caminho anônimo normal.
+
 ## Endpoints
 
 | Rota | Papel |

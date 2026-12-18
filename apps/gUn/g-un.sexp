@@ -11,6 +11,7 @@
       (returns Std.Exit)
       (effects
         Std.Console.Service
+        Std.Files.Read.Service
         Std.Crypto.KeyExchange.Service
         Std.Crypto.Random.Service
         Std.Fiber.Control
@@ -88,7 +89,7 @@
             (do
               (let dur_ms (/ (/ (- (Std.Time.Clock.Service.monotonic_nanos) t0) 1000) 1000))
               (match (Std.Json.encode
-                  (StreamReply .url (.url res) .visitor (.visitor res) .source (.source res)))
+                  (StreamReply .url (.url res) .visitor (.visitor res) .source (.source res) .cookies (.cookies res)))
                 (json
                   (Std.Http.EncodedBody.of
                     (~status 200)
@@ -1117,10 +1118,78 @@
         (let lines (Std.String.split s (~on "\n")))
         (if (== (Std.Array.len lines) 0) "" (Std.Array.at lines 0))))
 
+    (fn env_value ((name String)) (returns String)
+      (do
+        (let out
+          (Std.Process.output (Std.Process.command "printenv" (~args [name]))))
+        (if (Std.Process.is_success (.status out))
+          (Std.String.trim (Std.Bytes.to_utf8_lossy (.stdout out)))
+          "")))
+
+    (fn cookies_path
+      (doc "Path to the optional Netscape cookies file: GUN_COOKIES env var or ~/.config/gun/cookies.txt.")
+      () (returns String)
+      (do
+        (let home (env_value "HOME"))
+        (let configured (env_value "GUN_COOKIES"))
+        (let default_path
+          (if (== home "") "" (++ home "/.config/gun/cookies.txt")))
+        (let candidate (if (!= configured "") configured default_path))
+        (if (&& (!= candidate "") (Std.Files.Read.Service.exists candidate))
+          candidate
+          "")))
+
+    (fn cookies_from_browser
+      (doc "Optional yt-dlp browser cookie source, e.g. GUN_COOKIES_FROM_BROWSER=chrome:Default.")
+      () (returns String)
+      (env_value "GUN_COOKIES_FROM_BROWSER"))
+
+    (fn cookie_header
+      (doc "Netscape cookies file converted into an HTTP Cookie header for youtube.com and google.com.")
+      () (returns String)
+      (do
+        (let path (cookies_path))
+        (if (== path "") ""
+          (do
+            (let read
+              (Std.Process.output (Std.Process.command "cat" (~args [path]))))
+            (if (Std.Process.is_success (.status read))
+              (do
+                (let text (Std.Bytes.to_utf8_lossy (.stdout read)))
+                (let lines (Std.String.split text (~on "\n")))
+                (let (mut out) "")
+                (for (line lines)
+                  (let trimmed (Std.String.trim line))
+                  (if (!= trimmed "")
+                    (do
+                      (let clean
+                        (if (Std.String.starts_with trimmed (~prefix "#HttpOnly_"))
+                          (match (Std.String.split_once trimmed (~on "#HttpOnly_"))
+                            ((Std.Option.Some parts) (.after parts))
+                            (_ trimmed))
+                          trimmed))
+                      (let fields (Std.String.split clean (~on "\t")))
+                      (if (>= (Std.Array.len fields) 7)
+                        (do
+                          (let domain (Std.Array.at fields 0))
+                          (let name (Std.Array.at fields 5))
+                          (let value (Std.Array.at fields 6))
+                          (if (&& (!= name "")
+                                (|| (Std.String.ends_with domain (~suffix "youtube.com"))
+                                  (Std.String.ends_with domain (~suffix "google.com"))))
+                            (set out
+                              (if (== out "")
+                                (++ name (++ "=" value))
+                                (++ out (++ "; " (++ name (++ "=" value))))))))
+                        ()))))
+                out)
+              "")))))
+
     (fn resolve
       (doc "Resolve a direct audio stream URL: direct InnerTube player first (with cached visitorData), yt-dlp as fallback.")
       ((id String) (known (Std.Option String))) (returns Resolved)
       (do
+        (let has_cookies (!= (cookie_header) ""))
         (let (mut visitor)
           (match known
             ((Std.Option.Some v) v)
@@ -1153,7 +1222,7 @@
             (u (do (set url u) (set source "yt-dlp") (set done true)))
             ((error (:audio msg)) (do (set last_err msg)))
             ((error _) (do (set last_err "yt-dlp failed")))))
-        (if done (Resolved .url url .visitor visitor .source source) (error (:audio last_err)))))
+        (if done (Resolved .url url .visitor visitor .source source .cookies has_cookies) (error (:audio last_err)))))
 
     (fn url_works
       (doc "Check that a resolved audio URL serves bytes for a small range request.")
@@ -1350,7 +1419,7 @@
           (~content_type "text/plain; charset=utf-8")
           (Std.String.to_bytes "invalid image url"))))
 
-    (type Resolved (record (.url String) (.visitor String) (.source String)))
+    (type Resolved (record (.url String) (.visitor String) (.source String) (.cookies Bool)))
 
     (type PlayerClient
       (record
@@ -1401,13 +1470,18 @@
     (fn fetch_visitor () (returns (Std.Option String))
       (do
         (let url (Std.Url.Web.parse "https://music.youtube.com/"))
-        (let headers
+        (let base_headers
           [
             (Std.Http.Header.text
               "user-agent"
               "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15")
             (Std.Http.Header.text "accept-language" "pt-BR,pt;q=0.9")
           ])
+        (let cookie (cookie_header))
+        (let headers
+          (if (!= cookie "")
+            (Std.Array.push base_headers (Std.Http.Header.text "cookie" cookie))
+            base_headers))
         (let req (Std.Http.Request.make Std.Http.Method.Get url headers (Std.Bytes.empty)))
         (let resp (Std.Http.send req))
         (if (== (.status resp) 200)
@@ -1459,7 +1533,7 @@
       (do
         (let url
           (Std.Url.Web.parse "https://music.youtube.com/youtubei/v1/player?prettyPrint=false"))
-        (let headers
+        (let base_headers
           [
             (Std.Http.Header.text "content-type" "application/json")
             (Std.Http.Header.text
@@ -1468,6 +1542,11 @@
             (Std.Http.Header.text "origin" "https://music.youtube.com")
             (Std.Http.Header.text "referer" "https://music.youtube.com/")
           ])
+        (let cookie (cookie_header))
+        (let headers
+          (if (!= cookie "")
+            (Std.Array.push base_headers (Std.Http.Header.text "cookie" cookie))
+            base_headers))
         (let body
           (Std.Json.encode
             (PlayerBody
@@ -1494,9 +1573,23 @@
           Std.Option.None)))
 
     (fn resolve_ytdlp
-      (doc "Fallback resolver via yt-dlp, validating the returned URL.")
+      (doc "Fallback resolver via yt-dlp, validating the returned URL. Uses a temp copy of the cookies file so yt-dlp cannot rewrite the original.")
       ((id String)) (returns String)
       (do
+        (let cookie_path (cookies_path))
+        (let browser (cookies_from_browser))
+        (let temp_path "/tmp/gun-ytdlp-cookies.txt")
+        (let (mut use_cookie_file) (!= cookie_path ""))
+        (let (mut args)
+          ["-f" "bestaudio/best" "-g" "--no-playlist" "--no-warnings" (watch_url id)])
+        (if use_cookie_file
+          (do
+            (set args (Std.Array.push args "--cookies"))
+            (set args (Std.Array.push args temp_path))))
+        (if (&& (!= browser "") (Std.Bool.not use_cookie_file))
+          (do
+            (set args (Std.Array.push args "--cookies-from-browser"))
+            (set args (Std.Array.push args browser))))
         (let (mut attempt) 0)
         (let (mut done) false)
         (let (mut url) "")
@@ -1504,12 +1597,18 @@
         (while (&& (< attempt 4) (Std.Bool.not done))
           (do
             (set attempt (+ attempt 1))
+            (if use_cookie_file
+              (do
+                (let _copy
+                  (Std.Process.output
+                    (Std.Process.command "cp" (~args [cookie_path temp_path]))))
+                ())
+              ())
             (let out
               (Std.Process.output
                 (Std.Process.command
                   "yt-dlp"
-                  (~args
-                    ["-f" "bestaudio/best" "-g" "--no-playlist" "--no-warnings" (watch_url id)]))))
+                  (~args args))))
             (let stdout_text (Std.String.trim (Std.Bytes.to_utf8_lossy (.stdout out))))
             (if (&& (Std.Process.is_success (.status out)) (!= stdout_text ""))
               (do
@@ -1522,7 +1621,7 @@
 
   (type StreamReply
     (doc "Direct audio stream URL returned to the browser.")
-    (record (.url String) (.visitor String) (.source String)))
+    (record (.url String) (.visitor String) (.source String) (.cookies Bool)))
 
   (type Item
     (doc "Search/library item")
