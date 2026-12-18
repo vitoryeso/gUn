@@ -130,6 +130,20 @@ Rack `EQ` no mesmo grafo Web Audio dos dois decks:
 
 > Nota técnica: `/api/stream/{id}` responde com `Connection: close`. Sem isso, no Ship nightly atual, uma conexão keep-alive reutilizada depois de um handler que chama `Std.Process.output` (`yt-dlp`) fica pendurada na requisição seguinte.
 
+## Prova de latência
+
+- Botão **PROVA** na barra superior abre o modal com tabela de percentis (p50/p95/p99),
+  ambiente do `AudioContext`, registros recentes e ações `Rodar benchmark`, `Exportar JSON`
+  e `Limpar`.
+- `window.gunLatency.report()` devolve o relatório completo; `window.gunLatency.benchmark()`
+  executa cold/warm/cued/seek.
+- O JSON exportável inclui timestamps por estágio (`resolve`, `url_ready`, `src_set`,
+  `loadedmetadata`, `canplay`, `playing`, primeiro sinal no `AnalyserNode`, seeks),
+  `PerformanceResourceTiming` e `Server-Timing`.
+- `/api/stream` devolve `Server-Timing: gun_resolve;dur=...` e `/api/audio` devolve
+  `Server-Timing: gun_proxy;dur=...` + `x-gun-proxy-us`.
+- Resultados e método completos: [`LATENCY.md`](LATENCY.md).
+
 ## Limitações
 
 - Uso pessoal/local, um único usuário; sem login, playlists próprias ou biblioteca no servidor.
