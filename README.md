@@ -2,7 +2,7 @@
 
 Console DJ básico para YouTube Music escrito em [Ship](https://ship-lang.dev/).
 
-Dois decks com platter giratório, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders, crossfader equal-power, master, equalizador Web Audio por canal/master com medidores reais e uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
+Dois decks com platter giratório, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders, crossfader equal-power, master, saídas independentes MASTER + FONE (PFL) e equalizador Web Audio por canal/master com medidores reais, além de uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
 
 ## Requisitos
 
@@ -80,9 +80,26 @@ Fotos de artistas/álbuns do Google (`yt3.googleusercontent.com`, `*.ggpht.com`,
 | Faders A/B | Volume de cada canal (GainNode) |
 | Crossfader | Curva equal-power: −1 = só A, 0 = centro (−3 dB cada), +1 = só B (duplo clique → centro) |
 | MASTER | Volume master |
-| Teclado | `Space` play/pause do deck ativo · `A`/`B` seleciona deck · `1–8` pads · `C` cue |
+| **SAÍDAS** | Escolhe as saídas **MASTER** (PA) e **FONE** (CUE) independentes |
+| **PFL** (deck A/B) | Manda o áudio bruto do deck para a saída FONE (pré-fader/pré-EQ) |
+| CUE VOL | Volume da saída FONE |
+| Teclado | `Space` play/pause do deck ativo · `A`/`B` seleciona deck · `1–8` pads · `C` cue · `P` PFL do deck ativo |
 
 Os dois decks têm elementos `<audio>` próprios: é possível tocar as duas faixas ao mesmo tempo e fazer crossfade.
+
+## Saídas múltiplas (PA + fone)
+
+O painel **SAÍDAS** no mixer roteia dois barramentos independentes no Chrome/Edge:
+
+- **MASTER** → saída de pauta (caixa/PA): o mix normal (faders, crossfader, master, EQs).
+- **FONE** → saída de monitoração: recebe apenas os decks com **PFL** ativo, em volume `CUE VOL`.
+
+Fluxo típico: escolha `MASTER` na interface ligada à caixa e `FONE` nos fones (ou na segunda saída da interface). Clique em **HABILITAR** uma vez — o Chrome pede permissão de microfone apenas para listar os dispositivos de saída (`enumerateDevices`); o stream é encerrado na hora e nada é gravado. Ligue **PFL** no deck B (ou `P` com ele ativo) e dê play no deck B: você ouve B no fone para achar o drop enquanto o deck A continua tocando na caixa; fader/crossfader do canal B seguem controlando só a saída MASTER.
+
+- O áudio do PFL é **pré-fader e pré-EQ** (não passa pelo equalizador nem pelo master).
+- PFL usa um `<audio>` próprio (`cueAudio`) com `HTMLMediaElement.setSinkId`; o master usa `AudioContext.setSinkId`.
+- Seleção de dispositivos e `CUE VOL` persistem em `localStorage` (`gun.output.v1`); PFL começa desligado a cada carregamento.
+- Se as saídas não estiverem liberadas ou o navegador não suportar `setSinkId`, só a saída padrão fica disponível e a interface avisa no status do painel.
 
 ## Equalizador
 
@@ -169,6 +186,7 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 - Thumbnails passam pelo backend (custo de latência extra para 84+ imagens por página de artista; carregamento é lazy e em cache por 1 dia no navegador).
 - O áudio trafega pelo backend Ship (proxy) para o Web Audio API; cada range é limitado a 256 KB.
 - Mixer sem efeitos além do EQ (sem delay/reverb/flanger).
+- PFL manda o áudio bruto do deck (pré-fader/pré-EQ) para a saída FONE; a sincronização do `cueAudio` busca acompanhar o deck principal (correções de posição em saltos > 120 ms).
 - A waveform é um padrão visual determinístico por ID da faixa (não é análise de amplitude do áudio).
 - Tempo/pitch altera `playbackRate` (sem time-stretch de qualidade DJ).
 - A versão do cliente InnerTube usada está fixa em `Search.search_context` (`clientVersion`); se o YouTube mudar, atualize.
