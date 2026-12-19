@@ -7,18 +7,22 @@ proxies. Uses only requests + yt-dlp at runtime.
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
 import json
 import os
 import re
 import shutil
 import sys
+import secrets
 import tempfile
 import threading
 import time
 import traceback
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 import requests
 
@@ -823,139 +827,605 @@ def cookie_header():
     return "; ".join(out)
 
 
-ACCOUNT_COOKIE_MAX_BYTES = 2 * 1024 * 1024
+REQUEST_MAX_BYTES = 2 * 1024 * 1024
+GOOGLE_CLIENT_ID_PLACEHOLDER = "COLE_SEU_CLIENT_ID.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET_PLACEHOLDER = "COLE_SEU_CLIENT_SECRET"
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
+GOOGLE_OAUTH_SCOPES = "openid email profile https://www.googleapis.com/auth/youtube.readonly"
+YOUTUBE_API_BASE = "https://www.googleapis.com/youtube/v3"
+
+_oauth_lock = threading.Lock()
+_oauth_pending = None
+_oauth_last_error = ""
 
 
-def _cookie_host_allowed(domain):
-    host = (domain or "").strip().lower().lstrip(".")
-    return (
-        host == "youtube.com"
-        or host.endswith(".youtube.com")
-        or host == "google.com"
-        or host.endswith(".google.com")
-    )
-
-
-def _account_paths():
-    home = os.environ.get("HOME") or str(Path.home())
+def _oauth_data_dir():
     appdata = os.environ.get("APPDATA", "")
+    if appdata:
+        return os.path.join(appdata, "gUn")
+    home = os.environ.get("HOME") or str(Path.home())
+    return os.path.join(home, ".config", "gun")
+
+
+def oauth_token_path():
+    return os.path.join(_oauth_data_dir(), "oauth_token.json")
+
+
+def _oauth_client_file_candidates():
+    appdata = os.environ.get("APPDATA", "")
+    home = os.environ.get("HOME") or str(Path.home())
     paths = []
     if appdata:
-        paths.append(os.path.join(appdata, "gUn", "cookies.txt"))
+        paths.append(os.path.join(appdata, "gUn", "google_client.json"))
     if home:
-        paths.append(os.path.join(home, ".config", "gun", "cookies.txt"))
+        paths.append(os.path.join(home, ".config", "gun", "google_client.json"))
     return paths
 
 
-def account_store_path():
-    """Path managed by the desktop UI (GUN_COOKIES env is never overwritten)."""
-    if os.environ.get("GUN_COOKIES", "").strip():
-        return ""
-    return _account_paths()[0] if _account_paths() else ""
+def google_oauth_config():
+    """Read OAuth client credentials from env or Google's downloaded google_client.json.
 
-
-def account_status():
-    configured = os.environ.get("GUN_COOKIES", "").strip()
-    path = cookies_path()
-    count = len([part for part in cookie_header().split("; ") if part])
-    source = "none"
-    if path:
-        if configured and os.path.abspath(os.path.expanduser(configured)) == os.path.abspath(path):
-            source = "env"
-        else:
-            source = "file"
-    browser = cookies_from_browser()
+    Replace GOOGLE_CLIENT_ID_PLACEHOLDER (or set GUN_GOOGLE_CLIENT_ID /
+    GUN_GOOGLE_CLIENT_SECRET, or save the Google Cloud "Desktop app" JSON as
+    %APPDATA%\\gUn\\google_client.json).
+    """
+    client_id = os.environ.get("GUN_GOOGLE_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("GUN_GOOGLE_CLIENT_SECRET", "").strip()
+    source = "env" if client_id else "placeholder"
+    config_path = ""
+    candidates = _oauth_client_file_candidates()
+    if not client_id:
+        for path in candidates:
+            if not os.path.isfile(path):
+                continue
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    inner = data.get("installed") if isinstance(data.get("installed"), dict) else data.get("web")
+                    if not isinstance(inner, dict):
+                        inner = data
+                    client_id = str(inner.get("client_id") or "").strip()
+                    client_secret = str(inner.get("client_secret") or client_secret or "").strip()
+                    config_path = path
+                    if client_id:
+                        source = "file"
+                        break
+            except (OSError, ValueError):
+                continue
+    if (
+        not client_id
+        or client_id == GOOGLE_CLIENT_ID_PLACEHOLDER
+        or client_id.startswith("COLE_")
+        or client_id.startswith("SEU_")
+    ):
+        client_id = ""
+        source = "placeholder"
+    if (
+        client_secret == GOOGLE_CLIENT_SECRET_PLACEHOLDER
+        or client_secret.startswith("COLE_")
+        or client_secret.startswith("SEU_")
+    ):
+        client_secret = ""
     return {
-        "mode": "cookies" if count else "anonymous",
-        "connected": count > 0,
-        "cookie_count": count,
-        "source": source,
-        "path": path,
-        "store_path": account_store_path(),
-        "env_configured": bool(configured),
-        "browser_fallback": browser,
+        "configured": bool(client_id),
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "source": source if client_id else "placeholder",
+        "config_path": config_path,
+        "expected_config_path": candidates[0] if candidates else "",
+        "placeholder": GOOGLE_CLIENT_ID_PLACEHOLDER,
     }
 
 
-def _clean_account_cookie_text(text):
-    if not isinstance(text, str):
-        raise ValueError("Arquivo de cookies inválido.")
-    if len(text.encode("utf-8")) > ACCOUNT_COOKIE_MAX_BYTES:
-        raise ValueError("Arquivo de cookies muito grande (máximo 2 MB).")
-    kept = []
-    for raw_line in text.splitlines():
-        raw = raw_line.rstrip("\r\n")
-        trimmed = raw.strip()
-        if not trimmed or trimmed.startswith("#"):
-            if trimmed.startswith("#HttpOnly_"):
-                pass
-            else:
-                continue
-        clean = raw[len("#HttpOnly_"):] if raw.startswith("#HttpOnly_") else raw
-        fields = clean.split("\t")
-        if len(fields) < 7:
-            continue
-        domain, name = fields[0], fields[5]
-        if not name or not _cookie_host_allowed(domain):
-            continue
-        kept.append(raw)
-    if not kept:
-        raise ValueError("Nenhum cookie de youtube.com/google.com encontrado no arquivo.")
-    return kept
-
-
-def save_account_cookies(text):
-    if os.environ.get("GUN_COOKIES", "").strip():
-        raise ValueError("GUN_COOKIES está definido no ambiente; gerencie o arquivo indicado manualmente.")
-    kept = _clean_account_cookie_text(text)
-    dest = account_store_path()
-    if not dest:
-        raise ValueError("Não foi possível determinar a pasta de dados do gUn.")
+def _load_oauth_tokens():
+    path = oauth_token_path()
+    if not os.path.isfile(path):
+        return {}
     try:
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        tmp = dest + ".tmp"
-        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-            f.write("# Netscape HTTP Cookie File\n")
-            f.write("# Importado pelo gUn (somente youtube.com/google.com)\n")
-            f.write("\n".join(kept) + "\n")
-        os.replace(tmp, dest)
-    except OSError as exc:
-        raise ValueError("Não foi possível salvar os cookies: %s" % exc)
-    status = account_status()
-    if not status.get("connected"):
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_oauth_tokens(tok):
+    path = oauth_token_path()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(tok, f, ensure_ascii=False, indent=2)
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    os.replace(tmp, path)
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def account_status():
+    cfg = google_oauth_config()
+    tok = _load_oauth_tokens()
+    connected = bool(tok.get("refresh_token") or tok.get("access_token"))
+    with _oauth_lock:
+        pending = bool(_oauth_pending and not _oauth_pending.get("cancelled"))
+        last_error = _oauth_last_error
+    return {
+        "mode": "google" if connected else "anonymous",
+        "connected": connected,
+        "configured": cfg["configured"],
+        "client_id_source": cfg["source"],
+        "client_config_path": cfg["config_path"] or cfg["expected_config_path"],
+        "placeholder": cfg["placeholder"],
+        "email": str(tok.get("email") or "") if connected else "",
+        "name": str(tok.get("name") or "") if connected else "",
+        "picture": str(tok.get("picture") or "") if connected else "",
+        "scope": str(tok.get("scope") or "") if connected else "",
+        "has_refresh_token": bool(tok.get("refresh_token")),
+        "token_path": oauth_token_path(),
+        "pending": pending,
+        "last_error": last_error if (not pending and last_error) else "",
+    }
+
+
+def _decode_jwt_payload(token):
+    try:
+        parts = str(token or "").split(".")
+        if len(parts) < 2:
+            return {}
+        padded = parts[1] + "=" * (-len(parts[1]) % 4)
+        raw = base64.urlsafe_b64decode(padded.encode("ascii"))
+        data = json.loads(raw.decode("utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (ValueError, TypeError, UnicodeDecodeError):
+        return {}
+
+
+def _fetch_google_profile(access_token):
+    try:
+        resp = requests.get(
+            GOOGLE_USERINFO_URL,
+            headers={"Authorization": "Bearer " + access_token, "Accept": "application/json"},
+            timeout=HTTP_TIMEOUT,
+        )
+        if resp.status_code == 200:
+            data = resp.json()
+            if isinstance(data, dict):
+                return data
+    except (requests.RequestException, ValueError):
+        pass
+    return {}
+
+
+def _complete_google_login(code, redirect_uri, verifier, cfg):
+    data = {
+        "code": code,
+        "client_id": cfg["client_id"],
+        "redirect_uri": redirect_uri,
+        "grant_type": "authorization_code",
+        "code_verifier": verifier,
+    }
+    if cfg.get("client_secret"):
+        data["client_secret"] = cfg["client_secret"]
+    try:
+        resp = requests.post(
+            GOOGLE_TOKEN_URL,
+            data=data,
+            headers={"Accept": "application/json"},
+            timeout=20,
+        )
+    except requests.RequestException as exc:
+        raise ValueError("Falha de rede ao conectar ao Google: %s" % exc)
+    try:
+        body = resp.json()
+    except ValueError:
+        body = {}
+    if resp.status_code != 200 or not isinstance(body, dict) or not body.get("access_token"):
+        err = ""
+        if isinstance(body, dict):
+            err = body.get("error_description") or body.get("error") or ""
+        raise ValueError("Google recusou o login: %s" % (err or ("HTTP %s" % resp.status_code)))
+    existing = _load_oauth_tokens()
+    profile = _fetch_google_profile(body["access_token"])
+    if not profile:
+        profile = _decode_jwt_payload(body.get("id_token"))
+    expires_in = 3600
+    try:
+        expires_in = int(body.get("expires_in") or 3600)
+    except (TypeError, ValueError):
+        pass
+    tok = {
+        "access_token": str(body.get("access_token") or ""),
+        "refresh_token": str(body.get("refresh_token") or existing.get("refresh_token") or ""),
+        "token_type": str(body.get("token_type") or "Bearer"),
+        "expires_at": time.time() + expires_in,
+        "scope": str(body.get("scope") or ""),
+        "email": str(profile.get("email") or existing.get("email") or ""),
+        "name": str(profile.get("name") or existing.get("name") or ""),
+        "picture": str(profile.get("picture") or existing.get("picture") or ""),
+    }
+    _save_oauth_tokens(tok)
+    return tok
+
+
+class _OAuthCallbackHandler(BaseHTTPRequestHandler):
+    pending = None
+
+    def _reply(self, status, title, text):
+        html = (
+            "<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">"
+            "<title>gUn</title><style>body{background:#050505;color:#f5f5f5;"
+            "font-family:system-ui,sans-serif;display:grid;place-items:center;"
+            "min-height:100vh;margin:0}main{max-width:520px;padding:24px;"
+            "border:1px solid #333;border-radius:12px;background:#0b0b0c}"
+            "h1{font-size:18px;margin:0 0 8px}p{margin:0;color:#a3a3a8;line-height:1.5}"
+            "</style></head><body><main><h1>" + title + "</h1><p>" + text + "</p></main></body></html>"
+        )
+        data = html.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        parsed = urlsplit(self.path)
+        if parsed.path != "/oauth/callback":
+            self._reply(404, "gUn", "Rota não encontrada.")
+            return
+        qs = parse_qs(parsed.query)
+        pending = self.pending or {}
+        if qs.get("error"):
+            err = (qs.get("error_description") or qs.get("error") or ["erro"])[0]
+            with _oauth_lock:
+                pending["error"] = "Autorização Google negada: " + str(err)[:300]
+            self._reply(400, "Login não concluído", "Autorização negada ou cancelada. Volte ao gUn e tente novamente.")
+            return
+        state = (qs.get("state") or [""])[0]
+        if state != pending.get("state"):
+            self._reply(400, "Login inválido", "O estado OAuth não confere. Feche esta aba e tente novamente pelo gUn.")
+            return
+        code = (qs.get("code") or [""])[0]
+        if not code:
+            self._reply(400, "Login inválido", "Não recebi o código de autorização do Google.")
+            return
+        with _oauth_lock:
+            pending["code"] = code
+        self._reply(200, "Login concluído", "Pode voltar ao gUn. Esta janela já pode ser fechada.")
+
+    def log_message(self, fmt, *args):
+        pass
+
+
+def _oauth_flow_worker(server, pending, cfg):
+    global _oauth_pending, _oauth_last_error
+    deadline = time.time() + 180
+    try:
+        server.timeout = 1.0
+        while time.time() < deadline:
+            with _oauth_lock:
+                code = pending.get("code")
+                err = pending.get("error")
+                cancelled = pending.get("cancelled")
+            if code or err or cancelled:
+                break
+            try:
+                server.handle_request()
+            except OSError:
+                break
+        with _oauth_lock:
+            code = pending.get("code")
+            err = pending.get("error")
+            cancelled = pending.get("cancelled")
+        if cancelled:
+            return
+        if code:
+            _complete_google_login(code, pending.get("redirect_uri", ""), pending.get("verifier", ""), cfg)
+        elif err:
+            raise ValueError(str(err))
+        else:
+            raise ValueError("Tempo esgotado aguardando o login Google no navegador.")
+    except Exception as exc:
+        with _oauth_lock:
+            _oauth_last_error = str(exc) or exc.__class__.__name__
+    finally:
         try:
-            os.remove(dest)
+            server.server_close()
         except OSError:
             pass
-        raise ValueError("Os cookies importados não produziram um cabeçalho válido para youtube/google.")
-    return status
+        with _oauth_lock:
+            if _oauth_pending is pending:
+                _oauth_pending = None
 
 
-def disconnect_account():
-    if os.environ.get("GUN_COOKIES", "").strip():
-        raise ValueError("GUN_COOKIES está definido no ambiente; remova a variável para desconectar pelo app.")
+def start_google_login():
+    global _oauth_pending, _oauth_last_error
+    cfg = google_oauth_config()
+    if not cfg["configured"]:
+        raise ValueError(
+            "Login Google não configurado. Defina GUN_GOOGLE_CLIENT_ID/GUN_GOOGLE_CLIENT_SECRET "
+            "ou salve o JSON do cliente Desktop em " + (cfg.get("expected_config_path") or "google_client.json") + "."
+        )
+    state = secrets.token_urlsafe(32)
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode("ascii")
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), _OAuthCallbackHandler)
+    except OSError as exc:
+        raise ValueError("Não foi possível abrir a porta local do callback OAuth: %s" % exc)
+    port = server.server_address[1]
+    redirect_uri = "http://127.0.0.1:%d/oauth/callback" % port
+    pending = {
+        "state": state,
+        "verifier": verifier,
+        "redirect_uri": redirect_uri,
+        "code": None,
+        "error": "",
+        "cancelled": False,
+    }
+    server.RequestHandlerClass = type("OAuthCallbackHandler", (_OAuthCallbackHandler,), {"pending": pending})
+    params = {
+        "client_id": cfg["client_id"],
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": GOOGLE_OAUTH_SCOPES,
+        "access_type": "offline",
+        "include_granted_scopes": "true",
+        "prompt": "consent",
+        "state": state,
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+    }
+    auth_url = GOOGLE_AUTH_URL + "?" + urlencode(params)
+    with _oauth_lock:
+        if _oauth_pending:
+            _oauth_pending["cancelled"] = True
+        _oauth_pending = pending
+        _oauth_last_error = ""
+    threading.Thread(target=_oauth_flow_worker, args=(server, pending, cfg), daemon=True, name="gun-oauth").start()
+    opened = False
+    try:
+        opened = bool(webbrowser.open(auth_url))
+    except Exception:
+        opened = False
+    return {"ok": True, "auth_url": auth_url, "redirect_uri": redirect_uri, "opened": opened}
+
+
+def logout_google_account():
+    global _oauth_pending, _oauth_last_error
+    with _oauth_lock:
+        if _oauth_pending:
+            _oauth_pending["cancelled"] = True
+        _oauth_last_error = ""
+    path = oauth_token_path()
     removed = False
-    for path in _account_paths():
-        try:
-            if os.path.isfile(path):
-                os.remove(path)
-                removed = True
-        except OSError as exc:
-            raise ValueError("Não foi possível remover os cookies: %s" % exc)
+    try:
+        if os.path.isfile(path):
+            os.remove(path)
+            removed = True
+    except OSError as exc:
+        raise ValueError("Não foi possível remover o token OAuth: %s" % exc)
     return {"ok": True, "removed": removed, "status": account_status()}
 
 
-def test_account_connection():
+def _refresh_google_access_token(tok, cfg):
+    refresh = tok.get("refresh_token")
+    if not refresh:
+        raise ValueError("Sessão Google expirada; entre novamente.")
+    if not cfg["configured"]:
+        raise ValueError("Login Google não configurado.")
+    data = {
+        "client_id": cfg["client_id"],
+        "refresh_token": refresh,
+        "grant_type": "refresh_token",
+    }
+    if cfg.get("client_secret"):
+        data["client_secret"] = cfg["client_secret"]
     try:
-        res = resolve("DXB9oMH_n6c", None)
-        return {
-            "ok": True,
-            "source": res.get("source") or "",
-            "cookies": bool(res.get("cookies")),
-            "status": account_status(),
-        }
-    except AudioError as exc:
-        return {"ok": False, "error": str(exc), "status": account_status()}
+        resp = requests.post(GOOGLE_TOKEN_URL, data=data, headers={"Accept": "application/json"}, timeout=20)
+    except requests.RequestException as exc:
+        raise ValueError("Falha de rede ao renovar o login Google: %s" % exc)
+    try:
+        body = resp.json()
+    except ValueError:
+        body = {}
+    if resp.status_code != 200 or not isinstance(body, dict) or not body.get("access_token"):
+        err = ""
+        if isinstance(body, dict):
+            err = body.get("error_description") or body.get("error") or ""
+        raise ValueError("Falha ao renovar o login Google: %s" % (err or ("HTTP %s" % resp.status_code)))
+    tok["access_token"] = str(body.get("access_token") or "")
+    try:
+        expires_in = int(body.get("expires_in") or 3600)
+    except (TypeError, ValueError):
+        expires_in = 3600
+    tok["expires_at"] = time.time() + expires_in
+    if body.get("refresh_token"):
+        tok["refresh_token"] = str(body["refresh_token"])
+    if body.get("scope"):
+        tok["scope"] = str(body["scope"])
+    _save_oauth_tokens(tok)
+    return tok
+
+
+def _google_api_get(endpoint, params, tok=None, retry=True):
+    cfg = google_oauth_config()
+    tok = tok if tok is not None else _load_oauth_tokens()
+    if not (tok.get("access_token") or tok.get("refresh_token")):
+        raise ValueError("Conta Google não conectada.")
+    access = str(tok.get("access_token") or "")
+    try:
+        expires_at = float(tok.get("expires_at") or 0)
+    except (TypeError, ValueError):
+        expires_at = 0
+    if not access or time.time() >= expires_at - 60:
+        if tok.get("refresh_token"):
+            tok = _refresh_google_access_token(tok, cfg)
+            access = str(tok.get("access_token") or "")
+        elif not access:
+            raise ValueError("Sessão Google expirada; entre novamente.")
+    try:
+        resp = requests.get(
+            YOUTUBE_API_BASE + endpoint,
+            params=params,
+            headers={"Authorization": "Bearer " + access, "Accept": "application/json"},
+            timeout=HTTP_TIMEOUT,
+        )
+    except requests.RequestException as exc:
+        raise ValueError("Falha de rede ao consultar a YouTube API: %s" % exc)
+    if resp.status_code == 401 and retry and tok.get("refresh_token"):
+        tok = _refresh_google_access_token(tok, cfg)
+        return _google_api_get(endpoint, params, tok, retry=False)
+    try:
+        body = resp.json()
+    except ValueError:
+        body = {}
+    if resp.status_code != 200:
+        err = ""
+        if isinstance(body, dict):
+            e = body.get("error")
+            if isinstance(e, dict):
+                err = str(e.get("message") or "")
+            elif isinstance(e, str):
+                err = e
+        raise ValueError("YouTube API: %s" % (err or ("HTTP %s" % resp.status_code)))
+    return body if isinstance(body, dict) else {}
+
+
+def _yt_thumbnail_url(snippet):
+    thumbs = snippet.get("thumbnails") if isinstance(snippet, dict) else None
+    if not isinstance(thumbs, dict):
+        return ""
+    for key in ("high", "medium", "default", "standard", "maxres"):
+        item = thumbs.get(key)
+        if isinstance(item, dict) and item.get("url"):
+            return str(item["url"])
+    return ""
+
+
+def _iso8601_duration_text(text):
+    m = re.match(r"^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$", str(text or ""))
+    if not m:
+        return ""
+    hours = int(m.group(1) or 0)
+    minutes = int(m.group(2) or 0)
+    seconds = int(m.group(3) or 0)
+    if hours:
+        return "%d:%02d:%02d" % (hours, minutes, seconds)
+    return "%d:%02d" % (minutes, seconds)
+
+
+def list_account_playlists():
+    items = []
+    page_token = ""
+    for _ in range(4):
+        params = {"part": "snippet,contentDetails", "mine": "true", "maxResults": "50"}
+        if page_token:
+            params["pageToken"] = page_token
+        data = _google_api_get("/playlists", params)
+        raw_items = data.get("items") if isinstance(data.get("items"), list) else []
+        for raw in raw_items:
+            if not isinstance(raw, dict):
+                continue
+            pid = str(raw.get("id") or "")
+            if not pid:
+                continue
+            sn = raw.get("snippet") if isinstance(raw.get("snippet"), dict) else {}
+            cd = raw.get("contentDetails") if isinstance(raw.get("contentDetails"), dict) else {}
+            try:
+                count = int(cd.get("itemCount") or 0)
+            except (TypeError, ValueError):
+                count = 0
+            subtitle = ("%d faixas" % count) if count else "Playlist da conta Google"
+            items.append({
+                "id": pid,
+                "kind": "playlist",
+                "source": "google",
+                "subtype": "playlist",
+                "title": str(sn.get("title") or "Playlist"),
+                "subtitle": subtitle,
+                "thumb": _yt_thumbnail_url(sn),
+                "itemCount": count,
+            })
+        page_token = str(data.get("nextPageToken") or "")
+        if not page_token:
+            break
+    return items
+
+
+def get_account_playlist(playlist_id):
+    playlist_id = str(playlist_id or "")
+    if not re.match(r"^[A-Za-z0-9_-]{2,80}$", playlist_id):
+        raise ValueError("Playlist inválida.")
+    meta_data = _google_api_get("/playlists", {"part": "snippet,contentDetails", "id": playlist_id, "maxResults": "1"})
+    meta_items = meta_data.get("items") if isinstance(meta_data.get("items"), list) else []
+    if not meta_items:
+        raise ValueError("Playlist não encontrada na conta Google.")
+    meta = meta_items[0] if isinstance(meta_items[0], dict) else {}
+    meta_sn = meta.get("snippet") if isinstance(meta.get("snippet"), dict) else {}
+    playlist_title = str(meta_sn.get("title") or "Playlist")
+    tracks = []
+    page_token = ""
+    for _ in range(6):
+        params = {"part": "snippet,contentDetails", "playlistId": playlist_id, "maxResults": "50"}
+        if page_token:
+            params["pageToken"] = page_token
+        data = _google_api_get("/playlistItems", params)
+        raw_items = data.get("items") if isinstance(data.get("items"), list) else []
+        for raw in raw_items:
+            if not isinstance(raw, dict):
+                continue
+            sn = raw.get("snippet") if isinstance(raw.get("snippet"), dict) else {}
+            cd = raw.get("contentDetails") if isinstance(raw.get("contentDetails"), dict) else {}
+            rid = sn.get("resourceId") if isinstance(sn.get("resourceId"), dict) else {}
+            video_id = str(rid.get("videoId") or cd.get("videoId") or "")
+            title = str(sn.get("title") or "")
+            if not video_id or title in ("Private video", "Deleted video"):
+                continue
+            tracks.append({
+                "id": video_id,
+                "title": title or video_id,
+                "artist": str(sn.get("videoOwnerChannelTitle") or sn.get("channelTitle") or ""),
+                "album": playlist_title,
+                "duration": "",
+                "thumb": _yt_thumbnail_url(sn),
+            })
+        page_token = str(data.get("nextPageToken") or "")
+        if not page_token or len(tracks) >= 300:
+            break
+    if tracks:
+        ids = [t["id"] for t in tracks[:200]]
+        durations = {}
+        for start in range(0, len(ids), 50):
+            chunk = ids[start:start + 50]
+            try:
+                vdata = _google_api_get("/videos", {"part": "contentDetails", "id": ",".join(chunk), "maxResults": "50"})
+                for v in (vdata.get("items") if isinstance(vdata.get("items"), list) else []):
+                    if not isinstance(v, dict):
+                        continue
+                    cdet = v.get("contentDetails") if isinstance(v.get("contentDetails"), dict) else {}
+                    durations[str(v.get("id") or "")] = _iso8601_duration_text(cdet.get("duration"))
+            except ValueError:
+                pass
+        for track in tracks:
+            track["duration"] = durations.get(track["id"], "")
+    return {
+        "kind": "playlist",
+        "id": playlist_id,
+        "source": "google",
+        "title": playlist_title,
+        "subtitle": str(meta_sn.get("channelTitle") or "Conta Google"),
+        "thumb": _yt_thumbnail_url(meta_sn),
+        "description": str(meta_sn.get("description") or ""),
+        "tracks": tracks,
+        "sections": [],
+    }
 
 
 def allowed_url(url):
@@ -1320,7 +1790,7 @@ class GunHandler(BaseHTTPRequestHandler):
             raise ValueError("Content-Length inválido.")
         if length <= 0:
             return {}
-        if length > ACCOUNT_COOKIE_MAX_BYTES + 65536:
+        if length > REQUEST_MAX_BYTES + 65536:
             raise ValueError("Corpo grande demais.")
         raw = self.rfile.read(length)
         try:
@@ -1335,19 +1805,13 @@ class GunHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         no_store = {"cache-control": "no-store"}
         try:
-            if path == "/api/account/cookies":
-                data = self._read_json_body()
-                cookies = data.get("cookies")
-                if not isinstance(cookies, str):
-                    raise ValueError("Envie o conteúdo de cookies.txt no campo 'cookies'.")
-                status = save_account_cookies(cookies)
-                self._json(200, {"ok": True, "status": status}, no_store)
+            if path == "/api/account/login":
+                res = start_google_login()
+                res["status"] = account_status()
+                self._json(200, res, no_store)
                 return
-            if path == "/api/account/disconnect":
-                self._json(200, disconnect_account(), no_store)
-                return
-            if path == "/api/account/test":
-                self._json(200, test_account_connection(), no_store)
+            if path == "/api/account/logout":
+                self._json(200, logout_google_account(), no_store)
                 return
             self._json(404, {"error": "not_found"})
         except ValueError as exc:
@@ -1364,6 +1828,21 @@ class GunHandler(BaseHTTPRequestHandler):
 
         if path in ("/api/account", "/api/account/status"):
             self._json(200, account_status(), {"cache-control": "no-store"})
+            return
+
+        if path == "/api/account/playlists":
+            try:
+                self._json(200, list_account_playlists(), {"cache-control": "no-store"})
+            except ValueError as exc:
+                self._json(401 if "não conectada" in str(exc) else 400, {"error": str(exc)}, {"cache-control": "no-store"})
+            return
+
+        if path.startswith("/api/account/playlists/"):
+            pid = unquote(path[len("/api/account/playlists/"):])
+            try:
+                self._json(200, get_account_playlist(pid), {"cache-control": "no-store"})
+            except ValueError as exc:
+                self._json(401 if "não conectada" in str(exc) else 400, {"error": str(exc)}, {"cache-control": "no-store"})
             return
 
         if path in ("/", "/index.html"):

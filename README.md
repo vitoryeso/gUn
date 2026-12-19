@@ -72,7 +72,7 @@ python -m venv .venv
 .\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.3.0.exe e gUn-1.3.0.msi
 ```
 
-O executável embute Python, `requests`, `yt-dlp` e a UI redesign v2 (`desktop/web/index.html`, mantida em sincronia com `Page.html` do app Ship); requer WebView2 Runtime (padrão no Windows 10/11). Cookies opcionais: `GUN_COOKIES`, `%APPDATA%\gUn\cookies.txt` ou `%USERPROFILE%\.config\gun\cookies.txt`; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
+O executável embute Python, `requests`, `yt-dlp` e a UI redesign v2 (`desktop/web/index.html`, mantida em sincronia com `Page.html` do app Ship); requer WebView2 Runtime (padrão no Windows 10/11). Login Google por OAuth 2.0 para playlists (veja abaixo); cookies opcionais só por ambiente (`GUN_COOKIES`/`GUN_COOKIES_FROM_BROWSER`) para o resolvedor; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
 
 Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/icon.*`) para diferenciar o instalador do `gUn.exe`/atalhos (ícone escuro original). O MSI tem wizard em português com tela final **“Concluído”** e checkbox **“Iniciar gUn”** marcado (abre o app ao clicar em Concluir). O MSI não controla o ícone do arquivo `.msi` no Explorer (Windows usa o ícone genérico de pacote MSI); o cinza aparece no ARP e o setup Inno usa o ícone cinza embutido.
 
@@ -80,7 +80,7 @@ Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/ico
 
 | Região | Conteúdo |
 |---|---|
-| Topbar | Hamburger (recolhe/expande a lateral), logo gUn, busca, status, **PROVA** e botão de **Conta** (cookies locais) |
+| Topbar | Hamburger (recolhe/expande a lateral), logo gUn, busca, status, **PROVA** e botão de **Conta** (login Google OAuth) |
 | Sidebar | **Controladora**, **Explorar**, **Biblioteca**, botão **+ Novo set** e atalhos Favoritos/Recentes + sets salvos |
 | Controladora | Deck A · mixer estreito (EQ 3 bandas por deck embutido, faders, crossfader) · Deck B; abaixo **MASTER OUTPUT** e rack **MASTER EQ + SAÍDAS** |
 | Painel direito | Abas **BIBLIOTECA** (busca e listas) e **A SEGUIR** (fila de preparação, contador no badge) |
@@ -90,7 +90,7 @@ Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/ico
 - **Sets**: `+ Novo set` abre um modal próprio (sem `prompt` nativo, compatível com WebView2) e salva uma cópia da fila A SEGUIR em `localStorage gun.sets.v1` (até 30 sets). Clicar num set recarrega suas faixas em A SEGUIR; `×` abre confirmação para remover.
 - **Explorar / páginas**: abrir artista, álbum ou playlist substitui o console por uma página completa (hero grande + seções em tela cheia); o playback continua na barra inferior. `←` volta para a tela anterior (pilha) ou para a biblioteca.
 - **Master Output**: identidade por deck usando os taps `AnalyserNode` pós-EQ/fader/crossfader de A e B; o `masterAnalyser` continua só para nível/dB total e `−∞ dB` em silêncio. **HEAT** = STFT waterfall log com duas camadas aditivas/screen: A vermelho `#e52d3b`, B aço `#c7c7cc`; quando ambos tocam, as colunas misturam as cores (vermelho+aço → rosa/claro). **FFT** = 64 bandas espelhadas A para cima (vermelho) e B para baixo (aço), cada uma com peak-hold na sua cor. **SCOPE** = sobreposição dos traços de tempo dos decks ativos (A vermelho, B aço) em screen. Alterna modos pelos botões ou clique no canvas.
-- **Conta (desktop)**: botão de usuário na topbar abre o modal **Conta YouTube Music**. Mostra `Modo anônimo` ou `Cookies locais conectados (N)`, importa um `cookies.txt` Netscape exportado do navegador, testa a resolução de áudio e desconecta. Sem login Google/OAuth/senha; cookies ficam só no computador.
+- **Conta (desktop)**: botão de usuário na topbar abre o modal **Conta Google / YouTube Music**. Mostra `Modo anônimo`, `Aguardando login no navegador…` ou `Conta Google conectada` (`email · nome`), inicia o **OAuth 2.0 do Google** (escopo `youtube.readonly`) no navegador padrão e permite sair. O token fica só no computador; a aba **Playlists** (busca vazia) lista e abre as playlists da conta Google conectada via YouTube Data API v3.
 - **Master EQ + SAÍDAS** ficam no rack inferior; **EQ A/B** ficam dentro do mixer. Todos os IDs/controles de áudio continuam os mesmos.
 
 ## Biblioteca
@@ -103,7 +103,7 @@ Painel direito fixo (328–380 px conforme a largura, ocupa a altura da janela, 
 | **Artistas** | Cards com foto, nome e ouvintes mensais | Clique abre a página do artista |
 | **Álbuns** | Cards de álbuns, EPs e singles | Clique abre o álbum com a lista de faixas |
 | **EPs** | Só resultados do tipo `EP` (busca com viés `"<termo> ep"` e filtro pelo subtipo) | Clique abre o EP |
-| **Playlists** | Cards de playlists da comunidade | Clique abre a playlist |
+| **Playlists** | Busca playlists da comunidade; com conta Google conectada e busca vazia, lista as **playlists da sua conta** | Clique abre a playlist; faixas carregam em A/B ou A SEGUIR |
 | **Recentes** | Últimas faixas carregadas nos decks (`localStorage gun.recent.v1`, até 50, sem duplicatas) | Campo de busca filtra em tempo real; `A`/`B` carrega de novo |
 | **Favoritos** | Faixas favoritadas (`localStorage gun.favorites.v1`) | Estrela remove; `A`/`B` carrega |
 
@@ -235,22 +235,24 @@ Rack `EQ` no mesmo grafo Web Audio dos dois decks:
 - Se o CDN recusar a URL (expirada), o frontend apaga a entrada e re-resolve uma vez.
 - Trocar entre faixas já carregadas nos dois decks é imediato; uma faixa nova resolve em ~0,14 s (com `visitorData` em cache) ou ~0,74 s (primeira resolução) no servidor.
 
-## Cookies (opcional, para contornar bloqueio do YouTube)
+## Login Google / playlists (OAuth 2.0, desktop)
 
-Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita cookies de uma conta YouTube logada sem precisar reiniciar o servidor:
+O app desktop faz login oficial na conta Google para listar as playlists do YouTube Music via **YouTube Data API v3**:
+
+1. Crie um projeto no Google Cloud Console e habilite a **YouTube Data API v3**.
+2. Crie um **OAuth client ID** do tipo **Desktop app** e baixe o JSON (`client_secret_*.json`).
+3. Salve esse arquivo como `%APPDATA%\gUn\google_client.json` (ou `~/.config/gun/google_client.json`), ou defina `GUN_GOOGLE_CLIENT_ID` e `GUN_GOOGLE_CLIENT_SECRET` no ambiente. Sem credenciais o backend mantém o placeholder `COLE_SEU_CLIENT_ID.apps.googleusercontent.com` e o modal mostra **Login Google não configurado**.
+4. Em modo **Testing** do OAuth consent screen, adicione os e-mails autorizados como test users (até 100); para distribuir publicamente, o app precisa passar pela verificação do Google para o escopo `youtube.readonly`.
+5. No gUn, abra **Conta** (ícone de usuário) → **Entrar com Google**. O backend sobe um callback temporário `http://127.0.0.1:<porta>/oauth/callback`, usa Authorization Code + PKCE, abre `accounts.google.com` no navegador padrão e troca o code por tokens. O token (access + refresh) fica em `%APPDATA%\gUn\oauth_token.json` (ou `~/.config/gun/oauth_token.json`) com permissão restrita e é renovado automaticamente.
+6. Com a conta conectada, a aba **Playlists** com a busca vazia lista suas playlists (`playlists.list?mine=true`); clicar abre as faixas (`playlistItems.list`) com duração (`videos.list`). O áudio continua sendo resolvido pelo InnerTube/`yt-dlp` (a YouTube Data API não entrega streams); playlists especiais do YouTube Music podem não aparecer na API oficial.
+7. **Sair da conta Google** remove o token local. No servidor Ship web (sem backend desktop) o modal fica em modo anônimo.
+
+Cookies só por ambiente continuam disponíveis para o resolvedor, sem UI de importação:
 
 | Configuração | Uso |
 |---|---|
-| `GUN_COOKIES=/caminho/cookies.txt` | Arquivo em formato Netscape; lido a cada resolução e enviado no header `Cookie` do player InnerTube e ao fallback `yt-dlp` |
-| `%APPDATA%\gUn\cookies.txt` | Arquivo gerenciado pelo botão **Conta** do app desktop (importação pelo modal). Tem prioridade sobre `~/.config/gun` no Windows. |
-| `~/.config/gun/cookies.txt` | Mesmo arquivo, caminho padrão quando `GUN_COOKIES` não está definido |
-| `GUN_COOKIES_FROM_BROWSER=chrome:Default` | Opcional, só para o fallback `yt-dlp` (ex.: `chrome`, `firefox`, `chrome:Profile 2`) |
-
-- O arquivo **não é alterado**: o fallback copia os cookies para `/tmp/gun-ytdlp-cookies.txt` a cada tentativa e executa `yt-dlp --cookies /tmp/gun-ytdlp-cookies.txt`, porque o `yt-dlp` reescreve o cookie jar ao finalizar.
-- O parser envia apenas cookies de domínios `youtube.com` e `google.com`; linhas `#HttpOnly_` são aceitas.
-- Para exportar do navegador: extensão "Get cookies.txt LOCALLY" (com a aba `music.youtube.com` aberta e logada), ou `yt-dlp --cookies-from-browser chrome --cookies cookies.txt --skip-download "<url>"` em uma máquina onde o navegador esteja logado.
-- O caminho direto (InnerTube) continua priorizado; se o arquivo existir mas for rejeitado, o fallback `yt-dlp` tenta resolver com os mesmos cookies. Sem arquivo, o gUn usa o caminho anônimo normal.
-- No **app desktop**, o botão de conta (ícone de usuário na topbar) abre o modal para importar o arquivo: o backend valida linhas Netscape de domínios `youtube.com`/`google.com`, grava de forma atômica em `%APPDATA%\gUn\cookies.txt` e invalida o cache de URLs/visitor; **Testar conexão** resolve uma faixa de teste com os cookies atuais e **Desconectar** remove o arquivo gerenciado. Se `GUN_COOKIES` estiver definido no ambiente, a importação/remoção pelo modal fica bloqueada (o arquivo é gerenciado por você). No servidor Ship web o botão existe mas o gerenciamento fica indisponível (modo anônimo).
+| `GUN_COOKIES=/caminho/cookies.txt` | Arquivo Netscape opcional; se presente, é enviado no header `Cookie` do InnerTube e ao fallback `yt-dlp` |
+| `GUN_COOKIES_FROM_BROWSER=chrome:Default` | Opcional, só para o fallback `yt-dlp` |
 
 ## Endpoints
 
@@ -263,10 +265,11 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 | `GET /api/stream/{id}?v=<visitor>` | Resolve URL direta de áudio: InnerTube `VISIONOS` primeiro, `yt-dlp` como fallback → `{url, visitor, source}`; `v` é opcional |
 | `GET /api/audio/{id}?u=<cdn>` | Proxy de áudio same-origin com suporte a `Range` |
 | `GET /api/thumb?u=<google-url>` | Proxy de thumbnails Google same-origin (cache 1 dia) |
-| `GET /api/account/status` | **Desktop:** modo da conta (`anonymous`/`cookies`), contagem de cookies válidos, origem e caminho local (sem expor valores) |
-| `POST /api/account/cookies` | **Desktop:** importa `{cookies: "<texto Netscape>"}`; aceita só `youtube.com`/`google.com`, até 2 MB, grava atômico em `%APPDATA%\gUn\cookies.txt` |
-| `POST /api/account/test` | **Desktop:** resolve uma faixa de teste para validar a conexão/cookies atuais (`{ok, source, cookies}`) |
-| `POST /api/account/disconnect` | **Desktop:** remove o arquivo gerenciado de cookies; recusa se `GUN_COOKIES` estiver definido |
+| `GET /api/account/status` | **Desktop:** `{mode, connected, configured, client_id_source, email, name, pending, last_error, ...}` — nunca expõe tokens/secret |
+| `POST /api/account/login` | **Desktop:** inicia Authorization Code + PKCE, sobe callback loopback e devolve `{auth_url, redirect_uri, opened}` |
+| `POST /api/account/logout` | **Desktop:** remove o token OAuth local e volta ao modo anônimo |
+| `GET /api/account/playlists` | **Desktop (conectado):** playlists da conta Google via YouTube Data API v3 → array de itens `kind:"playlist", source:"google"` |
+| `GET /api/account/playlists/{id}` | **Desktop (conectado):** detalhe da playlist com `tracks` (título, artista, duração, thumb) |
 
 ### Backend de browse
 
@@ -296,9 +299,10 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 
 ## Limitações
 
-- Uso pessoal/local, um único usuário; login é apenas por **cookies.txt local** no app desktop (modal de Conta), sem login Google/OAuth/senha, sem playlists próprias ou biblioteca no servidor. No Ship web o modal informa que o gerenciamento está indisponível e mantém o modo anônimo (cookies por `GUN_COOKIES` continuam suportados).
-- Sets, A SEGUIR, favoritos e recentes são locais do navegador; não sincronizam entre máquinas.
-- Os cookies importados pelo desktop ficam em `%APPDATA%\gUn\cookies.txt` (somente `youtube.com`/`google.com`); quem tiver acesso ao seu usuário Windows pode lê-los. Use **Desconectar** ao terminar em máquina compartilhada.
+- Uso pessoal/local, um único usuário; login é por **OAuth 2.0 do Google** no app desktop (modal de Conta) para listar playlists via YouTube Data API v3; não há senha armazenada nem login Google no servidor Ship web. O streaming de áudio não usa a Data API e segue pelo resolvedor InnerTube/`yt-dlp`.
+- Sets, A SEGUIR, favoritos e recentes são locais do navegador; não sincronizam entre máquinas. Playlists da conta Google são carregadas ao vivo da API (sem cache persistente).
+- O token OAuth fica em `%APPDATA%\gUn\oauth_token.json` (access + refresh; ~/.config/gun no Linux); quem tiver acesso ao seu usuário Windows pode usá-lo. Use **Sair da conta Google** ao terminar em máquina compartilhada. `GUN_GOOGLE_CLIENT_SECRET` / `google_client.json` também ficam locais.
+- Para uso público, o projeto Google Cloud precisa da verificação do Google para o escopo `youtube.readonly`; em Testing só e-mails cadastrados como test users fazem login.
 - **Master Output** colorido por deck usa os analisadores de A/B **antes do merger** (pós-EQ do deck, fader e crossfader), com escala compartilhada; o `masterAnalyser` continua a única fonte do dB/ nível total. O EQ master fica depois dos taps, então as camadas A/B refletem o áudio antes do EQ master (o total em dB reflete o EQ master). Os traços do `SCOPE` de A/B vêm de analisadores independentes e não são alinhados em fase; cancelamentos entre decks só aparecem no dB/forma de onda do master. Não há tentativa de separar A/B a partir do sinal somado (matematicamente subdeterminado). A cor por deck no master é uma extensão própria do gUn — Serato/rekordbox/Traktor/VirtualDJ/Mixxx usam waveform por frequência ou cor de deck nos decks e level meter no master.
 - Sem paginação além do lote que o YouTube Music fornece (top músicas 100, discografia 56 álbuns/27 singles, buscadores ~20 itens).
 - A aba **EPs** enviesa a consulta com `" ep"` e mantém só subtipo `EP`; resultados podem incluir karaokês/epônimos devolvidos pelo YouTube Music.

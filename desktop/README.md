@@ -74,39 +74,38 @@ São alternativas para o mesmo app: não instale os dois ao mesmo tempo (ambos
 usam o mesmo diretório e os mesmos atalhos). Ao subir a versão, atualize
 `installer\inno\gUn.iss`, `installer\wix\gUn.wxs` e `build_installers.ps1`.
 
-## Cookies / login do YouTube Music (opcional)
+## Conta Google / playlists (OAuth 2.0)
 
-Mesma semântica do backend Ship, adaptada para Windows:
+O modal **Conta Google / YouTube Music** (ícone de usuário na topbar) faz login
+oficial via OAuth 2.0 e lista suas playlists do YouTube Music com a YouTube Data
+API v3:
 
-1. `GUN_COOKIES=C:\caminho\cookies.txt` (Netscape); ou
-2. `%APPDATA%\gUn\cookies.txt`; ou
-3. `%USERPROFILE%\.config\gun\cookies.txt`.
-4. `GUN_COOKIES_FROM_BROWSER=chrome:Default` (ou `firefox`, etc.) para o
-   fallback `yt-dlp`.
+1. Habilite a **YouTube Data API v3** no Google Cloud Console.
+2. Crie um OAuth client ID **Desktop app**, baixe o JSON e salve como
+   `%APPDATA%\gUn\google_client.json` (ou `~/.config/gun/google_client.json`),
+   ou defina `GUN_GOOGLE_CLIENT_ID` e `GUN_GOOGLE_CLIENT_SECRET` no ambiente.
+   Sem isso o backend usa o placeholder `COLE_SEU_CLIENT_ID.apps.googleusercontent.com`
+   e o modal mostra **Login Google não configurado**.
+3. Em Testing no OAuth consent screen, adicione os e-mails como test users (até
+   100). Para distribuição pública, o app precisa de verificação do Google para
+   o escopo `youtube.readonly`.
+4. **Entrar com Google** chama `POST /api/account/login`: o backend abre um
+   callback local `http://127.0.0.1:<porta>/oauth/callback`, gera PKCE S256 e
+   abre `accounts.google.com` no navegador padrão. Após o consentimento, troca o
+   code por tokens (incluindo refresh) e guarda em
+   `%APPDATA%\gUn\oauth_token.json` (permissão restrita; nunca expõe tokens).
+5. Com a conta conectada, a aba **Playlists** (busca vazia) chama
+   `GET /api/account/playlists` (`playlists.list?mine=true`) e abre cada playlist
+   em `GET /api/account/playlists/{id}` (`playlistItems.list` + `videos.list`
+   para duração). O áudio continua no resolvedor InnerTube/`yt-dlp` — a Data API
+   não entrega streams.
+6. **Sair da conta Google** chama `POST /api/account/logout` e remove o token
+   local. O modo anônimo continua funcionando em qualquer PC/rede que alcance o
+   YouTube.
 
-`GUN_RESOLVER=ytdlp` força a resolução pelo fallback `yt-dlp` (útil para
-diagnóstico; o padrão tenta InnerTube primeiro).
-
-Na janela do app, o botão de **Conta** (ícone de usuário na topbar) abre o modal
-de cookies locais:
-
-- **Importar cookies.txt** — lê no frontend e envia `POST /api/account/cookies`
-  (`{cookies: "<Netscape>"}`, até 2 MB). O backend aceita apenas linhas de
-  `youtube.com`/`google.com`, descarta o resto e grava de forma atômica em
-  `%APPDATA%\gUn\cookies.txt`; depois invalida caches locais de URL/visitor.
-- **Testar conexão** — `POST /api/account/test` resolve a faixa de teste via
-  InnerTube/yt-dlp com os cookies atuais e devolve `{ok, source, cookies}`.
-- **Desconectar** — `POST /api/account/disconnect` remove o arquivo gerenciado.
-  Se `GUN_COOKIES` estiver definido no ambiente, importação e remoção pelo modal
-  ficam bloqueadas (o ambiente controla o arquivo).
-- Status em `GET /api/account/status`: modo (`anonymous`/`cookies`), contagem de
-  cookies válidos, origem (`file`/`env`) e caminho local — nunca os valores dos
-  cookies. O fallback `GUN_COOKIES_FROM_BROWSER` continua disponível pelo
-  ambiente, não pelo modal.
-
-O modo anônimo continua sendo o padrão e funciona sem login em qualquer PC/rede
-que alcance o YouTube; cookies são necessários só se o IP for desafiado
-(`Sign in to confirm you're not a bot`) ou para conteúdo que exija conta.
+`GUN_RESOLVER=ytdlp` força o fallback `yt-dlp` (diagnóstico). Cookies de ambiente
+seguem opcionais só para o resolvedor, sem UI: `GUN_COOKIES=C:\...\cookies.txt`
+(Netscape) e `GUN_COOKIES_FROM_BROWSER=chrome:Default` (ou `firefox`, etc.).
 
 ## Estrutura
 

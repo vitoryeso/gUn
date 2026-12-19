@@ -1044,7 +1044,7 @@
   }
   .account-btn.connected .account-dot { background: var(--accent); }
 
-  /* modal de conta (cookies locais) */
+  /* modal de conta (login Google OAuth) */
   .account-modal { width: min(540px, 100%); }
   .account-state {
     display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 13px;
@@ -1411,22 +1411,20 @@
   <div class="modal-backdrop hidden" id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
     <div class="modal account-modal">
       <div class="modal-head">
-        <h3 id="account-modal-title">Conta YouTube Music</h3>
+        <h3 id="account-modal-title">Conta Google / YouTube Music</h3>
         <button type="button" class="modal-close" id="account-close" aria-label="Fechar">×</button>
       </div>
       <div class="account-state" id="account-state">
         <span class="account-state-dot" aria-hidden="true"></span>
         <div>
           <b id="account-mode-label">Verificando…</b>
-          <p id="account-detail">Consultando modo de conta…</p>
+          <p id="account-detail">Consultando conta Google…</p>
         </div>
       </div>
-      <p class="account-help">O gUn não usa login Google nem senha. Para usar sua conta, exporte <code>cookies.txt</code> do navegador logado em <code>music.youtube.com</code> (formato Netscape) e importe o arquivo. Os cookies ficam somente neste computador e só domínios <code>youtube.com</code>/<code>google.com</code> são aceitos. Sem cookies, o app segue no modo anônimo.</p>
-      <input type="file" id="account-file" accept=".txt,text/plain" hidden aria-label="Arquivo cookies.txt">
+      <p class="account-help">O gUn usa <b>OAuth 2.0 do Google</b> para que você entre com sua conta e carregue suas playlists do YouTube Music (escopo <code>youtube.readonly</code>). O login abre no seu navegador padrão e o gUn guarda o token somente neste computador (<code>oauth_token.json</code>), sem ver sua senha. O streaming de áudio continua usando o resolvedor do app.</p>
       <div class="account-actions">
-        <button type="button" class="btn lat-primary" id="account-pick" disabled>Importar cookies.txt</button>
-        <button type="button" class="btn" id="account-test" disabled>Testar conexão</button>
-        <button type="button" class="btn" id="account-disconnect" style="display:none">Desconectar</button>
+        <button type="button" class="btn lat-primary" id="account-login" disabled>Entrar com Google</button>
+        <button type="button" class="btn" id="account-logout" style="display:none">Sair da conta Google</button>
       </div>
       <p class="account-msg" id="account-msg" aria-live="polite"></p>
     </div>
@@ -5372,9 +5370,17 @@
     showEmpty(item.kind === 'artist' ? 'Abrindo artista…' : (item.kind === 'album' ? 'Abrindo álbum…' : 'Abrindo playlist…'));
     $('result-count').textContent = '…';
     setStatus('Abrindo "' + item.title + '"…');
-    fetch('/api/browse/' + item.kind + '/' + encodeURIComponent(item.id)).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
+    var endpoint = item.source === 'google'
+      ? '/api/account/playlists/' + encodeURIComponent(item.id)
+      : '/api/browse/' + item.kind + '/' + encodeURIComponent(item.id);
+    fetch(endpoint, { cache: 'no-store' }).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+        if (!data) throw new Error('Resposta inválida');
+        return data;
+      });
     }).then(function (page) {
       if (!state.browse || state.browse.id !== item.id || state.browse.kind !== item.kind) return;
       state.browse = { loading: false, kind: page.kind, id: page.id, item: item, page: page };
@@ -5405,6 +5411,7 @@
     hideBrowseHead();
     if (isLocalTab()) { renderLocal(); return; }
     if (state.query) { fetchTabSearch(state.libraryTab, state.query); return; }
+    if (state.libraryTab === 'playlists' && accountState.status && accountState.status.connected) { renderAccountPlaylists(); return; }
     $('results').innerHTML = '';
     $('result-count').textContent = '0 faixas';
     showEmpty('Digite uma busca para encontrar ' + TAB_PLACEHOLDER[state.libraryTab].replace('Buscar ', '').replace('…', '') + '.');
@@ -5458,6 +5465,7 @@
     var hint = $('library-hint');
     if (tab === 'recent') hint.innerHTML = 'Ordenadas pela última vez que carregaram no gUn. Duplo clique carrega no deck ativo sem tocar.';
     else if (tab === 'favorites') hint.innerHTML = 'Estrelas salvas neste navegador. Clique na estrela para remover.';
+    else if (tab === 'playlists' && accountState.status && accountState.status.connected) hint.innerHTML = 'Suas playlists do YouTube Music carregadas pela conta Google. Clique para abrir; o play no deck não inicia sozinho.';
     else hint.innerHTML = 'Clique em <b>A</b> ou <b>B</b> para carregar a faixa no deck (o play não inicia sozinho). O ponto verde marca faixas já resolvidas no cache.';
     var q = $('q').value.trim();
     if (tab === 'recent' || tab === 'favorites') {
@@ -5468,6 +5476,8 @@
     state.query = q;
     if (q) {
       fetchTabSearch(tab, q);
+    } else if (tab === 'playlists' && accountState.status && accountState.status.connected) {
+      renderAccountPlaylists();
     } else {
       $('results').innerHTML = '';
       $('result-count').textContent = '0 faixas';
@@ -5484,6 +5494,7 @@
     if (!q) {
       state.query = '';
       if (isLocalTab()) renderLocal();
+      else if (state.libraryTab === 'playlists' && accountState.status && accountState.status.connected) renderAccountPlaylists();
       else {
         $('results').innerHTML = '';
         $('result-count').textContent = '0 faixas';
@@ -5554,8 +5565,8 @@
     });
   }
 
-  /* ---------------- account / local cookies ---------------- */
-  var accountState = { supported: true, busy: false, status: null, message: '' };
+  /* ---------------- account / Google OAuth ---------------- */
+  var accountState = { supported: true, busy: false, status: null, message: '', pollTimer: 0, wasPending: false };
 
   function accountFetch(suffix, options) {
     options = options || {};
@@ -5565,7 +5576,7 @@
         var data = null;
         try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = null; }
         if (res.status === 404 || res.status === 501 || data === null) {
-          var unsupported = new Error('Conta local disponível apenas no app desktop.');
+          var unsupported = new Error('Login Google disponível apenas no app desktop.');
           unsupported.unsupported = true;
           throw unsupported;
         }
@@ -5582,18 +5593,6 @@
     el.className = 'account-msg' + (cls ? ' ' + cls : '');
   }
 
-  function invalidateResolverCache() {
-    state.urls = {};
-    state.inflight = {};
-    state.cache = {};
-    state.visitor = '';
-    try {
-      localStorage.removeItem(CACHE_KEY);
-      localStorage.removeItem(VISITOR_KEY);
-    } catch (e) {}
-    updateCachePill();
-  }
-
   function renderAccountUI() {
     var btn = $('account-btn');
     var st = accountState.status;
@@ -5601,9 +5600,10 @@
     var connected = !!(supported && st && st.connected);
     if (btn) {
       btn.classList.toggle('connected', connected);
-      btn.title = connected
-        ? 'Conta: cookies locais conectados (' + st.cookie_count + ')'
-        : 'Conta: modo anônimo';
+      if (!supported) btn.title = 'Conta: login Google só no app desktop';
+      else if (connected) btn.title = 'Conta Google: ' + (st.email || st.name || 'conectada');
+      else if (st && st.configured) btn.title = 'Conta: entrar com Google';
+      else btn.title = 'Conta: login Google não configurado';
       btn.setAttribute('aria-label', btn.title + ' — abrir conta');
     }
     var box = $('account-state');
@@ -5612,48 +5612,80 @@
     if (box) box.classList.toggle('on', connected);
     if (!supported) {
       if (label) label.textContent = 'Modo anônimo';
-      if (detail) detail.textContent = accountState.message || 'Gerenciamento de cookies disponível apenas no app desktop. No navegador o gUn usa o modo anônimo.';
+      if (detail) detail.textContent = accountState.message || 'Login Google disponível apenas no app desktop.';
     } else if (!st) {
       if (label) label.textContent = 'Verificando…';
-      if (detail) detail.textContent = 'Consultando modo de conta…';
+      if (detail) detail.textContent = 'Consultando conta Google…';
     } else if (connected) {
-      if (label) label.textContent = 'Cookies locais conectados';
-      var parts = [
-        st.cookie_count + (st.cookie_count === 1 ? ' cookie válido' : ' cookies válidos') + ' (youtube/google)'
-      ];
-      if (st.source === 'env') parts.push('definido por GUN_COOKIES');
-      else if (st.path) parts.push('arquivo: ' + st.path);
-      if (st.browser_fallback) parts.push('fallback navegador: ' + st.browser_fallback);
+      if (label) label.textContent = 'Conta Google conectada';
+      var parts = [];
+      if (st.email) parts.push(st.email);
+      if (st.name) parts.push(st.name);
+      parts.push('playlists via YouTube Data API');
       if (detail) detail.textContent = parts.join(' · ');
+    } else if (st.pending) {
+      if (label) label.textContent = 'Aguardando login no navegador…';
+      if (detail) detail.textContent = 'Conclua a autorização do Google na janela aberta e volte para o gUn.';
+    } else if (!st.configured) {
+      if (label) label.textContent = 'Login Google não configurado';
+      if (detail) detail.textContent = 'Defina GUN_GOOGLE_CLIENT_ID / GUN_GOOGLE_CLIENT_SECRET ou salve o JSON do cliente Desktop em ' + (st.client_config_path || 'google_client.json') + '.';
     } else {
       if (label) label.textContent = 'Modo anônimo';
-      var off = [];
-      if (st.env_configured) off.push('GUN_COOKIES está definido, mas o arquivo de cookies não foi carregado');
-      else off.push('Sem login; o gUn resolve o áudio anonimamente.');
-      if (st.browser_fallback) off.push('fallback navegador: ' + st.browser_fallback);
-      if (detail) detail.textContent = off.join(' · ');
+      if (detail) detail.textContent = 'Entre com Google para carregar suas playlists do YouTube Music. O streaming de áudio continua no resolvedor do app.';
     }
     var busy = accountState.busy;
-    var pick = $('account-pick');
-    var test = $('account-test');
-    var disc = $('account-disconnect');
-    if (pick) {
-      pick.disabled = busy || !supported || !st || !!st.env_configured;
-      pick.title = st && st.env_configured ? 'Gerenciado por GUN_COOKIES' : 'Escolher um cookies.txt exportado do navegador';
+    var loginBtn = $('account-login');
+    var logoutBtn = $('account-logout');
+    if (loginBtn) {
+      loginBtn.disabled = busy || !supported || !st || !st.configured || connected || !!st.pending;
+      loginBtn.textContent = st && st.pending ? 'Aguardando login…' : 'Entrar com Google';
     }
-    if (test) test.disabled = busy || !supported || !st;
-    if (disc) {
-      disc.style.display = (supported && st && st.connected && !st.env_configured) ? '' : 'none';
-      disc.disabled = busy;
+    if (logoutBtn) {
+      logoutBtn.style.display = (supported && connected) ? '' : 'none';
+      logoutBtn.disabled = busy;
+    }
+  }
+
+  function scheduleAccountPoll() {
+    if (accountState.pollTimer) return;
+    accountState.pollTimer = setTimeout(function () {
+      accountState.pollTimer = 0;
+      accountFetch('/status').then(function (st) {
+        accountApplyStatus(st);
+      }).catch(function (err) {
+        if (err && err.unsupported) accountState.supported = false;
+        renderAccountUI();
+      });
+    }, 1200);
+  }
+
+  function accountApplyStatus(st) {
+    accountState.supported = true;
+    accountState.status = st;
+    accountState.message = '';
+    renderAccountUI();
+    if (st && st.pending) {
+      accountState.wasPending = true;
+      scheduleAccountPoll();
+      return;
+    }
+    if (accountState.wasPending) {
+      accountState.wasPending = false;
+      if (st && st.connected) {
+        accountSetMsg('Conectado como ' + (st.email || st.name || 'conta Google') + '.', 'ok');
+        setStatus('Conta Google conectada' + (st.email ? ': ' + st.email : '') + '.');
+        if (state.libraryTab === 'playlists' && !$('q').value.trim() && !state.browse) renderAccountPlaylists();
+      } else if (st && st.last_error) {
+        accountSetMsg('Login Google: ' + st.last_error, 'err');
+      } else {
+        accountSetMsg('Login Google não concluído.', '');
+      }
     }
   }
 
   function refreshAccountStatus() {
     return accountFetch('/status').then(function (st) {
-      accountState.supported = true;
-      accountState.status = st;
-      accountState.message = '';
-      renderAccountUI();
+      accountApplyStatus(st);
       return st;
     }).catch(function (err) {
       accountState.supported = false;
@@ -5669,84 +5701,99 @@
     renderAccountUI();
   }
 
-  function uploadAccountCookies(file) {
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      accountSetMsg('Arquivo grande demais (máximo 2 MB).', 'err');
+  function startAccountLogin() {
+    if (accountState.busy) return;
+    if (accountState.status && !accountState.status.configured) {
+      accountSetMsg('Login Google não configurado: ' + (accountState.status.client_config_path || 'google_client.json'), 'err');
       return;
     }
     setAccountBusy(true);
-    accountSetMsg('Lendo cookies.txt…', '');
-    var reader = new FileReader();
-    reader.onload = function () {
-      accountSetMsg('Importando cookies…', '');
-      accountFetch('/cookies', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ cookies: String(reader.result || '') })
-      }).then(function (res) {
-        if (!res || !res.ok || !res.status) throw new Error((res && res.error) || 'Falha ao importar cookies.');
-        accountState.supported = true;
-        accountState.status = res.status;
-        accountState.busy = false;
-        invalidateResolverCache();
-        accountSetMsg('Cookies importados: ' + res.status.cookie_count + (res.status.cookie_count === 1 ? ' válido' : ' válidos') + ' para o YouTube Music.', 'ok');
-        setStatus('Conta local conectada com cookies importados.');
-        renderAccountUI();
-      }).catch(function (err) {
-        accountState.busy = false;
-        if (err && err.unsupported) accountState.supported = false;
-        renderAccountUI();
-        accountSetMsg('Falha ao importar: ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
-      });
-    };
-    reader.onerror = function () {
+    accountSetMsg('Abrindo o login do Google no navegador…', '');
+    accountFetch('/login', { method: 'POST' }).then(function (res) {
       accountState.busy = false;
-      renderAccountUI();
-      accountSetMsg('Não foi possível ler o arquivo.', 'err');
-    };
-    reader.readAsText(file);
-  }
-
-  function testAccountConnection() {
-    if (accountState.busy) return;
-    setAccountBusy(true);
-    accountSetMsg('Testando resolução de áudio…', '');
-    accountFetch('/test', { method: 'POST' }).then(function (res) {
       if (res && res.status) accountState.status = res.status;
-      accountState.busy = false;
+      accountState.wasPending = true;
       renderAccountUI();
-      if (res && res.ok) {
-        var how = 'Conexão OK — resolvido via ' + (res.source || 'resolver') + (res.cookies ? ' com cookies' : ' no modo anônimo') + '.';
-        accountSetMsg(how, 'ok');
-        setStatus('Teste de conta OK: ' + (res.source || 'resolver') + (res.cookies ? ' (cookies ativos)' : ' (anônimo)') + '.');
+      if (res && res.auth_url && !res.opened) {
+        accountSetMsg('Abra a página do Google para concluir o login: ' + res.auth_url, '');
+        try { window.open(res.auth_url, '_blank', 'noopener'); } catch (e) {}
       } else {
-        accountSetMsg('Falha no teste: ' + ((res && res.error) || 'erro desconhecido'), 'err');
+        accountSetMsg('Aguardando você concluir o login no navegador…', '');
       }
+      scheduleAccountPoll();
     }).catch(function (err) {
       accountState.busy = false;
       if (err && err.unsupported) accountState.supported = false;
       renderAccountUI();
-      accountSetMsg('Falha no teste: ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
+      accountSetMsg('Falha ao iniciar login Google: ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
     });
   }
 
-  function disconnectAccount() {
+  function logoutGoogleAccount() {
     if (accountState.busy) return;
     setAccountBusy(true);
-    accountSetMsg('Desconectando…', '');
-    accountFetch('/disconnect', { method: 'POST' }).then(function (res) {
-      if (res && res.status) accountState.status = res.status;
+    accountSetMsg('Saindo da conta Google…', '');
+    accountFetch('/logout', { method: 'POST' }).then(function (res) {
       accountState.busy = false;
-      invalidateResolverCache();
+      if (res && res.status) accountState.status = res.status;
       renderAccountUI();
-      accountSetMsg(res && res.removed ? 'Cookies removidos; o gUn voltou ao modo anônimo.' : 'Nenhum arquivo de cookies local para remover.', 'ok');
-      setStatus('Conta desconectada — modo anônimo.');
+      accountSetMsg(res && res.removed ? 'Token Google removido; o gUn voltou ao modo anônimo.' : 'Nenhum token Google salvo.', 'ok');
+      setStatus('Conta Google desconectada.');
+      if (state.libraryTab === 'playlists' && !$('q').value.trim() && !state.browse) renderAccountPlaylists();
     }).catch(function (err) {
       accountState.busy = false;
       if (err && err.unsupported) accountState.supported = false;
       renderAccountUI();
-      accountSetMsg('Falha ao desconectar: ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
+      accountSetMsg('Falha ao sair da conta Google: ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
+    });
+  }
+
+  function renderAccountPlaylists() {
+    var st = accountState.status;
+    if (!(st && st.connected)) {
+      showEmpty('Entre com Google (ícone de conta no topo) para carregar suas playlists do YouTube Music.');
+      $('result-count').textContent = '0 playlists';
+      updateCachePill();
+      return;
+    }
+    showEmpty('Carregando suas playlists do YouTube Music…');
+    $('result-count').textContent = '…';
+    setStatus('Carregando playlists da conta Google…');
+    fetch('/api/account/playlists', { cache: 'no-store' }).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+        return data;
+      });
+    }).then(function (items) {
+      if (!Array.isArray(items)) items = [];
+      if (state.libraryTab !== 'playlists' || $('q').value.trim() || state.browse) return;
+      var list = $('results');
+      list.innerHTML = '';
+      list.scrollTop = 0;
+      if (!items.length) {
+        showEmpty('Nenhuma playlist encontrada na sua conta Google.');
+        $('result-count').textContent = '0 playlists';
+        updateCachePill();
+        setStatus('Nenhuma playlist na conta Google.');
+        return;
+      }
+      list.className = 'grid';
+      items.forEach(function (item) {
+        item.source = 'google';
+        list.appendChild(collectionCard(item));
+      });
+      state.results = items;
+      $('result-count').textContent = items.length + (items.length === 1 ? ' playlist' : ' playlists');
+      updateCachePill();
+      setStatus('Minhas playlists: ' + items.length + ' da conta Google — clique para abrir.');
+    }).catch(function (err) {
+      if (state.libraryTab !== 'playlists' || $('q').value.trim() || state.browse) return;
+      showEmpty('Falha ao carregar playlists: ' + (err && err.message ? err.message : 'erro'));
+      $('result-count').textContent = '0 playlists';
+      setStatus('Falha ao carregar playlists: ' + (err && err.message ? err.message : 'erro'));
+      updateCachePill();
     });
   }
 
@@ -5765,20 +5812,10 @@
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape' && !modal.classList.contains('hidden')) modal.classList.add('hidden');
     });
-    var pick = $('account-pick');
-    var file = $('account-file');
-    if (pick && file) {
-      pick.addEventListener('click', function () { if (!pick.disabled) file.click(); });
-      file.addEventListener('change', function () {
-        var chosen = file.files && file.files[0];
-        file.value = '';
-        uploadAccountCookies(chosen);
-      });
-    }
-    var test = $('account-test');
-    if (test) test.addEventListener('click', testAccountConnection);
-    var disc = $('account-disconnect');
-    if (disc) disc.addEventListener('click', disconnectAccount);
+    var loginBtn = $('account-login');
+    if (loginBtn) loginBtn.addEventListener('click', startAccountLogin);
+    var logoutBtn = $('account-logout');
+    if (logoutBtn) logoutBtn.addEventListener('click', logoutGoogleAccount);
     refreshAccountStatus();
   }
 
