@@ -378,6 +378,17 @@
   .deck-pfl.active {
     background: var(--accent); color: #fff; border-color: var(--accent);
   }
+  .btn-sync {
+    width: 58px; height: 44px; border-radius: 8px; border: 1px solid var(--line-2);
+    background: var(--panel-2); color: var(--muted); font-size: 9.5px; font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .btn-sync:hover { color: var(--fg); border-color: var(--a); }
+  .btn-sync.active { background: var(--a); color: #fff; border-color: transparent; }
+  .deck.deck-b .btn-sync.active { color: #050505; }
+  .btn-sync.master { color: var(--a2); border-color: var(--a); box-shadow: inset 0 0 0 1px var(--a); font-size: 8.5px; }
+  .deck.deck-b .btn-sync.master { color: var(--fg); }
+  .deck.sync-master .deck-badge { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
   .btn-play {
     width: 64px; height: 44px; border-radius: 8px; border: 0; font-size: 18px; font-weight: 800;
     color: #fff; background: var(--a);
@@ -1189,6 +1200,7 @@
             </div>
             <div class="transport">
               <button class="btn-cue" id="cue-A" title="Cue (Shift+clique define o ponto de cue)">CUE</button>
+              <button class="btn-sync" id="sync-A" type="button" aria-pressed="false" title="Beat sync: iguala BPM e alinha a fase ao outro deck">SYNC</button>
               <button class="btn-play" id="play-A" aria-label="Tocar deck A">▶</button>
             </div>
           </div>
@@ -1275,6 +1287,7 @@
             </div>
             <div class="transport">
               <button class="btn-cue" id="cue-B" title="Cue (Shift+clique define o ponto de cue)">CUE</button>
+              <button class="btn-sync" id="sync-B" type="button" aria-pressed="false" title="Beat sync: iguala BPM e alinha a fase ao outro deck">SYNC</button>
               <button class="btn-play" id="play-B" aria-label="Tocar deck B">▶</button>
             </div>
           </div>
@@ -2172,6 +2185,8 @@
       seeking: false,
       lastWave: 0,
       tempo: 0,
+      sync: false,
+      syncMaster: null,
       analysis: null,
       analysisFor: '',
       analysisState: 'idle'
@@ -2270,14 +2285,23 @@
     $('play-' + id).addEventListener('click', function () { togglePlay(deck); });
     $('cue-' + id).addEventListener('click', function (ev) { cueAction(deck, ev); });
     $('pfl-' + id).addEventListener('click', function () { setPfl(deck, !deck.pfl); });
+    $('sync-' + id).addEventListener('click', function () { toggleSync(deck); });
     $('tempo-' + id).addEventListener('input', function () {
+      var wasSynced = deck.sync;
+      if (wasSynced) releaseSync(deck, true);
       deck.tempo = clamp(parseFloat(this.value) || 0, -1, 1);
       applyDeckTempo(deck);
+      updateSyncedFollowers(deck);
+      if (wasSynced) setStatus('SYNC desligado — ajuste manual de tempo no deck ' + deck.id + '.');
     });
     $('tempo-' + id).addEventListener('dblclick', function () {
+      var wasSynced = deck.sync;
+      if (wasSynced) releaseSync(deck, true);
       this.value = '0';
       deck.tempo = 0;
       applyDeckTempo(deck);
+      updateSyncedFollowers(deck);
+      if (wasSynced) setStatus('SYNC desligado — tempo do deck ' + deck.id + ' zerado.');
     });
     $('seek-' + id).addEventListener('input', function () {
       if (!isFinite(audio.duration) || audio.duration <= 0) return;
@@ -2365,6 +2389,139 @@
     } else {
       el.textContent = '— BPM';
     }
+  }
+
+  /* ---------------- beat sync: BPM + phase ---------------- */
+  function otherDeckId(id) { return id === 'A' ? 'B' : 'A'; }
+  function baseDeckBpm(deck) { return deck && deck.analysis && deck.analysis.bpm > 0 ? deck.analysis.bpm : 0; }
+  function syncMasterOf(deck) { return deck && deck.sync && deck.syncMaster ? decks[deck.syncMaster] : null; }
+  function isSyncMaster(deck) {
+    if (!deck) return false;
+    for (var k in decks) {
+      if (k !== deck.id && decks[k].sync && decks[k].syncMaster === deck.id) return true;
+    }
+    return false;
+  }
+  function beatPeriod(deck) {
+    var b = baseDeckBpm(deck);
+    return b > 0 ? 60 / b : 0;
+  }
+  function beatPhase(deck, t) {
+    var p = beatPeriod(deck);
+    if (!p) return 0;
+    var fb = (deck.analysis && deck.analysis.firstBeat) || 0;
+    var x = (t - fb) / p;
+    return x - Math.floor(x);
+  }
+  function syncDeckToMaster(deck, opts) {
+    opts = opts || {};
+    var master = syncMasterOf(deck);
+    if (!deck || !deck.sync || !master) return false;
+    var targetBpm = baseDeckBpm(master) * deckRate(master);
+    var baseBpm = baseDeckBpm(deck);
+    if (!(targetBpm > 0) || !(baseBpm > 0)) return false;
+    var ratio = targetBpm / baseBpm;
+    var rawTempo = (ratio - 1) / TEMPO_RANGE;
+    var outOfRange = Math.abs(rawTempo) > 1.0001;
+    var tempo = clamp(rawTempo, -1, 1);
+    deck.tempo = tempo;
+    var slider = $('tempo-' + deck.id);
+    if (slider) slider.value = String(tempo);
+    applyDeckTempo(deck);
+    if (opts.align) alignSyncPhase(deck);
+    return !outOfRange;
+  }
+  function alignSyncPhase(deck) {
+    var master = syncMasterOf(deck);
+    if (!deck || !master || !deck.analysis || !master.analysis) return false;
+    var a = deck.audio, m = master.audio;
+    if (!a.src || !m.src) return false;
+    var dur = isFinite(a.duration) && a.duration > 0 ? a.duration : 0;
+    var p = beatPeriod(deck);
+    if (!dur || !p) return false;
+    var diff = beatPhase(master, m.currentTime) - beatPhase(deck, a.currentTime);
+    diff = diff - Math.round(diff);
+    var dt = diff * p;
+    if (Math.abs(dt) < 0.003) return true;
+    var next = clamp(a.currentTime + dt, 0, Math.max(0, dur - 0.05));
+    try { a.currentTime = next; } catch (e) { return false; }
+    syncCuePosition(deck);
+    renderWave(deck, true);
+    return true;
+  }
+  function updateSyncedFollowers(deck) {
+    if (!deck) return;
+    var other = decks[otherDeckId(deck.id)];
+    if (other && other.sync && other.syncMaster === deck.id) {
+      var ok = syncDeckToMaster(other, { align: false });
+      if (!ok) {
+        setStatus('SYNC limitado: deck ' + other.id + ' fora do alcance de ±' + (TEMPO_RANGE * 100).toFixed(0) + '%.');
+      } else {
+        setStatus('SYNC ON — deck ' + other.id + ' seguindo MASTER deck ' + deck.id + ' (' + (baseDeckBpm(deck) * deckRate(deck)).toFixed(1) + ' BPM).');
+      }
+    }
+  }
+  function updateSyncUI() {
+    ['A', 'B'].forEach(function (id) {
+      var deck = decks[id];
+      if (!deck) return;
+      var master = isSyncMaster(deck);
+      var btn = $('sync-' + id);
+      if (btn) {
+        btn.classList.toggle('active', !!deck.sync);
+        btn.classList.toggle('master', master);
+        btn.textContent = master ? 'MASTER' : 'SYNC';
+        btn.setAttribute('aria-pressed', deck.sync ? 'true' : 'false');
+        btn.title = master
+          ? 'MASTER — clique para inverter SYNC (este deck passa a seguir o outro)'
+          : (deck.sync ? 'SYNC ON — clique para soltar' : 'Beat sync: iguala BPM e alinha a fase ao outro deck');
+      }
+      var root = $('deck-' + id);
+      if (root) root.classList.toggle('sync-master', master);
+    });
+  }
+  function releaseSync(deck, silent) {
+    if (!deck || !deck.sync) return;
+    deck.sync = false;
+    deck.syncMaster = null;
+    updateSyncUI();
+    renderWave(deck, true);
+    if (!silent) setStatus('SYNC desligado no deck ' + deck.id + '.');
+  }
+  function releaseSyncForTrack(deck) {
+    if (!deck) return;
+    if (deck.sync) releaseSync(deck, true);
+    ['A', 'B'].forEach(function (id) {
+      var d = decks[id];
+      if (d && id !== deck.id && d.sync && d.syncMaster === deck.id) releaseSync(d, true);
+    });
+  }
+  function toggleSync(deck) {
+    if (!deck) return;
+    if (deck.sync) { releaseSync(deck, false); return; }
+    var otherId = otherDeckId(deck.id), other = decks[otherId];
+    if (!deck.track || !(baseDeckBpm(deck) > 0)) {
+      setStatus('Carregue uma faixa analisada no deck ' + deck.id + ' para ativar SYNC.');
+      return;
+    }
+    if (!other || !other.track || !(baseDeckBpm(other) > 0)) {
+      setStatus('Deck ' + otherId + ' precisa de uma faixa analisada para servir de MASTER.');
+      return;
+    }
+    var targetBpm = baseDeckBpm(other) * deckRate(other);
+    var needRatio = targetBpm / baseDeckBpm(deck) - 1;
+    if (Math.abs(needRatio) > TEMPO_RANGE + 0.0001) {
+      var needPct = needRatio * 100;
+      setStatus('SYNC não ativado: deck ' + deck.id + ' precisaria de ' + (needPct >= 0 ? '+' : '') + needPct.toFixed(1) + '% (fora de ±' + (TEMPO_RANGE * 100).toFixed(0) + '%).');
+      return;
+    }
+    if (other.sync) releaseSync(other, true);
+    deck.sync = true;
+    deck.syncMaster = otherId;
+    syncDeckToMaster(deck, { align: true });
+    updateSyncUI();
+    renderWave(deck, true);
+    setStatus('SYNC ON — deck ' + deck.id + ' seguindo MASTER deck ' + otherId + ' (' + (baseDeckBpm(other) * deckRate(other)).toFixed(1) + ' BPM).');
   }
 
   function openAnalysisDB() {
@@ -2760,12 +2917,16 @@
       deck.analysis = data;
       deck.analysisState = 'ready';
       updateBpmDisplay(deck);
+      if (deck.sync) syncDeckToMaster(deck, { align: false });
+      updateSyncedFollowers(deck);
       renderWave(deck, true);
     }).then(function (data) {
       if (req !== deck.reqId || deck.analysisFor !== id) return;
       deck.analysis = data;
       deck.analysisState = 'ready';
       updateBpmDisplay(deck);
+      if (deck.sync) syncDeckToMaster(deck, { align: false });
+      updateSyncedFollowers(deck);
       renderWave(deck, true);
     }).catch(function (err) {
       if (req !== deck.reqId || deck.analysisFor !== id) return;
@@ -3069,6 +3230,7 @@
     deck.cues = [null, null, null, null, null, null, null, null];
     deck.cuePoint = 0;
     deck.loop = null;
+    releaseSyncForTrack(deck);
     deck.analysis = null;
     deck.analysisFor = '';
     deck.analysisState = 'loading';
@@ -3165,6 +3327,7 @@
     if (!audio.src || deck.loading) return;
     if (audio.paused) {
       deck.wantPlay = true;
+      if (deck.sync) alignSyncPhase(deck);
       lat.startPlay(deck, 'button');
       audio.preload = 'auto';
       audio.play().then(function () { updateDeckUI(deck); }).catch(function (err) {
@@ -4204,6 +4367,7 @@
 
   /* ---------------- animation loop ---------------- */
   var lastMeter = 0;
+  var lastSyncCheck = 0;
   function tick() {
     var now = performance.now();
     ['A', 'B'].forEach(function (id) {
@@ -4251,6 +4415,28 @@
       }
       renderWave(deck);
     });
+    if (now - lastSyncCheck > 120) {
+      lastSyncCheck = now;
+      ['A', 'B'].forEach(function (id) {
+        var deck = decks[id];
+        if (!deck || !deck.sync) return;
+        var master = syncMasterOf(deck);
+        if (!master || deck.audio.paused || master.audio.paused) return;
+        if (!deck.analysis || !master.analysis) return;
+        var p = beatPeriod(deck);
+        var dur = isFinite(deck.audio.duration) && deck.audio.duration > 0 ? deck.audio.duration : 0;
+        if (!p || !dur) return;
+        var diff = beatPhase(master, master.audio.currentTime) - beatPhase(deck, deck.audio.currentTime);
+        diff = diff - Math.round(diff);
+        var dt = diff * p;
+        if (Math.abs(dt) > 0.015) {
+          try {
+            deck.audio.currentTime = clamp(deck.audio.currentTime + dt, 0, Math.max(0, dur - 0.05));
+            syncCuePosition(deck);
+          } catch (e) {}
+        }
+      });
+    }
     if (now - lastMeter > 80) {
       lastMeter = now;
       updateMeters();
@@ -5619,6 +5805,7 @@
   bindLibrary();
   bindLatency();
   bindRoutingHelp();
+  updateSyncUI();
   bindShell();
   bindAccount();
   applyVolumes();

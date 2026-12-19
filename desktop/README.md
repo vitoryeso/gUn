@@ -120,8 +120,9 @@ que alcance o YouTube; cookies são necessários só se o IP for desafiado
   Master Output STFT/FFT/SCOPE com cores por deck — HEAT A vermelho/B aço com
   blend screen, FFT espelhado e SCOPE sobreposto — e mini-player duplo), waveform
   real com grade de beats, BPM analisado em Web Worker (cache IndexedDB
-  `gun.analysis`) e tempo fader ±8%, mantida em sincronia com `Page.html` do app
-  Ship. Se a UI Ship mudar, sincronize este arquivo novamente.
+  `gun.analysis`), tempo fader ±8% e beat sync `SYNC`/`MASTER` (BPM + fase),
+  mantida em sincronia com `Page.html` do app Ship. Se a UI mudar, sincronize
+  este arquivo novamente.
 - `web/brand-gun.png` e `web/brand-wm.png` — logo e wordmark da topbar (servidos
   em `/brand-gun.png` e `/brand-wm.png` pelo backend desktop).
 - `requirements.txt` — dependências de runtime.
