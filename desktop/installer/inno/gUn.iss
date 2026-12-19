@@ -2,7 +2,7 @@
 ; Build with: desktop\build_installers.ps1
 
 #define MyAppName "gUn"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.3.0"
 #define MyAppPublisher "Vitor Yeso"
 #define MyAppURL "https://github.com/vitoryeso/gUn"
 #define MyAppExeName "gUn.exe"
@@ -32,9 +32,9 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=1.2.0.0
+VersionInfoVersion=1.3.0.0
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.2.0.0
+VersionInfoProductVersion=1.3.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} DJ Console installer
 

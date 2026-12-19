@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="1.2.0"
+VERSION="1.3.0"
 BINARY=""
 OUT="$ROOT/dist/linux"
 DO_DEB=1
@@ -11,7 +11,7 @@ RPM_IMAGE="gun-rpm-builder:local"
 
 usage() {
     cat <<'EOF'
-Uso: linux/build_linux_packages.sh [--version 1.2.0] [--binary PATH] [--out DIR] [--deb-only|--rpm-only]
+Uso: linux/build_linux_packages.sh [--version 1.3.0] [--binary PATH] [--out DIR] [--deb-only|--rpm-only]
 
 Sem --binary, o script usa `ship build apps/gUn@live --release -o build/gUn`
 quando `ship` está no PATH, ou `build/gUn` se já existir.

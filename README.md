@@ -45,14 +45,14 @@ Instaladores nativos para as principais distros, ambos com o app no menu, ícone
 
 ```sh
 ship build apps/gUn@live --release -o build/gUn
-bash linux/build_linux_packages.sh --version 1.2.0
+bash linux/build_linux_packages.sh --version 1.3.0
 # saídas em dist/linux/
-sudo apt install ./dist/linux/gun_1.2.0_amd64.deb       # Ubuntu/Debian/Mint/Pop!
-sudo dnf install ./dist/linux/gun-1.2.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
+sudo apt install ./dist/linux/gun_1.3.0_amd64.deb       # Ubuntu/Debian/Mint/Pop!
+sudo dnf install ./dist/linux/gun-1.3.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
 ```
  
-- `.deb`: `gun_1.2.0_amd64.deb` (depende de `libc6 >= 2.34` e `bash`; recomenda `yt-dlp`, `xdg-utils`, `chromium | firefox`).
-- `.rpm`: `gun-1.2.0-1.x86_64.rpm` (mesmos `Requires`/`Recommends`).
+- `.deb`: `gun_1.3.0_amd64.deb` (depende de `libc6 >= 2.34` e `bash`; recomenda `yt-dlp`, `xdg-utils`, `chromium | firefox`).
+- `.rpm`: `gun-1.3.0-1.x86_64.rpm` (mesmos `Requires`/`Recommends`).
 - Para rebuildar: requer `dpkg-deb` (e `fakeroot` se a versão não tiver `--root-owner-group`) para o `.deb`; para o `.rpm` usa `rpmbuild` se instalado, senão Docker com `linux/Dockerfile.rpm`.
 - Instala `/usr/libexec/gUn/gUn`, `/usr/bin/gUn` (symlink), `/usr/bin/gUn-launcher`, `/usr/share/applications/gUn.desktop`, ícones em `/usr/share/icons/hicolor/.../apps/gUn.*` e docs em `/usr/share/doc/gun/`.
 - Instale `yt-dlp` recente (recomendado via pip/pipx em `~/.local/bin`, que o launcher inclui no `PATH`) e um navegador compatível.
@@ -69,7 +69,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe desktop_app.py   # janela nativa
 .\build.ps1                               # gera desktop\dist\gUn.exe
-.\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.2.0.exe e gUn-1.2.0.msi
+.\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.3.0.exe e gUn-1.3.0.msi
 ```
 
 O executável embute Python, `requests`, `yt-dlp` e a UI redesign v2 (`desktop/web/index.html`, mantida em sincronia com `Page.html` do app Ship); requer WebView2 Runtime (padrão no Windows 10/11). Cookies opcionais: `GUN_COOKIES`, `%APPDATA%\gUn\cookies.txt` ou `%USERPROFILE%\.config\gun\cookies.txt`; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.

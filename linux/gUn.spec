@@ -1,6 +1,6 @@
 %global debug_package %{nil}
 %global __strip /bin/true
-%{!?gun_version:%global gun_version 1.2.0}
+%{!?gun_version:%global gun_version 1.3.0}
 
 Name:           gun
 Version:        %{gun_version}
@@ -63,6 +63,8 @@ fi
 %{_datadir}/doc/gun/LATENCY.md
 
 %changelog
+* Sat Dec 19 2026 Vitor Yeso <vitoryeso@outlook.com> - 1.3.0-1
+- Beat sync (SYNC/MASTER) with BPM matching and phase lock
 * Sat Dec 19 2026 Vitor Yeso <vitoryeso@outlook.com> - 1.2.0-1
 - Real waveform, BPM analysis, beat grid and tempo fader
 * Sat Dec 19 2026 Vitor Yeso <vitoryeso@outlook.com> - 1.1.0-1
