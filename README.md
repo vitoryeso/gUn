@@ -15,7 +15,7 @@
 
 Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/).
 
-Dois decks com capa/platter, pads de hot cue e loop, pitch/tempo, seek por waveform, mixer com faders, crossfader equal-power, master, saídas independentes MASTER + FONE (PFL) e equalizador Web Audio por canal/master com medidores reais, além de uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
+Dois decks com capa/platter, pads de hot cue e loop, waveform real com grade de beats, BPM detectado em Web Worker, tempo fader ±8%, mixer com faders, crossfader equal-power, master, saídas independentes MASTER + FONE (PFL) e equalizador Web Audio por canal/master com medidores reais, além de uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
 
 A interface **redesign v2** (_controladora_) traz barra lateral de navegação e sets, palco central com os dois decks, painel direito com abas **BIBLIOTECA / A SEGUIR**, rack inferior de **MASTER EQ + SAÍDAS**, visualizador **MASTER OUTPUT** (HEAT/FFT/SCOPE) e barra inferior de mini-player dupla. A paleta é preta/cinza com vermelho e aço apenas para estado (progresso, PFL, deck A/B).
 
@@ -147,8 +147,9 @@ Fotos de artistas/álbuns do Google (`yt3.googleusercontent.com`, `*.ggpht.com`,
 | Sidebar | Controladora/Explorar/Biblioteca, + Novo set e atalhos Favoritos/Recentes/sets |
 | Platter / PLAY | Play/pause do deck; o platter gira enquanto toca |
 | CUE | Tocando: pausa e volta ao cue point. Pausado: toca do cue point. `Shift+clique` define o cue point na posição atual |
-| TEMPO | Ajusta `playbackRate` de 0.50× a 1.50× (duplo clique → 1.00×) |
-| Seek / waveform | Clique no seek ou na waveform para pular para a posição |
+| TEMPO | Fader de pitch ±8% (`playbackRate = 1 + slider × 0.08`; duplo clique → 0%); o rótulo mostra o % e o **BPM efetivo** (`BPM detectado × rate`). O display do deck (`— BPM`) mostra o BPM analisado. |
+| Waveform | Janela de 8 s centrada na posição atual, com picos reais em 3 bandas (low/mid/high, 200 buckets/s) coloridos por deck; grade de beats do BPM detectado (compassos a cada 4 beats em destaque). Arrastar a waveform faz scrub/seek na faixa; clique simples pula para o ponto clicado dentro da janela. |
+| Seek | Barra de seek do track inteiro (independente da janela da waveform) |
 | Pads HOT CUE (C1–C8) | Vazio: marca hot cue na posição atual. Marcado: pula para o cue (e toca). Botão direito / `Shift+clique`: limpa |
 | Pads LOOP (½s–60s) | Ativa loop temporal na posição atual a partir do pad; clique de novo desliga |
 | Faders A/B | Volume de cada canal (GainNode) |
@@ -226,6 +227,7 @@ Rack `EQ` no mesmo grafo Web Audio dos dois decks:
 ## Cache e tempo de troca
 
 - **Cache de URL** em `localStorage` (`gun.urlcache.v1`, TTL 2 h, até 60 faixas) + memória da sessão.
+- **Análise de áudio local (IndexedDB `gun.analysis`)**: ao carregar a faixa, o frontend baixa o áudio em blocos `Range` de 256 KB (até 6 em paralelo), decodifica com `OfflineAudioContext`, reduz para mono 12 kHz e analisa num Web Worker. Picos em 3 bandas (Biquad lowpass 250 Hz / highpass 3,5 kHz, máximo absoluto por bucket, 200 buckets/s) e BPM por fluxo espectral (FFT 512, hop 64 → 187,5 fps) + autocorrelação com prior de 120 BPM e normalização de meio/dobro para BPM < 85. A prévia usa os primeiros 60 s e é refinada com a faixa inteira; o resultado fica em IndexedDB e carrega em ~0,3 s nos próximos usos.
 - **Resolução direta**: `/api/stream/{id}` usa o `player` da InnerTube (cliente `VISIONOS`) com `visitorData` primeiro (~0,1–0,7 s) e cai para `yt-dlp` só se a API direta falhar. O `visitorData` é devolvido junto com a URL, guardado em `localStorage` (`gun.visitor.v1`) e enviado como `?v=` nas próximas resoluções, evitando buscar a home do YouTube a cada faixa.
 - **Prefetch**: após cada busca de músicas (ou ao abrir artista/álbum/playlist), a primeira faixa é resolvida em segundo plano; o ponto verde marca faixas com URL pronta. Prefetch limitado a 1 reduz chamadas ao YouTube.
 - **Proxy de áudio same-origin**: `/api/audio/{id}?u=<url-do-cdn>` faz `Range` no `*.googlevideo.com` (chunk de até 256 KB por request, `206 Partial Content`, cache de 1 h) para o Web Audio API poder processar o sinal sem CORS.
@@ -303,6 +305,7 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 - O áudio trafega pelo backend Ship (proxy) para o Web Audio API; cada range é limitado a 256 KB.
 - Mixer sem efeitos além do EQ (sem delay/reverb/flanger).
 - PFL manda o áudio bruto do deck (pré-fader/pré-EQ) para a saída FONE; a sincronização do `cueAudio` busca acompanhar o deck principal (correções de posição em saltos > 120 ms). `PFL DLY` é um atraso manual (0 por padrão); `AUTO` usa a latência reportada pelo navegador (não faz loopback físico nem mede o atraso acústico/DAC real), e `TESTE` serve para conferir/ajustar de ouvido.
-- A waveform dos decks é um padrão visual determinístico por ID da faixa (não é análise de amplitude do áudio); o **MASTER OUTPUT** usa o sinal real dos `AnalyserNode`s de A/B (HEAT/FFT/SCOPE) e do master para o dB total.
-- Tempo/pitch altera `playbackRate` (sem time-stretch de qualidade DJ).
+- A waveform dos decks usa análise real do áudio em janela de 8 s; a grade de beats assume compasso 4/4 (não há detecção de downbeat) e a posição do primeiro beat é uma estimativa por energia do onset. O **MASTER OUTPUT** usa o sinal real dos `AnalyserNode`s de A/B (HEAT/FFT/SCOPE) e do master para o dB total.
+- A análise baixa o arquivo de áudio inteiro do proxy; faixas longas ou CDN lento atrasam a exibição do BPM/waveform (a reprodução não espera pela análise). Ainda não há detecção de tonalidade, waveform variável/zoom configurável, sincronia de BPM (SYNC) ou scratch com som (o arrasto do platter/waveform faz seek).
+- Tempo/pitch altera `playbackRate` (sem time-stretch/keylock de qualidade DJ).
 - A versão do cliente InnerTube usada está fixa em `Search.search_context` (`clientVersion`); se o YouTube mudar, atualize.

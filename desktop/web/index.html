@@ -347,6 +347,8 @@
   .tempo { display: flex; flex-direction: column; gap: 4px; }
   .tempo label { font-size: 10px; letter-spacing: 0.14em; color: var(--muted); display: flex; justify-content: space-between; }
   .tempo label span { color: var(--a2); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+  .tempo label .tempo-meta { display: flex; gap: 6px; align-items: baseline; }
+  .tempo label .bpm-chip { color: var(--fg); opacity: .82; }
   .tempo input, .seek {
     -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer;
   }
@@ -387,7 +389,8 @@
   .btn-play.waiting { opacity: .65; cursor: progress; }
 
   .wave-wrap { position: relative; flex: 1; min-height: 92px; height: auto; margin-top: 12px; border-radius: 8px; overflow: hidden; background: #070708; border: 1px solid var(--line); }
-  .wave { width: 100%; height: 100%; display: block; cursor: pointer; }
+  .wave { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  .wave.dragging { cursor: grabbing; }
   .seek-row { margin-top: 4px; flex: none; }
 
   .pads-section { margin-top: 10px; flex: none; }
@@ -1181,8 +1184,8 @@
           <div class="deck-controls">
             <div class="time-row"><span id="elapsed-A">0:00</span><span class="time-sep">/</span><span id="duration-A">0:00</span></div>
             <div class="tempo">
-              <label>TEMPO <span id="tempo-val-A">0.0%</span></label>
-              <input id="tempo-A" type="range" min="0.5" max="1.5" step="0.01" value="1" aria-label="Tempo deck A">
+              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-A">+0.0%</span><span class="bpm-chip" id="bpm-A">— BPM</span></span></label>
+              <input id="tempo-A" type="range" min="-1" max="1" step="0.001" value="0" aria-label="Tempo deck A">
             </div>
             <div class="transport">
               <button class="btn-cue" id="cue-A" title="Cue (Shift+clique define o ponto de cue)">CUE</button>
@@ -1267,8 +1270,8 @@
           <div class="deck-controls">
             <div class="time-row"><span id="elapsed-B">0:00</span><span class="time-sep">/</span><span id="duration-B">0:00</span></div>
             <div class="tempo">
-              <label>TEMPO <span id="tempo-val-B">0.0%</span></label>
-              <input id="tempo-B" type="range" min="0.5" max="1.5" step="0.01" value="1" aria-label="Tempo deck B">
+              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-B">+0.0%</span><span class="bpm-chip" id="bpm-B">— BPM</span></span></label>
+              <input id="tempo-B" type="range" min="-1" max="1" step="0.001" value="0" aria-label="Tempo deck B">
             </div>
             <div class="transport">
               <button class="btn-cue" id="cue-B" title="Cue (Shift+clique define o ponto de cue)">CUE</button>
@@ -1451,6 +1454,11 @@
   'use strict';
 
   var CACHE_KEY = 'gun.urlcache.v1';
+  var TEMPO_RANGE = 0.08;
+  var WAVE_WINDOW_SECONDS = 8;
+  var ANALYSIS_VERSION = 3;
+  var ANALYSIS_RATE = 12000;
+  var DETAIL_RATE = 200;
   var VISITOR_KEY = 'gun.visitor.v1';
   var HISTORY_KEY = 'gun.recent.v1';
   var FAV_KEY = 'gun.favorites.v1';
@@ -2162,8 +2170,11 @@
       cuePoint: 0,
       loop: null,
       seeking: false,
-      seed: 1,
-      lastWave: 0
+      lastWave: 0,
+      tempo: 0,
+      analysis: null,
+      analysisFor: '',
+      analysisState: 'idle'
     };
     decks[id] = deck;
 
@@ -2260,14 +2271,13 @@
     $('cue-' + id).addEventListener('click', function (ev) { cueAction(deck, ev); });
     $('pfl-' + id).addEventListener('click', function () { setPfl(deck, !deck.pfl); });
     $('tempo-' + id).addEventListener('input', function () {
-      var v = parseFloat($('tempo-' + id).value);
-      audio.playbackRate = v;
-      $('tempo-val-' + id).textContent = ((v - 1) * 100).toFixed(1) + '%';
+      deck.tempo = clamp(parseFloat(this.value) || 0, -1, 1);
+      applyDeckTempo(deck);
     });
     $('tempo-' + id).addEventListener('dblclick', function () {
-      $('tempo-' + id).value = '1';
-      audio.playbackRate = 1;
-      $('tempo-val-' + id).textContent = '0.0%';
+      this.value = '0';
+      deck.tempo = 0;
+      applyDeckTempo(deck);
     });
     $('seek-' + id).addEventListener('input', function () {
       if (!isFinite(audio.duration) || audio.duration <= 0) return;
@@ -2276,12 +2286,7 @@
     });
     $('seek-' + id).addEventListener('pointerdown', function () { deck.seeking = true; });
     window.addEventListener('pointerup', function () { deck.seeking = false; });
-    $('wave-' + id).addEventListener('click', function (ev) {
-      if (!isFinite(audio.duration) || audio.duration <= 0) return;
-      var rect = this.getBoundingClientRect();
-      audio.currentTime = clamp((ev.clientX - rect.left) / rect.width, 0, 1) * audio.duration;
-      renderWave(deck, true);
-    });
+    bindWaveDrag(deck);
     $('deck-' + id).addEventListener('pointerdown', function () { setActiveDeck(id); });
     var tabs = document.querySelectorAll('.pads-tabs[data-deck="' + id + '"] .tab');
     for (var i = 0; i < tabs.length; i++) {
@@ -2333,20 +2338,501 @@
     if (typeof updateMiniBar === 'function') updateMiniBar();
   }
 
-  function hashSeed(s) {
-    var h = 2166136261;
-    for (var i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619);
+  /* ---------------- real waveform + BPM analysis ---------------- */
+  var analysisMem = {};
+  var analysisJobs = {};
+  var analysisDbPromise = null;
+
+  function deckRate(deck) { return 1 + (deck.tempo || 0) * TEMPO_RANGE; }
+  function applyDeckTempo(deck) {
+    var rate = deckRate(deck);
+    try { deck.audio.playbackRate = rate; } catch (e) {}
+    if (deck.cueAudio) { try { deck.cueAudio.playbackRate = rate; } catch (e) {} }
+    var val = $('tempo-val-' + deck.id);
+    if (val) {
+      var pct = (rate - 1) * 100;
+      val.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
     }
-    return h >>> 0;
+    updateBpmDisplay(deck);
+  }
+  function updateBpmDisplay(deck) {
+    var el = $('bpm-' + deck.id);
+    if (!el) return;
+    var an = deck.analysis;
+    if (an && an.bpm > 0) {
+      var eff = an.bpm * deckRate(deck);
+      el.textContent = eff.toFixed(1) + ' BPM' + (an.confidence < 0.25 ? ' ~' : '');
+    } else {
+      el.textContent = '— BPM';
+    }
+  }
+
+  function openAnalysisDB() {
+    if (analysisDbPromise) return analysisDbPromise;
+    analysisDbPromise = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('IndexedDB ausente')); return; }
+      var req = indexedDB.open('gun.analysis', 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('tracks')) db.createObjectStore('tracks');
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('IndexedDB indisponível')); };
+    });
+    return analysisDbPromise;
+  }
+  function idbGetAnalysis(id) {
+    return openAnalysisDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = db.transaction('tracks', 'readonly');
+          var req = tx.objectStore('tracks').get(id);
+          req.onsuccess = function () { resolve(req.result || null); };
+          req.onerror = function () { reject(req.error); };
+        } catch (e) { reject(e); }
+      });
+    });
+  }
+  function idbPutAnalysis(id, data) {
+    return openAnalysisDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        try {
+          var tx = db.transaction('tracks', 'readwrite');
+          tx.objectStore('tracks').put(data, id);
+          tx.oncomplete = function () { resolve(); };
+          tx.onerror = function () { reject(tx.error); };
+        } catch (e) { reject(e); }
+      });
+    });
+  }
+  function validAnalysis(d) {
+    return !!(d && d.version === ANALYSIS_VERSION && d.detailRate === DETAIL_RATE &&
+      typeof d.bpm === 'number' && d.low && d.mid && d.high &&
+      d.low.length && d.mid.length && d.high.length);
+  }
+
+  function fetchFullAudio(url) {
+    var chunk = 262144;
+    return fetch(url, { headers: { Range: 'bytes=0-' + (chunk - 1) }, cache: 'no-store' }).then(function (res) {
+      if (!res.ok && res.status !== 206) throw new Error('HTTP ' + res.status);
+      var cr = res.headers.get('content-range') || '';
+      var m = cr.match(/\/(\d+)\s*$/);
+      var total = m ? parseInt(m[1], 10) : 0;
+      var firstStatus = res.status;
+      return res.arrayBuffer().then(function (first) {
+        if (firstStatus === 200 || !total) return first;
+        var parts = [new Uint8Array(first)];
+        var starts = [];
+        for (var s = chunk; s < total; s += chunk) starts.push(s);
+        var next = 0;
+        function worker() {
+          if (next >= starts.length) return Promise.resolve();
+          var idx = next++;
+          var start = starts[idx];
+          var end = Math.min(total - 1, start + chunk - 1);
+          return fetch(url, { headers: { Range: 'bytes=' + start + '-' + end }, cache: 'no-store' }).then(function (r) {
+            if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status + ' chunk ' + idx);
+            return r.arrayBuffer();
+          }).then(function (body) {
+            parts[idx + 1] = new Uint8Array(body);
+            return worker();
+          });
+        }
+        var workers = [];
+        var n = Math.min(6, starts.length);
+        for (var i = 0; i < n; i++) workers.push(worker());
+        return Promise.all(workers).then(function () {
+          var u8 = new Uint8Array(total);
+          var off = 0;
+          for (var j = 0; j < parts.length; j++) {
+            var p = parts[j];
+            if (!p) continue;
+            var len = Math.min(p.length, total - off);
+            if (len > 0) { u8.set(p.subarray(0, len), off); off += len; }
+          }
+          return off === total ? u8.buffer : u8.slice(0, off).buffer;
+        });
+      });
+    });
+  }
+  function decodeAndDownmix(arrayBuffer) {
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC) return Promise.reject(new Error('OfflineAudioContext ausente'));
+    var ctx = new OAC(1, 1, 44100);
+    return new Promise(function (resolve, reject) {
+      var p = ctx.decodeAudioData(arrayBuffer, resolve, reject);
+      if (p && p.catch) p.catch(reject);
+    }).then(function (buffer) {
+      var ch0 = buffer.getChannelData(0);
+      var ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : null;
+      var ratio = buffer.sampleRate / ANALYSIS_RATE;
+      var outLen = Math.max(1, Math.floor(buffer.duration * ANALYSIS_RATE));
+      var out = new Float32Array(outLen);
+      var nFrames = ch0.length;
+      for (var i = 0; i < outLen; i++) {
+        var pos = i * ratio;
+        var i0 = pos | 0;
+        if (i0 >= nFrames - 1) { out[i] = ch0[nFrames - 1] || 0; continue; }
+        var frac = pos - i0;
+        var s0 = ch0[i0], s1 = ch0[i0 + 1];
+        if (ch1) { s0 = (s0 + ch1[i0]) * 0.5; s1 = (s1 + ch1[i0 + 1]) * 0.5; }
+        out[i] = s0 + (s1 - s0) * frac;
+      }
+      return { mono: out, duration: buffer.duration, sampleRate: ANALYSIS_RATE };
+    });
+  }
+
+  function analysisWorkerMain() {
+    'use strict';
+    var DETAIL_RATE = 200;
+    function clampLocal(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+    function lowpass(freq, q, sr) {
+      var w0 = 2 * Math.PI * freq / sr, cw = Math.cos(w0), alpha = Math.sin(w0) / (2 * q);
+      var b0 = (1 - cw) / 2, b1 = 1 - cw, b2 = (1 - cw) / 2, a0 = 1 + alpha, a1 = -2 * cw, a2 = 1 - alpha;
+      return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+    }
+    function highpass(freq, q, sr) {
+      var w0 = 2 * Math.PI * freq / sr, cw = Math.cos(w0), alpha = Math.sin(w0) / (2 * q);
+      var b0 = (1 + cw) / 2, b1 = -(1 + cw), b2 = (1 + cw) / 2, a0 = 1 + alpha, a1 = -2 * cw, a2 = 1 - alpha;
+      return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+    }
+    function computePeaks(mono, sr, dur) {
+      var nb = Math.max(1, Math.min(240000, Math.ceil(dur * DETAIL_RATE)));
+      var low = new Float32Array(nb), mid = new Float32Array(nb), high = new Float32Array(nb);
+      var lp = lowpass(250, 0.7071, sr), hp = highpass(3500, 0.7071, sr);
+      var b0 = lp[0], b1 = lp[1], b2 = lp[2], a1 = lp[3], a2 = lp[4];
+      var c0 = hp[0], c1 = hp[1], c2 = hp[2], d1 = hp[3], d2 = hp[4];
+      var x1 = 0, x2 = 0, y1l = 0, y2l = 0, z1 = 0, z2 = 0, y1h = 0, y2h = 0;
+      var n = mono.length, srInv = 1 / sr, scale = nb / Math.max(1e-6, dur);
+      var maxL = 0, maxM = 0, maxH = 0;
+      for (var i = 0; i < n; i++) {
+        var x = mono[i];
+        var yL = b0 * x + b1 * x1 + b2 * x2 - a1 * y1l - a2 * y2l;
+        x2 = x1; x1 = x; y2l = y1l; y1l = yL;
+        var yH = c0 * x + c1 * z1 + c2 * z2 - d1 * y1h - d2 * y2h;
+        z2 = z1; z1 = x; y2h = y1h; y1h = yH;
+        var yM = x - yL - yH;
+        var bi = (i * srInv * scale) | 0;
+        if (bi >= nb) bi = nb - 1;
+        var aL = yL < 0 ? -yL : yL;
+        if (aL > low[bi]) { low[bi] = aL; if (aL > maxL) maxL = aL; }
+        var aM = yM < 0 ? -yM : yM;
+        if (aM > mid[bi]) { mid[bi] = aM; if (aM > maxM) maxM = aM; }
+        var aH = yH < 0 ? -yH : yH;
+        if (aH > high[bi]) { high[bi] = aH; if (aH > maxH) maxH = aH; }
+      }
+      var outL = new Uint8Array(nb), outM = new Uint8Array(nb), outH = new Uint8Array(nb);
+      var invL = maxL > 1e-9 ? 255 / maxL : 0, invM = maxM > 1e-9 ? 255 / maxM : 0, invH = maxH > 1e-9 ? 255 / maxH : 0;
+      for (var k = 0; k < nb; k++) {
+        outL[k] = clampLocal(Math.round(low[k] * invL), 0, 255);
+        outM[k] = clampLocal(Math.round(mid[k] * invM), 0, 255);
+        outH[k] = clampLocal(Math.round(high[k] * invH), 0, 255);
+      }
+      return { low: outL, mid: outM, high: outH };
+    }
+    function analyzeBpm(mono, sr, limitSeconds) {
+      var frameSize = 512, hop = 64, half = frameSize >> 1;
+      var limit = limitSeconds > 0 ? Math.min(mono.length, Math.floor(limitSeconds * sr)) : mono.length;
+      if (limit < frameSize * 16) return { bpm: 0, firstBeat: 0, confidence: 0 };
+      var nFrames = Math.floor((limit - frameSize) / hop) + 1;
+      var win = new Float32Array(frameSize);
+      for (var i = 0; i < frameSize; i++) {
+        win[i] = 0.54 - 0.46 * Math.cos(2 * Math.PI * i / (frameSize - 1));
+      }
+      var rev = new Uint16Array(frameSize);
+      var bits = 0;
+      while ((1 << bits) < frameSize) bits++;
+      for (var i = 0; i < frameSize; i++) {
+        var r = 0;
+        for (var b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b);
+        rev[i] = r;
+      }
+      var re = new Float64Array(frameSize), im = new Float64Array(frameSize);
+      function fft() {
+        var n = frameSize;
+        for (var i = 0; i < n; i++) {
+          var j = rev[i];
+          if (j > i) { var tr = re[i]; re[i] = re[j]; re[j] = tr; var ti = im[i]; im[i] = im[j]; im[j] = ti; }
+        }
+        for (var len = 2; len <= n; len <<= 1) {
+          var ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+          var hlen = len >> 1;
+          for (var i = 0; i < n; i += len) {
+            var cr = 1, ci = 0;
+            for (var k = 0; k < hlen; k++) {
+              var ur = re[i + k], ui = im[i + k];
+              var vr = re[i + k + hlen] * cr - im[i + k + hlen] * ci;
+              var vi = re[i + k + hlen] * ci + im[i + k + hlen] * cr;
+              re[i + k] = ur + vr; im[i + k] = ui + vi;
+              re[i + k + hlen] = ur - vr; im[i + k + hlen] = ui - vi;
+              var ncr = cr * wr - ci * wi;
+              ci = cr * wi + ci * wr; cr = ncr;
+            }
+          }
+        }
+      }
+      var flux = new Float32Array(nFrames);
+      var prevMag = new Float64Array(half + 1);
+      for (var f = 0; f < nFrames; f++) {
+        var off = f * hop;
+        for (var i = 0; i < frameSize; i++) { re[i] = mono[off + i] * win[i]; im[i] = 0; }
+        fft();
+        var sumFlux = 0;
+        for (var k = 2; k <= half; k++) {
+          var mag = Math.sqrt(re[k] * re[k] + im[k] * im[k]);
+          var lm = Math.log(1 + mag);
+          if (f > 0) { var d = lm - prevMag[k]; if (d > 0) sumFlux += d; }
+          prevMag[k] = lm;
+        }
+        flux[f] = sumFlux;
+      }
+      var env = new Float32Array(nFrames), maxEnv = 0;
+      var frameRate = sr / hop;
+      var radius = Math.max(2, Math.round(frameRate * 0.25));
+      var prefix = new Float64Array(nFrames + 1);
+      for (var f = 0; f < nFrames; f++) prefix[f + 1] = prefix[f] + flux[f];
+      for (var f = 0; f < nFrames; f++) {
+        var lo = Math.max(0, f - radius), hi = Math.min(nFrames, f + radius + 1);
+        var mean = (prefix[hi] - prefix[lo]) / Math.max(1, hi - lo);
+        var val = flux[f] - mean;
+        if (val > 0) env[f] = val;
+        if (env[f] > maxEnv) maxEnv = env[f];
+      }
+      if (maxEnv <= 1e-7) return { bpm: 0, firstBeat: 0, confidence: 0 };
+      for (var f = 0; f < nFrames; f++) env[f] /= maxEnv;
+      var minLag = Math.max(2, Math.floor(frameRate * 60 / 200));
+      var maxLag = Math.min(nFrames - 2, Math.ceil(frameRate * 60 / 60));
+      if (maxLag <= minLag) return { bpm: 0, firstBeat: 0, confidence: 0 };
+      var raw = new Float32Array(maxLag + 3);
+      var bestScore = -1, bestLag = 0, bestRaw = 0;
+      for (var lag = minLag; lag <= maxLag; lag++) {
+        var dot = 0, ea = 0, eb = 0, count = nFrames - lag;
+        for (var i = 0; i < count; i++) {
+          var a = env[i], b = env[i + lag];
+          dot += a * b; ea += a * a; eb += b * b;
+        }
+        var corr = dot / Math.sqrt(ea * eb + 1e-12);
+        raw[lag] = corr;
+        var bpmCand = 60 * frameRate / lag;
+        var prior = Math.exp(-0.5 * Math.pow(Math.log(bpmCand / 120) / Math.LN2 / 0.9, 2));
+        var score = corr * prior;
+        if (score > bestScore) { bestScore = score; bestLag = lag; bestRaw = corr; }
+      }
+      if (!bestLag) return { bpm: 0, firstBeat: 0, confidence: 0 };
+      var lagF = bestLag;
+      var cPrev = raw[bestLag - 1] || bestRaw, cNext = raw[bestLag + 1] || bestRaw;
+      var denom = cPrev - 2 * bestRaw + cNext;
+      if (Math.abs(denom) > 1e-9) {
+        var delta = 0.5 * (cPrev - cNext) / denom;
+        if (delta > -0.5 && delta < 0.5) lagF = bestLag + delta;
+      }
+      var bpm = 60 * frameRate / lagF;
+      if (bpm < 50 || bpm > 220) bpm = 60 * frameRate / bestLag;
+      // normaliza meio/dobro: abaixo de 85 BPM sobe para a oitava de cima (<=200)
+      if (bpm < 85 && bpm * 2 <= 200) { bpm *= 2; lagF /= 2; }
+      var period = lagF;
+      var bestPhase = 0, bestPhaseScore = -1;
+      var steps = Math.max(12, Math.ceil(period * 8));
+      for (var s = 0; s < steps; s++) {
+        var phase = (s / steps) * period, scoreP = 0;
+        for (var t = phase; t < nFrames - 1; t += period) {
+          var idx = Math.round(t);
+          scoreP += env[idx] + 0.5 * (env[idx - 1] || 0) + 0.5 * (env[idx + 1] || 0);
+        }
+        if (scoreP > bestPhaseScore) { bestPhaseScore = scoreP; bestPhase = phase; }
+      }
+      var periodSec = period * hop / sr;
+      var firstBeat = (bestPhase * hop + frameSize * 0.5) / sr;
+      if (periodSec > 0 && firstBeat >= periodSec) firstBeat = firstBeat % periodSec;
+      return { bpm: Math.round(bpm * 10) / 10, firstBeat: firstBeat, confidence: clampLocal(bestRaw, 0, 1) };
+    }
+    self.onmessage = function (ev) {
+      var d = ev.data || {};
+      if (d.type !== 'analyze') return;
+      try {
+        var mono = d.mono, sr = d.sampleRate || 12000, dur = d.duration || (mono.length / sr);
+        var peaks = computePeaks(mono, sr, dur);
+        var fast = analyzeBpm(mono, sr, 60);
+        self.postMessage({ type: 'partial', bpm: fast.bpm, firstBeat: fast.firstBeat, confidence: fast.confidence, detailRate: DETAIL_RATE, duration: dur, low: peaks.low, mid: peaks.mid, high: peaks.high });
+        var full = analyzeBpm(mono, sr, dur);
+        self.postMessage({ type: 'done', bpm: full.bpm, firstBeat: full.firstBeat, confidence: full.confidence });
+      } catch (e) {
+        self.postMessage({ type: 'error', message: String(e && e.message || e) });
+      }
+    };
+  }
+
+  function makeAnalysisWorker() {
+    var src = '(' + analysisWorkerMain.toString() + ')();';
+    var blob = new Blob([src], { type: 'text/javascript' });
+    var url = URL.createObjectURL(blob);
+    var w = new Worker(url);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    return w;
+  }
+
+  function runAnalysis(track, url, emit) {
+    return idbGetAnalysis(track.id).catch(function () { return null; }).then(function (cached) {
+      if (validAnalysis(cached)) {
+        analysisMem[track.id] = cached;
+        emit(cached);
+        return cached;
+      }
+      return fetchFullAudio(proxySrc(track.id, url)).then(decodeAndDownmix).then(function (decoded) {
+        return new Promise(function (resolve, reject) {
+          var worker;
+          try { worker = makeAnalysisWorker(); } catch (e) { reject(e); return; }
+          var partial = null, settled = false;
+          worker.onmessage = function (ev) {
+            var d = ev.data || {};
+            if (d.type === 'partial') {
+              partial = {
+                version: ANALYSIS_VERSION, id: track.id, duration: d.duration,
+                bpm: d.bpm, firstBeat: d.firstBeat, confidence: d.confidence,
+                detailRate: d.detailRate, low: d.low, mid: d.mid, high: d.high, ts: Date.now()
+              };
+              analysisMem[track.id] = partial;
+              emit(partial);
+            } else if (d.type === 'done') {
+              var finalData = {
+                version: ANALYSIS_VERSION, id: track.id,
+                duration: partial ? partial.duration : decoded.duration,
+                bpm: d.bpm > 0 ? d.bpm : (partial ? partial.bpm : 0),
+                firstBeat: d.firstBeat, confidence: d.confidence,
+                detailRate: DETAIL_RATE,
+                low: partial ? partial.low : new Uint8Array(1),
+                mid: partial ? partial.mid : new Uint8Array(1),
+                high: partial ? partial.high : new Uint8Array(1),
+                ts: Date.now()
+              };
+              settled = true;
+              analysisMem[track.id] = finalData;
+              idbPutAnalysis(track.id, finalData).catch(function () {});
+              emit(finalData);
+              try { worker.terminate(); } catch (e) {}
+              resolve(finalData);
+            } else if (d.type === 'error') {
+              if (settled) return;
+              settled = true;
+              try { worker.terminate(); } catch (e) {}
+              reject(new Error(d.message || 'erro no analisador'));
+            }
+          };
+          worker.onerror = function (err) {
+            if (settled) return;
+            settled = true;
+            try { worker.terminate(); } catch (e) {}
+            reject(new Error(err && err.message ? err.message : 'erro no worker'));
+          };
+          worker.postMessage({ type: 'analyze', mono: decoded.mono, sampleRate: decoded.sampleRate, duration: decoded.duration }, [decoded.mono.buffer]);
+        });
+      });
+    });
+  }
+  function getAnalysis(track, url, onUpdate) {
+    var id = track.id;
+    if (analysisMem[id] && !analysisJobs[id]) {
+      if (onUpdate) { try { onUpdate(analysisMem[id]); } catch (e) {} }
+      return Promise.resolve(analysisMem[id]);
+    }
+    var job = analysisJobs[id];
+    if (!job) {
+      job = { listeners: [] };
+      analysisJobs[id] = job;
+      job.promise = runAnalysis(track, url, function (data) {
+        var ls = job.listeners.slice();
+        for (var i = 0; i < ls.length; i++) { try { ls[i](data); } catch (e) {} }
+      }).then(function (res) { delete analysisJobs[id]; return res; }, function (err) { delete analysisJobs[id]; throw err; });
+    }
+    if (onUpdate) job.listeners.push(onUpdate);
+    if (analysisMem[id] && onUpdate) { try { onUpdate(analysisMem[id]); } catch (e) {} }
+    return job.promise;
+  }
+  function ensureDeckAnalysis(deck, track, url) {
+    var id = track.id, req = deck.reqId;
+    deck.analysisFor = id;
+    deck.analysis = analysisMem[id] || null;
+    deck.analysisState = deck.analysis ? 'ready' : 'loading';
+    updateBpmDisplay(deck);
+    if (deck.analysis) renderWave(deck, true);
+    getAnalysis(track, url, function (data) {
+      if (req !== deck.reqId || deck.analysisFor !== id) return;
+      deck.analysis = data;
+      deck.analysisState = 'ready';
+      updateBpmDisplay(deck);
+      renderWave(deck, true);
+    }).then(function (data) {
+      if (req !== deck.reqId || deck.analysisFor !== id) return;
+      deck.analysis = data;
+      deck.analysisState = 'ready';
+      updateBpmDisplay(deck);
+      renderWave(deck, true);
+    }).catch(function (err) {
+      if (req !== deck.reqId || deck.analysisFor !== id) return;
+      deck.analysisState = 'error';
+      updateBpmDisplay(deck);
+      renderWave(deck, true);
+      if (window.console && console.warn) console.warn('gUn análise:', err);
+    });
+  }
+
+  function waveWindowSeconds(dur) {
+    return dur > 0 ? Math.min(WAVE_WINDOW_SECONDS, Math.max(3, dur)) : WAVE_WINDOW_SECONDS;
+  }
+  function bindWaveDrag(deck) {
+    var canvas = $('wave-' + deck.id);
+    if (!canvas) return;
+    var audio = deck.audio, drag = null;
+    function durNow() { return isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0; }
+    canvas.addEventListener('pointerdown', function (ev) {
+      if (!audio.src || !durNow()) return;
+      setActiveDeck(deck.id);
+      drag = { x: ev.clientX, startTime: audio.currentTime, moved: false, pointerId: ev.pointerId };
+      canvas.classList.add('dragging');
+      try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      ev.preventDefault();
+    });
+    canvas.addEventListener('pointermove', function (ev) {
+      if (!drag) return;
+      var dx = ev.clientX - drag.x;
+      if (Math.abs(dx) > 2) drag.moved = true;
+      if (!drag.moved) return;
+      var dur = durNow();
+      if (!dur) return;
+      var rect = canvas.getBoundingClientRect();
+      var ws = waveWindowSeconds(dur);
+      var dt = -(dx / Math.max(1, rect.width)) * ws;
+      audio.currentTime = clamp(drag.startTime + dt, 0, Math.max(0, dur - 0.05));
+      renderWave(deck, true);
+    });
+    function end(ev) {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      canvas.classList.remove('dragging');
+      if (canvas.releasePointerCapture && d.pointerId != null) {
+        try { canvas.releasePointerCapture(d.pointerId); } catch (e) {}
+      }
+      var dur = durNow();
+      if (!dur) return;
+      if (!d.moved) {
+        var rect = canvas.getBoundingClientRect();
+        var ws = waveWindowSeconds(dur);
+        var t0 = d.startTime - ws / 2;
+        var t = t0 + ((ev.clientX - rect.left) / Math.max(1, rect.width)) * ws;
+        audio.currentTime = clamp(t, 0, Math.max(0, dur - 0.05));
+      }
+      renderWave(deck, true);
+    }
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', function () { drag = null; canvas.classList.remove('dragging'); });
   }
 
   function renderWave(deck, force) {
     var canvas = $('wave-' + deck.id);
     if (!canvas) return;
     var now = Date.now();
-    if (!force && now - deck.lastWave < 50) return;
+    if (!force && now - deck.lastWave < 16) return;
     deck.lastWave = now;
     var rect = canvas.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;
@@ -2357,70 +2843,109 @@
     }
     var ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, rect.width, rect.height);
+    var w = rect.width, h = rect.height, mid = h / 2;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#070708';
+    ctx.fillRect(0, 0, w, h);
 
     var a = deck.audio;
-    var dur = isFinite(a.duration) && a.duration > 0 ? a.duration : 0;
-    var prog = dur > 0 ? clamp(a.currentTime / dur, 0, 1) : 0;
+    var an = deck.analysis;
+    var dur = isFinite(a.duration) && a.duration > 0 ? a.duration : (an && an.duration) || 0;
+    var cur = isFinite(a.currentTime) ? a.currentTime : 0;
     var isB = deck.id === 'B';
-    var accent = isB ? '199, 199, 204' : '229, 45, 59';
-    var accent2 = isB ? '229, 229, 234' : '255, 92, 104';
+    var ws = waveWindowSeconds(dur);
+    var t0 = cur - ws / 2, span = ws;
+    var ready = !!(an && an.low && an.mid && an.high && an.low.length > 4);
+    function xFor(t) { return ((t - t0) / span) * w; }
 
-    var bars = Math.max(36, Math.floor(rect.width / 5));
-    var seed = deck.seed;
-    var rnd = function () {
-      seed ^= seed << 13; seed >>>= 0;
-      seed ^= seed >>> 17;
-      seed ^= seed << 5; seed >>>= 0;
-      return (seed >>> 0) / 4294967296;
-    };
-    var bw = rect.width / bars;
-    var mid = rect.height / 2;
-    var maxH = rect.height * 0.40;
-    for (var i = 0; i < bars; i++) {
-      var r = rnd();
-      var shape = 0.35 + 0.65 * Math.abs(Math.sin((i / bars) * Math.PI * 2 * 1.7 + (deck.seed % 10)));
-      var h = Math.max(2, (0.18 + 0.82 * r) * shape * maxH);
-      var x = i * bw;
-      var played = dur > 0 && (i / bars) < prog;
-      var grad = ctx.createLinearGradient(0, mid - h, 0, mid + h);
-      if (played) {
-        grad.addColorStop(0, 'rgba(' + accent2 + ',0.95)');
-        grad.addColorStop(0.5, 'rgba(' + accent + ',0.95)');
-        grad.addColorStop(1, 'rgba(' + accent2 + ',0.7)');
-      } else {
-        grad.addColorStop(0, 'rgba(90, 90, 96, 0.55)');
-        grad.addColorStop(0.5, 'rgba(62, 62, 68, 0.42)');
-        grad.addColorStop(1, 'rgba(90, 90, 96, 0.30)');
+    if (!ready) {
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(0, mid - 0.5, w, 1);
+      ctx.font = '600 10px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
+      var st = deck.analysisState === 'error' ? 'SEM ANÁLISE' : (deck.analysisState === 'loading' ? 'ANALISANDO…' : 'AGUARDANDO');
+      ctx.fillText(st, w / 2, mid - 10);
+      ctx.fillStyle = isB ? 'rgba(245,245,250,0.9)' : 'rgba(255,255,255,0.9)';
+      ctx.fillRect(w / 2 - 1, 0, 2, h);
+      return;
+    }
+
+    var rate = an.detailRate || DETAIL_RATE;
+    var n = Math.min(an.low.length, an.mid.length, an.high.length);
+    var maxH = h * 0.43;
+    var step = span / Math.max(1, w);
+    var pl = isB ? [170, 170, 178] : [229, 45, 59];
+    var pm = isB ? [214, 214, 221] : [255, 105, 112];
+    var ph = isB ? [246, 246, 250] : [255, 220, 222];
+    for (var x = 0; x < w; x++) {
+      var ta = t0 + x * step, tb = ta + step;
+      var b0 = Math.floor(ta * rate), b1 = Math.floor(tb * rate);
+      if (b1 <= b0) b1 = b0 + 1;
+      if (b0 >= n || b1 <= 0) continue;
+      if (b0 < 0) b0 = 0;
+      if (b1 > n) b1 = n;
+      if (b1 <= b0) continue;
+      var l = 0, m = 0, hi = 0;
+      for (var b = b0; b < b1; b++) {
+        var lv = an.low[b] || 0, mv = an.mid[b] || 0, hv = an.high[b] || 0;
+        if (lv > l) l = lv;
+        if (mv > m) m = mv;
+        if (hv > hi) hi = hv;
       }
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      var pad = Math.max(0.6, bw * 0.22);
-      ctx.roundRect ? ctx.roundRect(x + pad, mid - h, Math.max(1, bw - pad * 2), h * 2, 2) : ctx.rect(x + pad, mid - h, Math.max(1, bw - pad * 2), h * 2);
-      ctx.fill();
+      var amp = Math.max(l, m, hi) / 255;
+      if (amp <= 0.015) continue;
+      var sum = l + m + hi + 1e-6;
+      var cr = Math.round((l * pl[0] + m * pm[0] + hi * ph[0]) / sum);
+      var cg = Math.round((l * pl[1] + m * pm[1] + hi * ph[1]) / sum);
+      var cb = Math.round((l * pl[2] + m * pm[2] + hi * ph[2]) / sum);
+      var hh = Math.max(1, amp * maxH);
+      ctx.fillStyle = 'rgba(' + cr + ',' + cg + ',' + cb + ',' + (0.45 + 0.5 * amp).toFixed(2) + ')';
+      ctx.fillRect(x, mid - hh, 1, hh * 2);
     }
-    // center line
-    ctx.fillStyle = 'rgba(255,255,255,0.07)';
-    ctx.fillRect(0, mid - 0.5, rect.width, 1);
-    // cue point marker
+
+    if (an.bpm >= 45 && an.bpm <= 220) {
+      var period = 60 / an.bpm;
+      var first = an.firstBeat || 0;
+      var beatPx = (period / span) * w;
+      var stride = 1;
+      while (beatPx * stride < 5 && stride < 64) stride *= 2;
+      var k0 = Math.ceil((t0 - first) / period);
+      var k1 = Math.floor((t0 + span - first) / period);
+      for (var k = k0; k <= k1; k++) {
+        if ((((k % stride) + stride) % stride) !== 0) continue;
+        var bx = xFor(first + k * period);
+        if (bx < 0 || bx > w) continue;
+        var major = (((k % 4) + 4) % 4) === 0 || stride >= 4;
+        ctx.fillStyle = major
+          ? (isB ? 'rgba(240,240,248,0.72)' : 'rgba(255,182,186,0.72)')
+          : 'rgba(255,255,255,0.16)';
+        ctx.fillRect(bx - (major ? 0.5 : 0), 0, major ? 1.5 : 1, h);
+      }
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillRect(0, mid - 0.5, w, 1);
+    ctx.fillStyle = isB ? 'rgba(245,245,250,0.95)' : 'rgba(255,255,255,0.95)';
+    ctx.fillRect(w / 2 - 1, 0, 2, h);
+
     if (dur > 0 && deck.cuePoint > 0) {
-      var cx = (deck.cuePoint / dur) * rect.width;
-      ctx.fillStyle = 'rgba(245, 197, 66, 0.9)';
-      ctx.fillRect(cx, 0, 1.5, 8);
+      var cx = xFor(deck.cuePoint);
+      if (cx >= 0 && cx <= w) { ctx.fillStyle = 'rgba(245,197,66,0.9)'; ctx.fillRect(cx, 0, 1.5, 8); }
     }
-    // hot cue markers
     for (var c = 0; c < deck.cues.length; c++) {
-      if (deck.cues[c] == null || dur <= 0) continue;
-      var mx = (deck.cues[c] / dur) * rect.width;
-      ctx.fillStyle = 'rgba(' + accent2 + ',0.85)';
-      ctx.fillRect(mx, rect.height - 8, 2, 8);
+      if (deck.cues[c] == null) continue;
+      var mx = xFor(deck.cues[c]);
+      if (mx >= 0 && mx <= w) { ctx.fillStyle = 'rgba(229,45,59,0.85)'; ctx.fillRect(mx, h - 8, 2, 8); }
     }
-    // playhead
-    if (dur > 0) {
-      var px = prog * rect.width;
-      ctx.fillStyle = isB ? 'rgba(229, 45, 59, 0.95)' : 'rgba(255,255,255,0.92)';
-      ctx.fillRect(px - 1, 0, 2, rect.height);
-    }
+
+    ctx.font = '600 10px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(255,255,255,0.52)';
+    var lbl = (an.bpm > 0 ? 'BPM ' + an.bpm.toFixed(1) + (an.confidence < 0.25 ? ' ~' : '') + ' · ' : '') + span.toFixed(0) + 's';
+    ctx.fillText(lbl, 7, 6);
   }
 
   function renderPads(deck) {
@@ -2544,7 +3069,10 @@
     deck.cues = [null, null, null, null, null, null, null, null];
     deck.cuePoint = 0;
     deck.loop = null;
-    deck.seed = hashSeed(track.id) || 1;
+    deck.analysis = null;
+    deck.analysisFor = '';
+    deck.analysisState = 'loading';
+    updateBpmDisplay(deck);
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
@@ -2580,7 +3108,7 @@
       audio.preload = 'metadata';
       audio.src = proxySrc(track.id, url);
       lat.mark(latLoad, 'src_set');
-      audio.playbackRate = parseFloat($('tempo-' + id).value);
+      applyDeckTempo(deck);
       if (deck.cueAudio) {
         deck.cueAudio.src = audio.src;
         deck.cueAudio.preload = deck.pfl ? 'auto' : 'metadata';
@@ -2590,6 +3118,7 @@
       }
       applyVolumes();
       audio.load();
+      ensureDeckAnalysis(deck, track, url);
       if (!deck.wantPlay) {
         deck.loading = false;
         updateDeckUI(deck);
