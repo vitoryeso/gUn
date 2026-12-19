@@ -823,6 +823,141 @@ def cookie_header():
     return "; ".join(out)
 
 
+ACCOUNT_COOKIE_MAX_BYTES = 2 * 1024 * 1024
+
+
+def _cookie_host_allowed(domain):
+    host = (domain or "").strip().lower().lstrip(".")
+    return (
+        host == "youtube.com"
+        or host.endswith(".youtube.com")
+        or host == "google.com"
+        or host.endswith(".google.com")
+    )
+
+
+def _account_paths():
+    home = os.environ.get("HOME") or str(Path.home())
+    appdata = os.environ.get("APPDATA", "")
+    paths = []
+    if appdata:
+        paths.append(os.path.join(appdata, "gUn", "cookies.txt"))
+    if home:
+        paths.append(os.path.join(home, ".config", "gun", "cookies.txt"))
+    return paths
+
+
+def account_store_path():
+    """Path managed by the desktop UI (GUN_COOKIES env is never overwritten)."""
+    if os.environ.get("GUN_COOKIES", "").strip():
+        return ""
+    return _account_paths()[0] if _account_paths() else ""
+
+
+def account_status():
+    configured = os.environ.get("GUN_COOKIES", "").strip()
+    path = cookies_path()
+    count = len([part for part in cookie_header().split("; ") if part])
+    source = "none"
+    if path:
+        if configured and os.path.abspath(os.path.expanduser(configured)) == os.path.abspath(path):
+            source = "env"
+        else:
+            source = "file"
+    browser = cookies_from_browser()
+    return {
+        "mode": "cookies" if count else "anonymous",
+        "connected": count > 0,
+        "cookie_count": count,
+        "source": source,
+        "path": path,
+        "store_path": account_store_path(),
+        "env_configured": bool(configured),
+        "browser_fallback": browser,
+    }
+
+
+def _clean_account_cookie_text(text):
+    if not isinstance(text, str):
+        raise ValueError("Arquivo de cookies inválido.")
+    if len(text.encode("utf-8")) > ACCOUNT_COOKIE_MAX_BYTES:
+        raise ValueError("Arquivo de cookies muito grande (máximo 2 MB).")
+    kept = []
+    for raw_line in text.splitlines():
+        raw = raw_line.rstrip("\r\n")
+        trimmed = raw.strip()
+        if not trimmed or trimmed.startswith("#"):
+            if trimmed.startswith("#HttpOnly_"):
+                pass
+            else:
+                continue
+        clean = raw[len("#HttpOnly_"):] if raw.startswith("#HttpOnly_") else raw
+        fields = clean.split("\t")
+        if len(fields) < 7:
+            continue
+        domain, name = fields[0], fields[5]
+        if not name or not _cookie_host_allowed(domain):
+            continue
+        kept.append(raw)
+    if not kept:
+        raise ValueError("Nenhum cookie de youtube.com/google.com encontrado no arquivo.")
+    return kept
+
+
+def save_account_cookies(text):
+    if os.environ.get("GUN_COOKIES", "").strip():
+        raise ValueError("GUN_COOKIES está definido no ambiente; gerencie o arquivo indicado manualmente.")
+    kept = _clean_account_cookie_text(text)
+    dest = account_store_path()
+    if not dest:
+        raise ValueError("Não foi possível determinar a pasta de dados do gUn.")
+    try:
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        tmp = dest + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write("# Netscape HTTP Cookie File\n")
+            f.write("# Importado pelo gUn (somente youtube.com/google.com)\n")
+            f.write("\n".join(kept) + "\n")
+        os.replace(tmp, dest)
+    except OSError as exc:
+        raise ValueError("Não foi possível salvar os cookies: %s" % exc)
+    status = account_status()
+    if not status.get("connected"):
+        try:
+            os.remove(dest)
+        except OSError:
+            pass
+        raise ValueError("Os cookies importados não produziram um cabeçalho válido para youtube/google.")
+    return status
+
+
+def disconnect_account():
+    if os.environ.get("GUN_COOKIES", "").strip():
+        raise ValueError("GUN_COOKIES está definido no ambiente; remova a variável para desconectar pelo app.")
+    removed = False
+    for path in _account_paths():
+        try:
+            if os.path.isfile(path):
+                os.remove(path)
+                removed = True
+        except OSError as exc:
+            raise ValueError("Não foi possível remover os cookies: %s" % exc)
+    return {"ok": True, "removed": removed, "status": account_status()}
+
+
+def test_account_connection():
+    try:
+        res = resolve("DXB9oMH_n6c", None)
+        return {
+            "ok": True,
+            "source": res.get("source") or "",
+            "cookies": bool(res.get("cookies")),
+            "status": account_status(),
+        }
+    except AudioError as exc:
+        return {"ok": False, "error": str(exc), "status": account_status()}
+
+
 def allowed_url(url):
     if not url or not url.startswith("https://"):
         return False
@@ -1178,10 +1313,58 @@ class GunHandler(BaseHTTPRequestHandler):
             except Exception:
                 pass
 
+    def _read_json_body(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0") or "0")
+        except ValueError:
+            raise ValueError("Content-Length inválido.")
+        if length <= 0:
+            return {}
+        if length > ACCOUNT_COOKIE_MAX_BYTES + 65536:
+            raise ValueError("Corpo grande demais.")
+        raw = self.rfile.read(length)
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise ValueError("JSON inválido.")
+        if not isinstance(data, dict):
+            raise ValueError("JSON deve ser um objeto.")
+        return data
+
+    def do_POST(self):
+        path = urlsplit(self.path).path
+        no_store = {"cache-control": "no-store"}
+        try:
+            if path == "/api/account/cookies":
+                data = self._read_json_body()
+                cookies = data.get("cookies")
+                if not isinstance(cookies, str):
+                    raise ValueError("Envie o conteúdo de cookies.txt no campo 'cookies'.")
+                status = save_account_cookies(cookies)
+                self._json(200, {"ok": True, "status": status}, no_store)
+                return
+            if path == "/api/account/disconnect":
+                self._json(200, disconnect_account(), no_store)
+                return
+            if path == "/api/account/test":
+                self._json(200, test_account_connection(), no_store)
+                return
+            self._json(404, {"error": "not_found"})
+        except ValueError as exc:
+            self._json(400, {"ok": False, "error": str(exc)}, no_store)
+        except Exception as exc:
+            if os.environ.get("GUN_DEBUG"):
+                traceback.print_exc()
+            self._json(500, {"ok": False, "error": "account_failed", "message": str(exc)}, no_store)
+
     def _route(self):
         split = urlsplit(self.path)
         path = split.path
         query = parse_qs(split.query, keep_blank_values=True)
+
+        if path in ("/api/account", "/api/account/status"):
+            self._json(200, account_status(), {"cache-control": "no-store"})
+            return
 
         if path in ("/", "/index.html"):
             index = web_root() / "index.html"

@@ -1,4 +1,17 @@
-# gUn
+<p align="center">
+  <a href="https://github.com/vitoryeso/gUn/releases/latest" title="Baixar o gUn para Windows e Linux">
+    <img src="desktop/assets/icon.png" width="160" alt="gUn — logotipo">
+  </a>
+</p>
+
+<h1 align="center">gUn</h1>
+
+<p align="center">
+  <a href="https://github.com/vitoryeso/gUn/releases/latest">
+    <img src="https://img.shields.io/badge/Download-Windows%20%7C%20Linux-e52d3b?style=for-the-badge&logo=github&logoColor=white" alt="Baixar gUn — Windows e Linux">
+  </a>
+</p>
+<p align="center"><sub>Windows: <code>.exe</code> (Inno) e <code>.msi</code> · Linux: <code>.deb</code>, <code>.rpm</code> e <code>.tar.gz</code></sub></p>
 
 Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/).
 
@@ -47,7 +60,7 @@ sudo dnf install ./dist/linux/gun-1.0.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
 
 ## Desktop Windows
 
-Há um app desktop Windows independente do toolchain Ship em [`desktop/`](desktop/README.md):
+Há um app desktop Windows independente do toolchain Ship em [`desktop/`](desktop/README.md). Instaladores e pacotes estão na página de [releases](https://github.com/vitoryeso/gUn/releases):
 WebView2 + backend Python com port da API (`search`, `library`, `browse`, `stream`, proxy de áudio/thumb).
 
 ```powershell
@@ -67,7 +80,7 @@ Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/ico
 
 | Região | Conteúdo |
 |---|---|
-| Topbar | Hamburger (recolhe/expande a lateral), logo gUn, busca, status e **PROVA** |
+| Topbar | Hamburger (recolhe/expande a lateral), logo gUn, busca, status, **PROVA** e botão de **Conta** (cookies locais) |
 | Sidebar | **Controladora**, **Explorar**, **Biblioteca**, botão **+ Novo set** e atalhos Favoritos/Recentes + sets salvos |
 | Controladora | Deck A · mixer estreito (EQ 3 bandas por deck embutido, faders, crossfader) · Deck B; abaixo **MASTER OUTPUT** e rack **MASTER EQ + SAÍDAS** |
 | Painel direito | Abas **BIBLIOTECA** (busca e listas) e **A SEGUIR** (fila de preparação, contador no badge) |
@@ -77,6 +90,7 @@ Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/ico
 - **Sets**: `+ Novo set` abre um modal próprio (sem `prompt` nativo, compatível com WebView2) e salva uma cópia da fila A SEGUIR em `localStorage gun.sets.v1` (até 30 sets). Clicar num set recarrega suas faixas em A SEGUIR; `×` abre confirmação para remover.
 - **Explorar / páginas**: abrir artista, álbum ou playlist substitui o console por uma página completa (hero grande + seções em tela cheia); o playback continua na barra inferior. `←` volta para a tela anterior (pilha) ou para a biblioteca.
 - **Master Output**: `HEAT` = espectrograma waterfall STFT logarítmico; `FFT` = espectro log de 64 bandas com peak-hold; `SCOPE` = forma de onda no domínio do tempo. Lê o `AnalyserNode` master (pós-master EQ), mostra RMS em dB no cabeçalho (`−∞ dB` em silêncio) e alterna modos pelos botões ou clique no canvas.
+- **Conta (desktop)**: botão de usuário na topbar abre o modal **Conta YouTube Music**. Mostra `Modo anônimo` ou `Cookies locais conectados (N)`, importa um `cookies.txt` Netscape exportado do navegador, testa a resolução de áudio e desconecta. Sem login Google/OAuth/senha; cookies ficam só no computador.
 - **Master EQ + SAÍDAS** ficam no rack inferior; **EQ A/B** ficam dentro do mixer. Todos os IDs/controles de áudio continuam os mesmos.
 
 ## Biblioteca
@@ -225,6 +239,7 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 | Configuração | Uso |
 |---|---|
 | `GUN_COOKIES=/caminho/cookies.txt` | Arquivo em formato Netscape; lido a cada resolução e enviado no header `Cookie` do player InnerTube e ao fallback `yt-dlp` |
+| `%APPDATA%\gUn\cookies.txt` | Arquivo gerenciado pelo botão **Conta** do app desktop (importação pelo modal). Tem prioridade sobre `~/.config/gun` no Windows. |
 | `~/.config/gun/cookies.txt` | Mesmo arquivo, caminho padrão quando `GUN_COOKIES` não está definido |
 | `GUN_COOKIES_FROM_BROWSER=chrome:Default` | Opcional, só para o fallback `yt-dlp` (ex.: `chrome`, `firefox`, `chrome:Profile 2`) |
 
@@ -232,6 +247,7 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 - O parser envia apenas cookies de domínios `youtube.com` e `google.com`; linhas `#HttpOnly_` são aceitas.
 - Para exportar do navegador: extensão "Get cookies.txt LOCALLY" (com a aba `music.youtube.com` aberta e logada), ou `yt-dlp --cookies-from-browser chrome --cookies cookies.txt --skip-download "<url>"` em uma máquina onde o navegador esteja logado.
 - O caminho direto (InnerTube) continua priorizado; se o arquivo existir mas for rejeitado, o fallback `yt-dlp` tenta resolver com os mesmos cookies. Sem arquivo, o gUn usa o caminho anônimo normal.
+- No **app desktop**, o botão de conta (ícone de usuário na topbar) abre o modal para importar o arquivo: o backend valida linhas Netscape de domínios `youtube.com`/`google.com`, grava de forma atômica em `%APPDATA%\gUn\cookies.txt` e invalida o cache de URLs/visitor; **Testar conexão** resolve uma faixa de teste com os cookies atuais e **Desconectar** remove o arquivo gerenciado. Se `GUN_COOKIES` estiver definido no ambiente, a importação/remoção pelo modal fica bloqueada (o arquivo é gerenciado por você). No servidor Ship web o botão existe mas o gerenciamento fica indisponível (modo anônimo).
 
 ## Endpoints
 
@@ -244,6 +260,10 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 | `GET /api/stream/{id}?v=<visitor>` | Resolve URL direta de áudio: InnerTube `VISIONOS` primeiro, `yt-dlp` como fallback → `{url, visitor, source}`; `v` é opcional |
 | `GET /api/audio/{id}?u=<cdn>` | Proxy de áudio same-origin com suporte a `Range` |
 | `GET /api/thumb?u=<google-url>` | Proxy de thumbnails Google same-origin (cache 1 dia) |
+| `GET /api/account/status` | **Desktop:** modo da conta (`anonymous`/`cookies`), contagem de cookies válidos, origem e caminho local (sem expor valores) |
+| `POST /api/account/cookies` | **Desktop:** importa `{cookies: "<texto Netscape>"}`; aceita só `youtube.com`/`google.com`, até 2 MB, grava atômico em `%APPDATA%\gUn\cookies.txt` |
+| `POST /api/account/test` | **Desktop:** resolve uma faixa de teste para validar a conexão/cookies atuais (`{ok, source, cookies}`) |
+| `POST /api/account/disconnect` | **Desktop:** remove o arquivo gerenciado de cookies; recusa se `GUN_COOKIES` estiver definido |
 
 ### Backend de browse
 
@@ -273,9 +293,10 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 
 ## Limitações
 
-- Uso pessoal/local, um único usuário; **não há tela de login/Conta na UI** (cookies opcionais são lidos de `GUN_COOKIES`/arquivo/env; no desktop, os caminhos em `%APPDATA%\gUn\cookies.txt` etc.), sem playlists próprias ou biblioteca no servidor.
-- Sets e A SEGUIR são locais do navegador; não sincronizam entre máquinas.
-- O **Master Output** e a waveform do deck são visualizações; a waveform principal ainda é padrão visual determinístico por ID, não análise de amplitude da faixa.
+- Uso pessoal/local, um único usuário; login é apenas por **cookies.txt local** no app desktop (modal de Conta), sem login Google/OAuth/senha, sem playlists próprias ou biblioteca no servidor. No Ship web o modal informa que o gerenciamento está indisponível e mantém o modo anônimo (cookies por `GUN_COOKIES` continuam suportados).
+- Sets, A SEGUIR, favoritos e recentes são locais do navegador; não sincronizam entre máquinas.
+- Os cookies importados pelo desktop ficam em `%APPDATA%\gUn\cookies.txt` (somente `youtube.com`/`google.com`); quem tiver acesso ao seu usuário Windows pode lê-los. Use **Desconectar** ao terminar em máquina compartilhada.
+- O **Master Output** lê apenas o `AnalyserNode` master pós-soma: não há atribuição por Deck A/B nem cor de identidade por fonte; a cor representa intensidade/frequência. Os softwares DJ pesquisados (Serato, rekordbox, Traktor, VirtualDJ, Mixxx) também não usam cor por deck no master; identidade de deck fica nas waveforms/canais. A waveform dos decks é um padrão visual determinístico por ID (não análise de amplitude).
 - Sem paginação além do lote que o YouTube Music fornece (top músicas 100, discografia 56 álbuns/27 singles, buscadores ~20 itens).
 - A aba **EPs** enviesa a consulta com `" ep"` e mantém só subtipo `EP`; resultados podem incluir karaokês/epônimos devolvidos pelo YouTube Music.
 - Thumbnails passam pelo backend (custo de latência extra para 84+ imagens por página de artista; carregamento é lazy e em cache por 1 dia no navegador).

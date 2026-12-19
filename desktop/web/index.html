@@ -1009,6 +1009,39 @@
   .mini-xf { position: relative; flex: 1; height: 3px; border-radius: 2px; background: #2a2a2e; }
   .mini-xf i { position: absolute; top: 50%; left: 50%; width: 10px; height: 15px; border-radius: 2px; background: #f5f5f5; transform: translate(-50%, -50%); }
 
+  .account-btn {
+    position: relative; flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--line-2); background: #141416; color: var(--muted);
+    display: grid; place-items: center;
+  }
+  .account-btn svg { width: 16px; height: 16px; fill: currentColor; }
+  .account-btn:hover { color: var(--fg); border-color: var(--accent); }
+  .account-btn.connected { color: #fff; border-color: rgba(229, 45, 59, 0.65); background: rgba(229, 45, 59, 0.16); }
+  .account-dot {
+    position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%;
+    border: 2px solid #0b0b0c; background: var(--dim);
+  }
+  .account-btn.connected .account-dot { background: var(--accent); }
+
+  /* modal de conta (cookies locais) */
+  .account-modal { width: min(540px, 100%); }
+  .account-state {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-bottom: 13px;
+    border: 1px solid var(--line); border-radius: 8px; background: #0a0a0c;
+  }
+  .account-state-dot { width: 8px; height: 8px; margin-top: 4px; border-radius: 50%; background: var(--dim); flex: none; }
+  .account-state.on { border-color: rgba(229, 45, 59, 0.45); }
+  .account-state.on .account-state-dot { background: var(--accent); }
+  .account-state b { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: var(--fg); }
+  .account-state p { margin: 3px 0 0; font-size: 10.5px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+  .account-help { margin: 0 0 10px; color: var(--muted); font-size: 11.5px; line-height: 1.55; }
+  .account-help code { color: var(--fg); background: #141416; border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; font-size: 10.5px; }
+  .account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .account-actions .btn:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--line); }
+  .account-msg { margin: 10px 0 0; min-height: 16px; font-size: 11px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+  .account-msg.ok { color: var(--fg); }
+  .account-msg.err { color: var(--danger); }
+
   /* modal de sets (sem window.prompt/confirm, compatível com WebView2) */
   .set-modal { width: min(430px, 100%); }
   .set-modal p { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.45; }
@@ -1053,6 +1086,10 @@
       </form>
       <div class="top-status" id="status">Pronto — busque uma música para começar.</div>
       <button type="button" class="lat-btn" id="latency-btn" title="Abrir provas de latência">PROVA</button>
+      <button type="button" class="account-btn" id="account-btn" title="Conta: modo anônimo" aria-label="Abrir conta YouTube Music" aria-haspopup="dialog" aria-controls="account-modal">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+        <span class="account-dot" id="account-dot" aria-hidden="true"></span>
+      </button>
     </div>
   </header>
 
@@ -1344,6 +1381,30 @@
         <button type="button" class="btn" id="set-modal-cancel">Cancelar</button>
         <button type="button" class="btn lat-primary" id="set-modal-save">Salvar set</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="modal account-modal">
+      <div class="modal-head">
+        <h3 id="account-modal-title">Conta YouTube Music</h3>
+        <button type="button" class="modal-close" id="account-close" aria-label="Fechar">×</button>
+      </div>
+      <div class="account-state" id="account-state">
+        <span class="account-state-dot" aria-hidden="true"></span>
+        <div>
+          <b id="account-mode-label">Verificando…</b>
+          <p id="account-detail">Consultando modo de conta…</p>
+        </div>
+      </div>
+      <p class="account-help">O gUn não usa login Google nem senha. Para usar sua conta, exporte <code>cookies.txt</code> do navegador logado em <code>music.youtube.com</code> (formato Netscape) e importe o arquivo. Os cookies ficam somente neste computador e só domínios <code>youtube.com</code>/<code>google.com</code> são aceitos. Sem cookies, o app segue no modo anônimo.</p>
+      <input type="file" id="account-file" accept=".txt,text/plain" hidden aria-label="Arquivo cookies.txt">
+      <div class="account-actions">
+        <button type="button" class="btn lat-primary" id="account-pick" disabled>Importar cookies.txt</button>
+        <button type="button" class="btn" id="account-test" disabled>Testar conexão</button>
+        <button type="button" class="btn" id="account-disconnect" style="display:none">Desconectar</button>
+      </div>
+      <p class="account-msg" id="account-msg" aria-live="polite"></p>
     </div>
   </div>
 
@@ -4770,6 +4831,234 @@
     });
   }
 
+  /* ---------------- account / local cookies ---------------- */
+  var accountState = { supported: true, busy: false, status: null, message: '' };
+
+  function accountFetch(suffix, options) {
+    options = options || {};
+    options.cache = 'no-store';
+    return fetch('/api/account' + suffix, options).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = null; }
+        if (res.status === 404 || res.status === 501 || data === null) {
+          var unsupported = new Error('Conta local disponível apenas no app desktop.');
+          unsupported.unsupported = true;
+          throw unsupported;
+        }
+        if (!res.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+        return data;
+      });
+    });
+  }
+
+  function accountSetMsg(text, cls) {
+    var el = $('account-msg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'account-msg' + (cls ? ' ' + cls : '');
+  }
+
+  function invalidateResolverCache() {
+    state.urls = {};
+    state.inflight = {};
+    state.cache = {};
+    state.visitor = '';
+    try {
+      localStorage.removeItem(CACHE_KEY);
+      localStorage.removeItem(VISITOR_KEY);
+    } catch (e) {}
+    updateCachePill();
+  }
+
+  function renderAccountUI() {
+    var btn = $('account-btn');
+    var st = accountState.status;
+    var supported = accountState.supported;
+    var connected = !!(supported && st && st.connected);
+    if (btn) {
+      btn.classList.toggle('connected', connected);
+      btn.title = connected
+        ? 'Conta: cookies locais conectados (' + st.cookie_count + ')'
+        : 'Conta: modo anônimo';
+      btn.setAttribute('aria-label', btn.title + ' — abrir conta');
+    }
+    var box = $('account-state');
+    var label = $('account-mode-label');
+    var detail = $('account-detail');
+    if (box) box.classList.toggle('on', connected);
+    if (!supported) {
+      if (label) label.textContent = 'Modo anônimo';
+      if (detail) detail.textContent = accountState.message || 'Gerenciamento de cookies disponível apenas no app desktop. No navegador o gUn usa o modo anônimo.';
+    } else if (!st) {
+      if (label) label.textContent = 'Verificando…';
+      if (detail) detail.textContent = 'Consultando modo de conta…';
+    } else if (connected) {
+      if (label) label.textContent = 'Cookies locais conectados';
+      var parts = [
+        st.cookie_count + (st.cookie_count === 1 ? ' cookie válido' : ' cookies válidos') + ' (youtube/google)'
+      ];
+      if (st.source === 'env') parts.push('definido por GUN_COOKIES');
+      else if (st.path) parts.push('arquivo: ' + st.path);
+      if (st.browser_fallback) parts.push('fallback navegador: ' + st.browser_fallback);
+      if (detail) detail.textContent = parts.join(' · ');
+    } else {
+      if (label) label.textContent = 'Modo anônimo';
+      var off = [];
+      if (st.env_configured) off.push('GUN_COOKIES está definido, mas o arquivo de cookies não foi carregado');
+      else off.push('Sem login; o gUn resolve o áudio anonimamente.');
+      if (st.browser_fallback) off.push('fallback navegador: ' + st.browser_fallback);
+      if (detail) detail.textContent = off.join(' · ');
+    }
+    var busy = accountState.busy;
+    var pick = $('account-pick');
+    var test = $('account-test');
+    var disc = $('account-disconnect');
+    if (pick) {
+      pick.disabled = busy || !supported || !st || !!st.env_configured;
+      pick.title = st && st.env_configured ? 'Gerenciado por GUN_COOKIES' : 'Escolher um cookies.txt exportado do navegador';
+    }
+    if (test) test.disabled = busy || !supported || !st;
+    if (disc) {
+      disc.style.display = (supported && st && st.connected && !st.env_configured) ? '' : 'none';
+      disc.disabled = busy;
+    }
+  }
+
+  function refreshAccountStatus() {
+    return accountFetch('/status').then(function (st) {
+      accountState.supported = true;
+      accountState.status = st;
+      accountState.message = '';
+      renderAccountUI();
+      return st;
+    }).catch(function (err) {
+      accountState.supported = false;
+      accountState.status = null;
+      accountState.message = err && err.message ? err.message : 'Centro de conta indisponível.';
+      renderAccountUI();
+      return null;
+    });
+  }
+
+  function setAccountBusy(v) {
+    accountState.busy = !!v;
+    renderAccountUI();
+  }
+
+  function uploadAccountCookies(file) {
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      accountSetMsg('Arquivo grande demais (máximo 2 MB).', 'err');
+      return;
+    }
+    setAccountBusy(true);
+    accountSetMsg('Lendo cookies.txt…', '');
+    var reader = new FileReader();
+    reader.onload = function () {
+      accountSetMsg('Importando cookies…', '');
+      accountFetch('/cookies', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ cookies: String(reader.result || '') })
+      }).then(function (res) {
+        if (!res || !res.ok || !res.status) throw new Error((res && res.error) || 'Falha ao importar cookies.');
+        accountState.supported = true;
+        accountState.status = res.status;
+        accountState.busy = false;
+        invalidateResolverCache();
+        accountSetMsg('Cookies importados: ' + res.status.cookie_count + (res.status.cookie_count === 1 ? ' válido' : ' válidos') + ' para o YouTube Music.', 'ok');
+        setStatus('Conta local conectada com cookies importados.');
+        renderAccountUI();
+      }).catch(function (err) {
+        accountState.busy = false;
+        if (err && err.unsupported) accountState.supported = false;
+        renderAccountUI();
+        accountSetMsg('Falha ao importar: ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
+      });
+    };
+    reader.onerror = function () {
+      accountState.busy = false;
+      renderAccountUI();
+      accountSetMsg('Não foi possível ler o arquivo.', 'err');
+    };
+    reader.readAsText(file);
+  }
+
+  function testAccountConnection() {
+    if (accountState.busy) return;
+    setAccountBusy(true);
+    accountSetMsg('Testando resolução de áudio…', '');
+    accountFetch('/test', { method: 'POST' }).then(function (res) {
+      if (res && res.status) accountState.status = res.status;
+      accountState.busy = false;
+      renderAccountUI();
+      if (res && res.ok) {
+        var how = 'Conexão OK — resolvido via ' + (res.source || 'resolver') + (res.cookies ? ' com cookies' : ' no modo anônimo') + '.';
+        accountSetMsg(how, 'ok');
+        setStatus('Teste de conta OK: ' + (res.source || 'resolver') + (res.cookies ? ' (cookies ativos)' : ' (anônimo)') + '.');
+      } else {
+        accountSetMsg('Falha no teste: ' + ((res && res.error) || 'erro desconhecido'), 'err');
+      }
+    }).catch(function (err) {
+      accountState.busy = false;
+      if (err && err.unsupported) accountState.supported = false;
+      renderAccountUI();
+      accountSetMsg('Falha no teste: ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
+    });
+  }
+
+  function disconnectAccount() {
+    if (accountState.busy) return;
+    setAccountBusy(true);
+    accountSetMsg('Desconectando…', '');
+    accountFetch('/disconnect', { method: 'POST' }).then(function (res) {
+      if (res && res.status) accountState.status = res.status;
+      accountState.busy = false;
+      invalidateResolverCache();
+      renderAccountUI();
+      accountSetMsg(res && res.removed ? 'Cookies removidos; o gUn voltou ao modo anônimo.' : 'Nenhum arquivo de cookies local para remover.', 'ok');
+      setStatus('Conta desconectada — modo anônimo.');
+    }).catch(function (err) {
+      accountState.busy = false;
+      if (err && err.unsupported) accountState.supported = false;
+      renderAccountUI();
+      accountSetMsg('Falha ao desconectar: ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
+    });
+  }
+
+  function bindAccount() {
+    var modal = $('account-modal');
+    if (!modal) return;
+    var openBtn = $('account-btn');
+    if (openBtn) openBtn.addEventListener('click', function () {
+      modal.classList.remove('hidden');
+      accountSetMsg('', '');
+      refreshAccountStatus();
+    });
+    var closeBtn = $('account-close');
+    if (closeBtn) closeBtn.addEventListener('click', function () { modal.classList.add('hidden'); });
+    modal.addEventListener('click', function (ev) { if (ev.target === modal) modal.classList.add('hidden'); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !modal.classList.contains('hidden')) modal.classList.add('hidden');
+    });
+    var pick = $('account-pick');
+    var file = $('account-file');
+    if (pick && file) {
+      pick.addEventListener('click', function () { if (!pick.disabled) file.click(); });
+      file.addEventListener('change', function () {
+        var chosen = file.files && file.files[0];
+        file.value = '';
+        uploadAccountCookies(chosen);
+      });
+    }
+    var test = $('account-test');
+    if (test) test.addEventListener('click', testAccountConnection);
+    var disc = $('account-disconnect');
+    if (disc) disc.addEventListener('click', disconnectAccount);
+    refreshAccountStatus();
+  }
+
   /* ---------------- boot ---------------- */
   loadCache();
   try { state.visitor = localStorage.getItem(VISITOR_KEY) || ''; } catch (e) { state.visitor = ''; }
@@ -4794,6 +5083,7 @@
   bindLatency();
   bindRoutingHelp();
   bindShell();
+  bindAccount();
   applyVolumes();
   updateCachePill();
   switchPanel('library');

@@ -87,6 +87,27 @@ Mesma semântica do backend Ship, adaptada para Windows:
 `GUN_RESOLVER=ytdlp` força a resolução pelo fallback `yt-dlp` (útil para
 diagnóstico; o padrão tenta InnerTube primeiro).
 
+Na janela do app, o botão de **Conta** (ícone de usuário na topbar) abre o modal
+de cookies locais:
+
+- **Importar cookies.txt** — lê no frontend e envia `POST /api/account/cookies`
+  (`{cookies: "<Netscape>"}`, até 2 MB). O backend aceita apenas linhas de
+  `youtube.com`/`google.com`, descarta o resto e grava de forma atômica em
+  `%APPDATA%\gUn\cookies.txt`; depois invalida caches locais de URL/visitor.
+- **Testar conexão** — `POST /api/account/test` resolve a faixa de teste via
+  InnerTube/yt-dlp com os cookies atuais e devolve `{ok, source, cookies}`.
+- **Desconectar** — `POST /api/account/disconnect` remove o arquivo gerenciado.
+  Se `GUN_COOKIES` estiver definido no ambiente, importação e remoção pelo modal
+  ficam bloqueadas (o ambiente controla o arquivo).
+- Status em `GET /api/account/status`: modo (`anonymous`/`cookies`), contagem de
+  cookies válidos, origem (`file`/`env`) e caminho local — nunca os valores dos
+  cookies. O fallback `GUN_COOKIES_FROM_BROWSER` continua disponível pelo
+  ambiente, não pelo modal.
+
+O modo anônimo continua sendo o padrão e funciona sem login em qualquer PC/rede
+que alcance o YouTube; cookies são necessários só se o IP for desafiado
+(`Sign in to confirm you're not a bot`) ou para conteúdo que exija conta.
+
 ## Estrutura
 
 - `backend.py` — port fiel da API Ship: busca InnerTube (`WEB_REMIX`), biblioteca
