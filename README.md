@@ -45,7 +45,7 @@ Instaladores nativos para as principais distros, ambos com o app no menu, ícone
 
 ```sh
 ship build apps/gUn@live --release -o build/gUn
-./linux/build_linux_packages.sh --version 1.1.0
+bash linux/build_linux_packages.sh --version 1.1.0
 # saídas em dist/linux/
 sudo apt install ./dist/linux/gun_1.1.0_amd64.deb       # Ubuntu/Debian/Mint/Pop!
 sudo dnf install ./dist/linux/gun-1.1.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
