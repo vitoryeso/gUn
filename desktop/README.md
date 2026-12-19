@@ -117,7 +117,8 @@ que alcance o YouTube; cookies são necessários só se o IP for desafiado
 - `desktop_app.py` — sobe o servidor em `127.0.0.1` (porta livre por padrão) e
   abre a janela WebView2.
 - `web/index.html` — UI com o redesign v2 (controladora, sidebar, A SEGUIR/sets,
-  Master Output STFT/FFT/SCOPE e mini-player duplo), mantida em sincronia com
+  Master Output STFT/FFT/SCOPE com cores por deck — HEAT A vermelho/B aço com
+  blend screen, FFT espelhado e SCOPE sobreposto — e mini-player duplo), mantida em sincronia com
   `Page.html` do app Ship. Se a UI Ship mudar, sincronize este arquivo novamente.
 - `web/brand-gun.png` e `web/brand-wm.png` — logo e wordmark da topbar (servidos
   em `/brand-gun.png` e `/brand-wm.png` pelo backend desktop).

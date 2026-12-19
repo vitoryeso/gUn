@@ -924,6 +924,13 @@
   }
   .output-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
   .output-meta { font-size: 9.5px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .output-legend {
+    display: inline-flex; align-items: center; gap: 4px; margin-left: 2px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); white-space: nowrap;
+  }
+  .output-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-left: 4px; }
+  .output-legend i.lg-a { background: var(--accent); }
+  .output-legend i.lg-b { background: var(--accent-b); }
   .output-modes { display: flex; align-items: center; gap: 3px; background: #141416; border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
   .out-mode {
     border: 0; background: transparent; color: var(--muted);
@@ -1290,6 +1297,7 @@
           <div class="output-title-wrap">
             <span class="output-badge">MASTER OUTPUT</span>
             <span class="output-meta" id="output-readout">STFT LOG · −∞ dB</span>
+            <span class="output-legend" aria-label="Cores por deck: A vermelho, B aço"><i class="lg-a"></i>A<i class="lg-b"></i>B</span>
           </div>
           <div class="output-modes" id="output-modes">
             <button type="button" class="out-mode active" data-out-mode="heat" title="Espectrograma Waterfall STFT logarítmico">HEAT</button>
@@ -5224,27 +5232,39 @@
   wirePlatter('A');
   wirePlatter('B');
 
-  /* ---------------- master output visualizer (STFT HEAT / FFT / SCOPE) ---------------- */
+  /* ---------------- master output visualizer (per-deck STFT HEAT / FFT / SCOPE) ----------------
+     Per-deck identity comes from the post-EQ / post-fader / post-crossfader taps
+     (graph.decks.A/B.analyser, before the merge). The master AnalyserNode remains
+     the only source of truth for total level/dB; A+B are never inferred from it. */
   var outCanvas = $('wave-output');
   var outReadout = $('output-readout');
   var outScale = $('output-scale');
   var outMode = 'heat';
-  var outFreqBuf = null;
-  var outTimeBuf = null;
-  var outPeaks = new Float32Array(96);
+  var outMasterTime = null;
+  var outFreqA = null, outFreqB = null;
+  var outTimeA = null, outTimeB = null;
+  var outPeaksA = new Float32Array(96), outPeaksB = new Float32Array(96);
   var outOffCanvas = null;
 
-  function heatColor(v) {
-    // Paleta térmica gUn: preto -> chumbo -> cinza aço -> vermelho vivo -> branco quente
+  var OUT_RAMP_A = [
+    [0.00, 0, 0, 0],
+    [0.14, 44, 12, 16],
+    [0.38, 118, 22, 31],
+    [0.62, 229, 45, 59],
+    [0.82, 255, 92, 103],
+    [1.00, 255, 232, 234]
+  ];
+  var OUT_RAMP_B = [
+    [0.00, 0, 0, 0],
+    [0.14, 27, 28, 32],
+    [0.38, 82, 84, 90],
+    [0.62, 156, 157, 164],
+    [0.82, 214, 214, 220],
+    [1.00, 250, 250, 252]
+  ];
+
+  function rampColor(stops, v) {
     v = clamp(v, 0, 1);
-    var stops = [
-      [0.00, 5, 5, 7],
-      [0.20, 32, 32, 38],
-      [0.42, 92, 92, 100],
-      [0.64, 178, 42, 52],
-      [0.84, 229, 45, 59],
-      [1.00, 255, 232, 234]
-    ];
     for (var i = 1; i < stops.length; i++) {
       if (v <= stops[i][0]) {
         var a = stops[i - 1], b = stops[i];
@@ -5256,7 +5276,29 @@
         ];
       }
     }
-    return [255, 232, 234];
+    var last = stops[stops.length - 1];
+    return [last[1], last[2], last[3]];
+  }
+  function deckRamp(id, v) {
+    return rampColor(id === 'B' ? OUT_RAMP_B : OUT_RAMP_A, v);
+  }
+  function screenBlend(a, b) {
+    return [
+      Math.round(255 - (255 - a[0]) * (255 - b[0]) / 255),
+      Math.round(255 - (255 - a[1]) * (255 - b[1]) / 255),
+      Math.round(255 - (255 - a[2]) * (255 - b[2]) / 255)
+    ];
+  }
+  function deckAnalyser(id) {
+    return audioGraph && audioGraph.decks && audioGraph.decks[id] ? audioGraph.decks[id].analyser || null : null;
+  }
+  function bandPeak(buf, i0, i1) {
+    var peak = 0;
+    if (!buf) return 0;
+    for (var k = i0; k <= i1; k++) {
+      if (buf[k] > peak) peak = buf[k];
+    }
+    return peak / 255;
   }
 
   function setOutputMode(mode) {
@@ -5264,9 +5306,10 @@
     document.querySelectorAll('#output-modes .out-mode').forEach(function (btn) {
       btn.classList.toggle('active', btn.dataset.outMode === mode);
     });
-    if (outScale) {
-      outScale.style.display = mode === 'heat' ? 'flex' : 'none';
-    }
+    if (outScale) outScale.style.display = mode === 'heat' ? 'flex' : 'none';
+    outPeaksA.fill(0);
+    outPeaksB.fill(0);
+    outOffCanvas = null;
     if (outCanvas) {
       var cctx = outCanvas.getContext('2d');
       if (cctx) {
@@ -5298,31 +5341,59 @@
       var initCtx = outCanvas.getContext('2d');
       initCtx.fillStyle = '#050506';
       initCtx.fillRect(0, 0, w, h);
+      outOffCanvas = null;
     }
     var ctx = outCanvas.getContext('2d');
-    var an = audioGraph && audioGraph.masterAnalyser ? audioGraph.masterAnalyser : null;
+    var masterAn = audioGraph && audioGraph.masterAnalyser ? audioGraph.masterAnalyser : null;
+    var anA = deckAnalyser('A');
+    var anB = deckAnalyser('B');
     var sr = audioGraph && audioGraph.ctx ? audioGraph.ctx.sampleRate : 48000;
-    var anyPlaying = !!((decks.A && !decks.A.audio.paused && !decks.A.audio.ended) || (decks.B && !decks.B.audio.paused && !decks.B.audio.ended));
+    var playA = !!(decks.A && !decks.A.audio.paused && !decks.A.audio.ended);
+    var playB = !!(decks.B && !decks.B.audio.paused && !decks.B.audio.ended);
+    var anyPlaying = playA || playB;
 
-    if (an && (!outFreqBuf || outFreqBuf.length !== an.frequencyBinCount)) {
-      outFreqBuf = new Uint8Array(an.frequencyBinCount);
-      outTimeBuf = new Uint8Array(an.fftSize);
+    if (masterAn && (!outMasterTime || outMasterTime.length !== masterAn.fftSize)) {
+      outMasterTime = new Uint8Array(masterAn.fftSize);
+    }
+    if (anA && (!outFreqA || outFreqA.length !== anA.frequencyBinCount)) {
+      outFreqA = new Uint8Array(anA.frequencyBinCount);
+      outTimeA = new Uint8Array(anA.fftSize);
+    }
+    if (anB && (!outFreqB || outFreqB.length !== anB.frequencyBinCount)) {
+      outFreqB = new Uint8Array(anB.frequencyBinCount);
+      outTimeB = new Uint8Array(anB.fftSize);
     }
 
     var rmsDb = -Infinity;
-    if (an && anyPlaying) {
-      an.getByteFrequencyData(outFreqBuf);
-      an.getByteTimeDomainData(outTimeBuf);
+    if (masterAn && anyPlaying) {
+      masterAn.getByteTimeDomainData(outMasterTime);
       var sum = 0;
-      for (var s = 0; s < outTimeBuf.length; s++) {
-        var norm = (outTimeBuf[s] - 128) / 128;
+      for (var s = 0; s < outMasterTime.length; s++) {
+        var norm = (outMasterTime[s] - 128) / 128;
         sum += norm * norm;
       }
-      var rms = Math.sqrt(sum / outTimeBuf.length);
+      var rms = Math.sqrt(sum / outMasterTime.length);
       rmsDb = rms > 0.0001 ? 20 * Math.log10(rms) : -Infinity;
-    } else if (outFreqBuf) {
-      outFreqBuf.fill(0);
-      outTimeBuf.fill(128);
+    } else if (outMasterTime) {
+      outMasterTime.fill(128);
+    }
+
+    if (anyPlaying) {
+      if (playA && anA) anA.getByteFrequencyData(outFreqA);
+      else if (outFreqA) outFreqA.fill(0);
+      if (playB && anB) anB.getByteFrequencyData(outFreqB);
+      else if (outFreqB) outFreqB.fill(0);
+      if (outMode === 'scope') {
+        if (playA && anA) anA.getByteTimeDomainData(outTimeA);
+        else if (outTimeA) outTimeA.fill(128);
+        if (playB && anB) anB.getByteTimeDomainData(outTimeB);
+        else if (outTimeB) outTimeB.fill(128);
+      }
+    } else {
+      if (outFreqA) outFreqA.fill(0);
+      if (outFreqB) outFreqB.fill(0);
+      if (outTimeA) outTimeA.fill(128);
+      if (outTimeB) outTimeB.fill(128);
     }
 
     if (outReadout) {
@@ -5344,15 +5415,25 @@
 
       var col = ctx.createImageData(shift, h);
       var d = col.data;
-      var bins = outFreqBuf ? outFreqBuf.length : 0;
+      var binsA = outFreqA ? outFreqA.length : 0;
+      var binsB = outFreqB ? outFreqB.length : 0;
       var minF = 35, maxF = Math.min(18000, sr / 2);
       var logMin = Math.log(minF), logMax = Math.log(maxF);
       for (var y = 0; y < h; y++) {
         var normY = 1 - y / Math.max(1, h - 1);
         var freq = Math.exp(logMin + normY * (logMax - logMin));
-        var idx = bins ? clamp(Math.floor((freq / (sr / 2)) * bins), 0, bins - 1) : 0;
-        var mag = (bins && anyPlaying) ? Math.pow(outFreqBuf[idx] / 255, 1.15) : (y % 18 === 0 ? 0.08 : 0.0);
-        var rgb = heatColor(mag);
+        var idxA = binsA ? clamp(Math.floor((freq / (sr / 2)) * binsA), 0, binsA - 1) : 0;
+        var idxB = binsB ? clamp(Math.floor((freq / (sr / 2)) * binsB), 0, binsB - 1) : 0;
+        var magA = (playA && binsA) ? Math.pow(outFreqA[idxA] / 255, 1.15) : 0;
+        var magB = (playB && binsB) ? Math.pow(outFreqB[idxB] / 255, 1.15) : 0;
+        var rgb;
+        if (!anyPlaying) {
+          var g = (y % 18 === 0) ? 10 : 5;
+          rgb = [g, g, g + 1];
+        } else {
+          rgb = screenBlend(deckRamp('A', magA), deckRamp('B', magB));
+          if (rgb[0] + rgb[1] + rgb[2] < 8) rgb = [5, 5, 7];
+        }
         for (var dx = 0; dx < shift; dx++) {
           var p = (y * shift + dx) * 4;
           d[p] = rgb[0]; d[p + 1] = rgb[1]; d[p + 2] = rgb[2]; d[p + 3] = 255;
@@ -5368,51 +5449,96 @@
     if (outMode === 'fft') {
       var nb = 64;
       var bw = w / nb;
-      var binsF = outFreqBuf ? outFreqBuf.length : 0;
+      var mid = h / 2;
+      var maxH = Math.max(6, mid - 5);
+      var binsFA = outFreqA ? outFreqA.length : 0;
+      var binsFB = outFreqB ? outFreqB.length : 0;
       var minFf = 35, maxFf = Math.min(18000, sr / 2);
       var lMin = Math.log(minFf), lMax = Math.log(maxFf);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect(0, Math.round(mid), w, 1);
       for (var i = 0; i < nb; i++) {
         var f0 = Math.exp(lMin + (i / nb) * (lMax - lMin));
         var f1 = Math.exp(lMin + ((i + 1) / nb) * (lMax - lMin));
-        var i0 = binsF ? clamp(Math.floor((f0 / (sr / 2)) * binsF), 0, binsF - 1) : 0;
-        var i1 = binsF ? clamp(Math.ceil((f1 / (sr / 2)) * binsF), i0 + 1, binsF) : 1;
-        var peakVal = 0;
-        if (binsF && anyPlaying) {
-          for (var k = i0; k < i1; k++) {
-            if (outFreqBuf[k] > peakVal) peakVal = outFreqBuf[k];
-          }
+        var vA = 0, vB = 0;
+        if (playA && binsFA) {
+          var a0 = clamp(Math.floor((f0 / (sr / 2)) * binsFA), 0, binsFA - 1);
+          var a1 = clamp(Math.ceil((f1 / (sr / 2)) * binsFA) - 1, a0, binsFA - 1);
+          vA = bandPeak(outFreqA, a0, a1);
         }
-        var v = peakVal / 255;
-        if (v > outPeaks[i]) outPeaks[i] = v;
-        else outPeaks[i] = Math.max(0, outPeaks[i] - 0.012);
-        var bh = Math.max(2, v * (h - 6));
-        var c = heatColor(v);
-        ctx.fillStyle = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
-        ctx.fillRect(i * bw + 1, h - bh, Math.max(1, bw - 2), bh);
-        var py = h - Math.max(2, outPeaks[i] * (h - 6));
-        ctx.fillStyle = outPeaks[i] > 0.72 ? '#e52d3b' : 'rgba(255,255,255,0.65)';
-        ctx.fillRect(i * bw + 1, py, Math.max(1, bw - 2), 1.5);
+        if (playB && binsFB) {
+          var b0 = clamp(Math.floor((f0 / (sr / 2)) * binsFB), 0, binsFB - 1);
+          var b1 = clamp(Math.ceil((f1 / (sr / 2)) * binsFB) - 1, b0, binsFB - 1);
+          vB = bandPeak(outFreqB, b0, b1);
+        }
+        if (vA > outPeaksA[i]) outPeaksA[i] = vA;
+        else outPeaksA[i] = Math.max(0, outPeaksA[i] - 0.012);
+        if (vB > outPeaksB[i]) outPeaksB[i] = vB;
+        else outPeaksB[i] = Math.max(0, outPeaksB[i] - 0.012);
+        var barW = Math.max(1, bw - 2);
+        var x = i * bw + 1;
+        if (vA > 0.001) {
+          var cA = deckRamp('A', vA);
+          var ha = Math.max(1, vA * maxH);
+          ctx.fillStyle = 'rgb(' + cA[0] + ',' + cA[1] + ',' + cA[2] + ')';
+          ctx.fillRect(x, mid - ha, barW, ha);
+        }
+        if (vB > 0.001) {
+          var cB = deckRamp('B', vB);
+          var hb = Math.max(1, vB * maxH);
+          ctx.fillStyle = 'rgb(' + cB[0] + ',' + cB[1] + ',' + cB[2] + ')';
+          ctx.fillRect(x, mid, barW, hb);
+        }
+        if (outPeaksA[i] > 0.02) {
+          ctx.fillStyle = 'rgba(255,112,124,0.95)';
+          ctx.fillRect(x, mid - Math.max(1, outPeaksA[i] * maxH), barW, 1.5);
+        }
+        if (outPeaksB[i] > 0.02) {
+          ctx.fillStyle = 'rgba(235,235,242,0.95)';
+          ctx.fillRect(x, mid + Math.max(1, outPeaksB[i] * maxH), barW, 1.5);
+        }
       }
       return;
     }
 
+    /* SCOPE: overlay time-domain A (red) + B (steel) with screen blend.
+       These taps are independent analysers (not phase-aligned); real cancellation
+       between decks is reflected only in the master dB readout above. */
     ctx.strokeStyle = 'rgba(255,255,255,0.08)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, h / 2);
     ctx.lineTo(w, h / 2);
     ctx.stroke();
-    ctx.strokeStyle = anyPlaying ? '#e52d3b' : '#4b4b50';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    var len = outTimeBuf ? outTimeBuf.length : 256;
-    for (var j = 0; j < len; j++) {
-      var x = (j / (len - 1)) * w;
-      var yv = (outTimeBuf && anyPlaying) ? (outTimeBuf[j] / 255) * h : h / 2;
-      if (j === 0) ctx.moveTo(x, yv);
-      else ctx.lineTo(x, yv);
+    if (!anyPlaying) {
+      ctx.strokeStyle = '#4b4b50';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+      return;
     }
-    ctx.stroke();
+    function drawScope(buf, color, width, alpha) {
+      if (!buf || !buf.length) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (var j = 0; j < buf.length; j++) {
+        var x = (j / (buf.length - 1)) * w;
+        var yv = (buf[j] / 255) * h;
+        if (j === 0) ctx.moveTo(x, yv);
+        else ctx.lineTo(x, yv);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    if (playA) drawScope(outTimeA, '#e52d3b', 1.5, 0.95);
+    if (playB) drawScope(outTimeB, '#c7c7cc', 1.5, 0.95);
+    ctx.restore();
   }
 
   requestAnimationFrame(tick);
