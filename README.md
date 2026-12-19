@@ -90,7 +90,7 @@ Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/ico
 - **Sets**: `+ Novo set` abre um modal próprio (sem `prompt` nativo, compatível com WebView2) e salva uma cópia da fila A SEGUIR em `localStorage gun.sets.v1` (até 30 sets). Clicar num set recarrega suas faixas em A SEGUIR; `×` abre confirmação para remover.
 - **Explorar / páginas**: abrir artista, álbum ou playlist substitui o console por uma página completa (hero grande + seções em tela cheia); o playback continua na barra inferior. `←` volta para a tela anterior (pilha) ou para a biblioteca.
 - **Master Output**: identidade por deck usando os taps `AnalyserNode` pós-EQ/fader/crossfader de A e B; o `masterAnalyser` continua só para nível/dB total e `−∞ dB` em silêncio. **HEAT** = STFT waterfall log com duas camadas aditivas/screen: A vermelho `#e52d3b`, B aço `#c7c7cc`; quando ambos tocam, as colunas misturam as cores (vermelho+aço → rosa/claro). **FFT** = 64 bandas espelhadas A para cima (vermelho) e B para baixo (aço), cada uma com peak-hold na sua cor. **SCOPE** = sobreposição dos traços de tempo dos decks ativos (A vermelho, B aço) em screen. Alterna modos pelos botões ou clique no canvas.
-- **Conta (desktop)**: botão de usuário na topbar abre o modal **Conta YouTube Music**. Mostra `Modo anônimo` ou `Cookies locais conectados (N)`, importa um `cookies.txt` Netscape exportado do navegador, testa a resolução de áudio e desconecta. Sem login Google/OAuth/senha; cookies ficam só no computador.
+- **Conta (desktop)**: botão de usuário na topbar abre o modal **Conta YouTube Music**. Mostra `Modo anônimo` ou `Cookies locais conectados (N)`, importa direto os cookies do **Chrome**, **Edge** ou **Firefox** locais (ou um `cookies.txt` Netscape exportado), testa a resolução de áudio e desconecta. Sem login Google/OAuth/senha; cookies ficam só no computador.
 - **Master EQ + SAÍDAS** ficam no rack inferior; **EQ A/B** ficam dentro do mixer. Todos os IDs/controles de áudio continuam os mesmos.
 
 ## Biblioteca
@@ -251,6 +251,7 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 - Para exportar do navegador: extensão "Get cookies.txt LOCALLY" (com a aba `music.youtube.com` aberta e logada), ou `yt-dlp --cookies-from-browser chrome --cookies cookies.txt --skip-download "<url>"` em uma máquina onde o navegador esteja logado.
 - O caminho direto (InnerTube) continua priorizado; se o arquivo existir mas for rejeitado, o fallback `yt-dlp` tenta resolver com os mesmos cookies. Sem arquivo, o gUn usa o caminho anônimo normal.
 - No **app desktop**, o botão de conta (ícone de usuário na topbar) abre o modal para importar o arquivo: o backend valida linhas Netscape de domínios `youtube.com`/`google.com`, grava de forma atômica em `%APPDATA%\gUn\cookies.txt` e invalida o cache de URLs/visitor; **Testar conexão** resolve uma faixa de teste com os cookies atuais e **Desconectar** remove o arquivo gerenciado. Se `GUN_COOKIES` estiver definido no ambiente, a importação/remoção pelo modal fica bloqueada (o arquivo é gerenciado por você). No servidor Ship web o botão existe mas o gerenciamento fica indisponível (modo anônimo).
+- Os botões **Importar do Chrome / Edge / Firefox** chamam `yt-dlp` para ler o cookie jar local do navegador (mesmo mecanismo do `--cookies-from-browser`), filtram apenas domínios `youtube.com`/`google.com` e gravam em `%APPDATA%\gUn\cookies.txt` sem depender de exportação manual. **Limitações:** o navegador precisa estar fechado se o banco de cookies estiver bloqueado; versões atuais de Chrome/Edge no Windows podem usar criptografia App-Bound (cookies `v20`), que não pode ser lida por ferramentas externas — nesse caso o modal mostra um erro explicativo e você deve exportar `cookies.txt` ou usar o Firefox. O `GUN_COOKIES` no ambiente continua tendo prioridade e bloqueando a importação automática.
 
 ## Endpoints
 
@@ -265,6 +266,7 @@ Quando o IP é desafiado com `Sign in to confirm you're not a bot`, o gUn aceita
 | `GET /api/thumb?u=<google-url>` | Proxy de thumbnails Google same-origin (cache 1 dia) |
 | `GET /api/account/status` | **Desktop:** modo da conta (`anonymous`/`cookies`), contagem de cookies válidos, origem e caminho local (sem expor valores) |
 | `POST /api/account/cookies` | **Desktop:** importa `{cookies: "<texto Netscape>"}`; aceita só `youtube.com`/`google.com`, até 2 MB, grava atômico em `%APPDATA%\gUn\cookies.txt` |
+| `POST /api/account/import-browser` | **Desktop:** importa cookies locais do navegador `{browser: "chrome" \| "edge" \| "firefox" \| "chromium" \| "brave" \| "opera" \| "vivaldi" \| "auto"}` via `yt_dlp.cookies` e grava no mesmo arquivo |
 | `POST /api/account/test` | **Desktop:** resolve uma faixa de teste para validar a conexão/cookies atuais (`{ok, source, cookies}`) |
 | `POST /api/account/disconnect` | **Desktop:** remove o arquivo gerenciado de cookies; recusa se `GUN_COOKIES` estiver definido |
 

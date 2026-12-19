@@ -945,6 +945,91 @@ def disconnect_account():
     return {"ok": True, "removed": removed, "status": account_status()}
 
 
+ACCOUNT_BROWSERS = ("chrome", "edge", "firefox", "chromium", "brave", "opera", "vivaldi")
+ACCOUNT_BROWSER_LABELS = {
+    "chrome": "Chrome",
+    "edge": "Edge",
+    "firefox": "Firefox",
+    "chromium": "Chromium",
+    "brave": "Brave",
+    "opera": "Opera",
+    "vivaldi": "Vivaldi",
+}
+ACCOUNT_BROWSER_AUTO_ORDER = ("chrome", "edge", "firefox", "chromium", "brave", "vivaldi", "opera")
+
+
+class _QuietYtdlpLogger:
+    def debug(self, message):
+        pass
+
+    def info(self, message):
+        pass
+
+    def warning(self, message):
+        pass
+
+    def error(self, message):
+        pass
+
+
+def _browser_cookie_error(browser, exc):
+    label = ACCOUNT_BROWSER_LABELS.get(browser, browser)
+    msg = str(exc) or exc.__class__.__name__
+    low = msg.lower()
+    if "could not copy" in low or "being used by another process" in low or isinstance(exc, PermissionError):
+        return "feche o %s completamente (inclusive janelas e processos em segundo plano) e tente novamente; se persistir, exporte cookies.txt" % label
+    if "dpapi" in low or "decrypt" in low:
+        return "o %s protege os cookies com criptografia App-Bound (v20), que não pode ser lida automaticamente; exporte cookies.txt ou use outro navegador" % label
+    if isinstance(exc, FileNotFoundError) or "could not find" in low or "not found" in low:
+        return "cookies do %s não encontrados; verifique se o navegador está instalado e com sessão aberta no YouTube Music" % label
+    return msg
+
+
+def import_account_from_browser(browser="auto"):
+    if os.environ.get("GUN_COOKIES", "").strip():
+        raise ValueError("GUN_COOKIES está definido no ambiente; gerencie o arquivo indicado manualmente.")
+    import yt_dlp.cookies as yt_cookies  # lazy: só precisa ao importar do navegador
+
+    wanted = (browser or "auto").strip().lower()
+    if wanted != "auto" and wanted not in ACCOUNT_BROWSERS:
+        raise ValueError("Navegador não suportado: %s." % wanted)
+    candidates = ACCOUNT_BROWSER_AUTO_ORDER if wanted == "auto" else (wanted,)
+    failures = []
+    for candidate in candidates:
+        try:
+            jar = yt_cookies.extract_cookies_from_browser(
+                candidate, None, logger=_QuietYtdlpLogger()
+            )
+        except Exception as exc:
+            failures.append("%s: %s" % (ACCOUNT_BROWSER_LABELS.get(candidate, candidate), _browser_cookie_error(candidate, exc)))
+            continue
+        tmp = tempfile.NamedTemporaryFile(
+            prefix="gun-browser-cookies-", suffix=".txt", delete=False
+        )
+        tmp_path = tmp.name
+        tmp.close()
+        try:
+            jar.save(tmp_path, ignore_discard=True, ignore_expires=True)
+            with open(tmp_path, "r", encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        finally:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+        try:
+            status = save_account_cookies(text)
+        except ValueError as exc:
+            failures.append(
+                "%s: %s" % (ACCOUNT_BROWSER_LABELS.get(candidate, candidate), str(exc))
+            )
+            continue
+        return {"ok": True, "browser": candidate, "status": status}
+    if len(failures) == 1:
+        raise ValueError(failures[0].split(": ", 1)[1])
+    raise ValueError("Não foi possível importar cookies: " + "; ".join(failures))
+
+
 def test_account_connection():
     try:
         res = resolve("DXB9oMH_n6c", None)
@@ -1345,6 +1430,13 @@ class GunHandler(BaseHTTPRequestHandler):
                 return
             if path == "/api/account/disconnect":
                 self._json(200, disconnect_account(), no_store)
+                return
+            if path == "/api/account/import-browser":
+                data = self._read_json_body()
+                browser = data.get("browser") or "auto"
+                if not isinstance(browser, str):
+                    raise ValueError("Campo 'browser' deve ser uma string.")
+                self._json(200, import_account_from_browser(browser), no_store)
                 return
             if path == "/api/account/test":
                 self._json(200, test_account_connection(), no_store)

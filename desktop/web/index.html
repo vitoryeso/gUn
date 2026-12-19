@@ -1421,10 +1421,13 @@
           <p id="account-detail">Consultando modo de conta…</p>
         </div>
       </div>
-      <p class="account-help">O gUn não usa login Google nem senha. Para usar sua conta, exporte <code>cookies.txt</code> do navegador logado em <code>music.youtube.com</code> (formato Netscape) e importe o arquivo. Os cookies ficam somente neste computador e só domínios <code>youtube.com</code>/<code>google.com</code> são aceitos. Sem cookies, o app segue no modo anônimo.</p>
+      <p class="account-help">O gUn não usa login Google nem senha. Para usar sua conta, importe direto do <b>Chrome</b>, <b>Edge</b> ou <b>Firefox</b> (feche o navegador se pedir) ou exporte <code>cookies.txt</code> do navegador logado em <code>music.youtube.com</code> (formato Netscape). Os cookies ficam somente neste computador e só domínios <code>youtube.com</code>/<code>google.com</code> são aceitos. Sem cookies, o app segue no modo anônimo.</p>
       <input type="file" id="account-file" accept=".txt,text/plain" hidden aria-label="Arquivo cookies.txt">
       <div class="account-actions">
         <button type="button" class="btn lat-primary" id="account-pick" disabled>Importar cookies.txt</button>
+        <button type="button" class="btn" id="account-chrome" disabled>Importar do Chrome</button>
+        <button type="button" class="btn" id="account-edge" disabled>Importar do Edge</button>
+        <button type="button" class="btn" id="account-firefox" disabled>Importar do Firefox</button>
         <button type="button" class="btn" id="account-test" disabled>Testar conexão</button>
         <button type="button" class="btn" id="account-disconnect" style="display:none">Desconectar</button>
       </div>
@@ -5635,11 +5638,27 @@
     }
     var busy = accountState.busy;
     var pick = $('account-pick');
+    var chromeBtn = $('account-chrome');
+    var edgeBtn = $('account-edge');
+    var firefoxBtn = $('account-firefox');
     var test = $('account-test');
     var disc = $('account-disconnect');
+    var blocked = busy || !supported || !st || !!st.env_configured;
     if (pick) {
-      pick.disabled = busy || !supported || !st || !!st.env_configured;
+      pick.disabled = blocked;
       pick.title = st && st.env_configured ? 'Gerenciado por GUN_COOKIES' : 'Escolher um cookies.txt exportado do navegador';
+    }
+    if (chromeBtn) {
+      chromeBtn.disabled = blocked;
+      chromeBtn.title = st && st.env_configured ? 'Gerenciado por GUN_COOKIES' : 'Ler automaticamente os cookies do Chrome local';
+    }
+    if (edgeBtn) {
+      edgeBtn.disabled = blocked;
+      edgeBtn.title = st && st.env_configured ? 'Gerenciado por GUN_COOKIES' : 'Ler automaticamente os cookies do Edge local';
+    }
+    if (firefoxBtn) {
+      firefoxBtn.disabled = blocked;
+      firefoxBtn.title = st && st.env_configured ? 'Gerenciado por GUN_COOKIES' : 'Ler automaticamente os cookies do Firefox local';
     }
     if (test) test.disabled = busy || !supported || !st;
     if (disc) {
@@ -5706,6 +5725,33 @@
       accountSetMsg('Não foi possível ler o arquivo.', 'err');
     };
     reader.readAsText(file);
+  }
+
+  function importAccountFromBrowser(browser) {
+    if (accountState.busy) return;
+    var label = browser === 'edge' ? 'Edge' : (browser === 'firefox' ? 'Firefox' : (browser === 'chrome' ? 'Chrome' : browser));
+    setAccountBusy(true);
+    accountSetMsg('Lendo cookies do ' + label + '…', '');
+    accountFetch('/import-browser', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ browser: browser })
+    }).then(function (res) {
+      if (!res || !res.ok || !res.status) throw new Error((res && res.error) || 'Falha ao importar cookies.');
+      accountState.supported = true;
+      accountState.status = res.status;
+      accountState.busy = false;
+      invalidateResolverCache();
+      var used = res.browser === 'edge' ? 'Edge' : (res.browser === 'firefox' ? 'Firefox' : (res.browser === 'chrome' ? 'Chrome' : res.browser));
+      accountSetMsg('Cookies importados do ' + used + ': ' + res.status.cookie_count + (res.status.cookie_count === 1 ? ' válido' : ' válidos') + ' para o YouTube Music.', 'ok');
+      setStatus('Conta local conectada com cookies do ' + used + '.');
+      renderAccountUI();
+    }).catch(function (err) {
+      accountState.busy = false;
+      if (err && err.unsupported) accountState.supported = false;
+      renderAccountUI();
+      accountSetMsg('Falha ao importar do ' + label + ': ' + (err && err.message ? err.message : 'erro desconhecido'), 'err');
+    });
   }
 
   function testAccountConnection() {
@@ -5775,6 +5821,12 @@
         uploadAccountCookies(chosen);
       });
     }
+    var chromeBtn = $('account-chrome');
+    if (chromeBtn) chromeBtn.addEventListener('click', function () { importAccountFromBrowser('chrome'); });
+    var edgeBtn = $('account-edge');
+    if (edgeBtn) edgeBtn.addEventListener('click', function () { importAccountFromBrowser('edge'); });
+    var firefoxBtn = $('account-firefox');
+    if (firefoxBtn) firefoxBtn.addEventListener('click', function () { importAccountFromBrowser('firefox'); });
     var test = $('account-test');
     if (test) test.addEventListener('click', testAccountConnection);
     var disc = $('account-disconnect');
