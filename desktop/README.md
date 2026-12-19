@@ -48,11 +48,11 @@ cd desktop
 
 Saídas em `desktop\dist\installers\`:
 
-- `gUnSetup-1.0.0.exe` — instalador Inno Setup, por usuário (sem admin), com
+- `gUnSetup-1.1.0.exe` — instalador Inno Setup, por usuário (sem admin), com
   o **ícone cinza do instalador** (`installer/assets/icon.ico`), instala em
   `%LOCALAPPDATA%\Programs\gUn`, cria atalhos no Desktop e no Menu Iniciar
   (ícone escuro original do app) e registra desinstalador.
-- `gUn-1.0.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
+- `gUn-1.1.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
   pasta de instalação e atalhos (ícone escuro), `MajorUpgrade` com upgrade de
   mesma versão; `ARPPRODUCTICON` usa o ícone cinza (`InstallerIcon.ico`).
   Tem wizard em português (`WixUI_InstallDir`): boas-vindas, aviso/licença,
@@ -66,8 +66,8 @@ Ambos preservam `%LOCALAPPDATA%\gUn\webview` (favoritos/cache) ao desinstalar
 e podem ser instalados silenciosamente:
 
 ```powershell
-.\dist\installers\gUnSetup-1.0.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-msiexec /i .\dist\installers\gUn-1.0.0.msi /qn
+.\dist\installers\gUnSetup-1.1.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+msiexec /i .\dist\installers\gUn-1.1.0.msi /qn
 ```
 
 São alternativas para o mesmo app: não instale os dois ao mesmo tempo (ambos
@@ -124,7 +124,7 @@ que alcance o YouTube; cookies são necessários só se o IP for desafiado
   em `/brand-gun.png` e `/brand-wm.png` pelo backend desktop).
 - `requirements.txt` — dependências de runtime.
 - `build.ps1` — build PyInstaller para Windows x64.
-- `build_installers.ps1` — compila `gUnSetup-1.0.0.exe` (Inno) e `gUn-1.0.0.msi` (WiX); instala as extensões WiX UI/Util em `~/.wix` se faltarem.
+- `build_installers.ps1` — compila `gUnSetup-1.1.0.exe` (Inno) e `gUn-1.1.0.msi` (WiX); instala as extensões WiX UI/Util em `~/.wix` se faltarem.
 - `installer\inno\gUn.iss` e `installer\wix\gUn.wxs` — definições dos instaladores; `installer\wix\license.rtf` é o aviso/licença exibido no wizard do MSI.
 - `assets/icon.svg`, `assets/icon.png`, `assets/icon.ico` — ícone do app: uma
   Desert Eagle enferrujada em SVG vetorial (design gerado pelo subagente agy

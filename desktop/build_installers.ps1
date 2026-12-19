@@ -5,7 +5,7 @@ $desktop = $PSScriptRoot
 $dist = Join-Path $desktop "dist"
 $out = Join-Path $dist "installers"
 $exe = Join-Path $dist "gUn.exe"
-$version = "1.0.0"
+$version = "1.1.0"
 
 if (-not (Test-Path $exe)) {
     Write-Host "dist\gUn.exe não encontrado; rodando build.ps1..."
