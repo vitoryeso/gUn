@@ -25,6 +25,8 @@
     --ok: #e52d3b;
     --danger: #ff4f5e;
     --radius: 12px;
+    --gun-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23f5f5f5' stroke-width='1.6'/%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23e52d3b'/%3E%3Cpath d='M12 1.5v5.2M12 17.3v5.2M1.5 12h5.2M17.3 12h5.2' stroke='%23f5f5f5' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") 12 12, auto;
+    --gun-cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23e52d3b' stroke-width='1.8'/%3E%3Ccircle cx='12' cy='12' r='2.2' fill='%23e52d3b'/%3E%3Cpath d='M12 1.5v5.2M12 17.3v5.2M1.5 12h5.2M17.3 12h5.2' stroke='%23e52d3b' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") 12 12, pointer;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
@@ -98,11 +100,17 @@
     height: 100%; max-height: none;
     display: flex; flex-direction: column; min-height: 0;
   }
-  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
-  .panel-title-wrap { display: flex; flex-direction: column; gap: 2px; }
-  .panel-head h2 { margin: 0; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fg); }
-  .panel-sub { font-size: 9.5px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .lib-meta { display: flex; justify-content: flex-start; margin-bottom: 8px; flex: none; }
   #result-count { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+  .lib-search { display: none; flex-direction: column; flex: none; margin-bottom: 10px; }
+  .panel-pane.searching .lib-search { display: flex; }
+  .lib-search-form { display: flex; }
+  #lib-q {
+    width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: #141416; color: var(--fg); font-size: 13px; outline: none; min-width: 0;
+  }
+  #lib-q:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(229, 45, 59, 0.22); }
+  .lib-search-divider { height: 1px; margin-top: 10px; background: var(--line); }
   #results { list-style: none; margin: 0; padding: 0 2px 2px 0; display: flex; flex-direction: column; gap: 5px; flex: 1; min-height: 120px; overflow: auto; scrollbar-width: thin; }
   #results.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 10px; align-content: start; }
   .result {
@@ -364,7 +372,19 @@
   .wave-wrap { position: relative; flex: 1; min-height: 92px; height: auto; margin-top: 12px; border-radius: 8px; overflow: hidden; background: #070708; border: 1px solid var(--line); }
   .wave { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
   .wave.dragging { cursor: grabbing; }
-  .seek-row { margin-top: 4px; flex: none; }
+  .seek-row { margin-top: 4px; flex: none; display: flex; align-items: center; gap: 6px; }
+  .seek-row .seek { flex: 1; min-width: 0; width: auto; }
+  .beat-jump { display: flex; align-items: center; gap: 3px; flex: none; }
+  .bj-btn {
+    width: 24px; height: 20px; border-radius: 6px; border: 1px solid var(--line);
+    background: #141416; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1; padding: 0;
+  }
+  .bj-btn:hover { color: var(--fg); border-color: var(--a); }
+  .bj-size {
+    height: 20px; min-width: 34px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--line);
+    background: #141416; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .bj-size:hover { color: var(--fg); border-color: var(--line-2); }
 
   .pads-section { margin-top: 10px; flex: none; }
   .pads-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
@@ -696,9 +716,8 @@
   .panel-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 14px 10px; }
   .panel-pane.hidden { display: none; }
   .list-host { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .panel-head { margin-bottom: 6px; justify-content: flex-end; }
-  .panel-head .panel-title-wrap { display: none; }
-  .panel-title-wrap h2 { font-size: 11px; letter-spacing: 0.14em; }
+  .lib-meta { margin-bottom: 8px; }
+  #lib-q { padding: 7px 11px; font-size: 12.5px; }
   #results {
     flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin;
     display: flex; flex-direction: column; gap: 2px; padding: 0 2px 2px 0;
@@ -780,6 +799,13 @@
   #browse-view .browse-sub { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
   #browse-view .browse-chips { margin-top: 8px; gap: 6px; }
   #browse-view .browse-chip { font-size: 10px; background: rgba(0, 0, 0, 0.35); color: var(--muted); }
+  .browse-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .browse-add-all {
+    border: 1px solid var(--line-2); background: rgba(229, 45, 59, 0.12);
+    color: var(--fg); border-radius: 999px; padding: 7px 12px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.02em; max-width: 100%;
+  }
+  .browse-add-all:hover { border-color: var(--accent); background: rgba(229, 45, 59, 0.22); }
   #browse-view .browse-desc { max-height: 92px; background: rgba(12, 12, 14, 0.58); border-color: var(--line); color: var(--muted); font-size: 11.5px; }
   #browse-view .browse-desc-toggle { color: var(--fg); }
   .browse-list-host { padding: 14px 42px 70px; max-width: 1500px; }
@@ -1148,6 +1174,14 @@
     .btn-play { width: 44px; }
     .deck-pfl { padding: 0 6px; }
     .tempo label { letter-spacing: 0.04em; }
+    .bj-btn { width: 22px; height: 18px; }
+    .bj-size { height: 18px; min-width: 28px; padding: 0 3px; font-size: 8.5px; }
+  }
+
+  /* cursor temático do gUn (uso global; cai para o cursor do sistema se o navegador ignorar) */
+  * { cursor: var(--gun-cursor) !important; }
+  button, a, [role="button"], .lib-tab, .panel-tab, .result.clickable, input[type="range"], select {
+    cursor: var(--gun-cursor-pointer) !important;
   }
 </style>
 </head>
@@ -1204,10 +1238,6 @@
         <button type="button" class="panel-tab" data-panel="queue" role="tab" aria-selected="false">A SEGUIR <span class="panel-count" id="queue-count">0</span></button>
       </div>
       <div class="panel-pane" data-pane="library">
-      <div class="panel-head">
-        <div class="panel-title-wrap"><h2>Biblioteca</h2><span class="panel-sub">YouTube Music</span></div>
-        <span id="result-count">0 faixas</span>
-      </div>
       <div class="lib-tabs" id="lib-tabs">
         <button type="button" class="lib-tab active" data-tab="songs">Músicas</button>
         <button type="button" class="lib-tab" data-tab="artists">Artistas</button>
@@ -1216,6 +1246,13 @@
         <button type="button" class="lib-tab" data-tab="playlists">Playlists</button>
         <button type="button" class="lib-tab" data-tab="recent">Recentes</button>
         <button type="button" class="lib-tab" data-tab="favorites">Favoritos</button>
+      </div>
+      <div class="lib-meta"><span id="result-count">0 faixas</span></div>
+      <div class="lib-search" id="lib-search">
+        <form id="lib-search-form" class="lib-search-form" role="search">
+          <input id="lib-q" type="search" placeholder="Buscar músicas…" autocomplete="off" aria-label="Buscar na biblioteca">
+        </form>
+        <div class="lib-search-divider" aria-hidden="true"></div>
       </div>
       <div id="library-list-host" class="list-host">
         <ul id="results"></ul>
@@ -1269,7 +1306,14 @@
           </div>
         </div>
         <div class="wave-wrap"><canvas id="wave-A" class="wave"></canvas></div>
-        <div class="seek-row"><input id="seek-A" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek deck A"></div>
+        <div class="seek-row">
+          <input id="seek-A" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek deck A">
+          <div class="beat-jump" role="group" aria-label="Beat Jump deck A">
+            <button type="button" class="bj-btn" id="bj-back-A" title="Beat Jump para trás (←)">«</button>
+            <button type="button" class="bj-size" id="bj-size-A" title="Tamanho do Beat Jump — clique para alternar">4b</button>
+            <button type="button" class="bj-btn" id="bj-fwd-A" title="Beat Jump para frente (→)">»</button>
+          </div>
+        </div>
         <div class="pads-section">
           <div class="pads-head">
             <div class="pads-tabs" data-deck="A">
@@ -1356,7 +1400,14 @@
           </div>
         </div>
         <div class="wave-wrap"><canvas id="wave-B" class="wave"></canvas></div>
-        <div class="seek-row"><input id="seek-B" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek deck B"></div>
+        <div class="seek-row">
+          <input id="seek-B" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek deck B">
+          <div class="beat-jump" role="group" aria-label="Beat Jump deck B">
+            <button type="button" class="bj-btn" id="bj-back-B" title="Beat Jump para trás (←)">«</button>
+            <button type="button" class="bj-size" id="bj-size-B" title="Tamanho do Beat Jump — clique para alternar">4b</button>
+            <button type="button" class="bj-btn" id="bj-fwd-B" title="Beat Jump para frente (→)">»</button>
+          </div>
+        </div>
         <div class="pads-section">
           <div class="pads-head">
             <div class="pads-tabs" data-deck="B">
@@ -1530,6 +1581,7 @@
   var CACHE_KEY = 'gun.urlcache.v1';
   var TEMPO_RANGES = [0.08, 0.16, 0.5];
   var TEMPO_RANGE = TEMPO_RANGES[0];
+  var BEAT_JUMP_SIZES = [0.5, 1, 2, 4, 8, 16];
   var WAVE_WINDOW_SECONDS = 8;
   var ANALYSIS_VERSION = 3;
   var ANALYSIS_RATE = 12000;
@@ -1541,7 +1593,7 @@
   var SETS_KEY = 'gun.sets.v1';
   var OUTPUT_KEY = 'gun.output.v1';
   var CACHE_TTL = 2 * 60 * 60 * 1000;
-  var LOOP_LENGTHS = [0.5, 1, 2, 4, 8, 16, 32, 60];
+  var LOOP_BEATS = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
   var PREFETCH_LIMIT = 1;
   var TAB_FILTER = { songs: 'songs', artists: 'artists', albums: 'albums', eps: 'albums', playlists: 'playlists' };
   var TAB_PLACEHOLDER = {
@@ -1606,7 +1658,8 @@
     favorites: [],
     queue: [],
     sets: [],
-    panelTab: 'library'
+    panelTab: 'library',
+    libSearchOpen: false
   };
 
   var audioGraph = null;
@@ -2248,6 +2301,7 @@
       lastWave: 0,
       tempo: 0,
       tempoRange: TEMPO_RANGES[0],
+      beatJump: 4,
       sync: false,
       syncMaster: null,
       analysis: null,
@@ -2256,6 +2310,7 @@
     };
     decks[id] = deck;
     updateTempoRangeUI(deck);
+    updateBeatJumpUI(deck);
 
     audio.volume = 0;
     audio.addEventListener('play', function () {
@@ -2350,6 +2405,9 @@
     $('cue-' + id).addEventListener('click', function (ev) { cueAction(deck, ev); });
     $('pfl-' + id).addEventListener('click', function () { setPfl(deck, !deck.pfl); });
     $('sync-' + id).addEventListener('click', function () { toggleSync(deck); });
+    $('bj-back-' + id).addEventListener('click', function () { beatJump(deck, -deck.beatJump); });
+    $('bj-fwd-' + id).addEventListener('click', function () { beatJump(deck, deck.beatJump); });
+    $('bj-size-' + id).addEventListener('click', function () { cycleBeatJump(deck); });
     $('tempo-' + id).addEventListener('input', function () {
       var wasSynced = deck.sync;
       if (wasSynced) releaseSync(deck, true);
@@ -2506,6 +2564,56 @@
   function beatPeriod(deck) {
     var b = baseDeckBpm(deck);
     return b > 0 ? 60 / b : 0;
+  }
+  function beatJumpLabel(beats) {
+    return Math.abs(beats - 0.5) < 1e-6 ? '½b' : String(beats) + 'b';
+  }
+  function loopBeatLabel(beats) {
+    if (Math.abs(beats - 0.25) < 1e-6) return '¼';
+    if (Math.abs(beats - 0.5) < 1e-6) return '½';
+    return String(beats);
+  }
+  function loopBeatWord(beats) {
+    return beats <= 1 ? 'batida' : 'batidas';
+  }
+  function updateBeatJumpUI(deck) {
+    if (!deck) return;
+    var btn = $('bj-size-' + deck.id);
+    if (!btn) return;
+    btn.textContent = beatJumpLabel(deck.beatJump);
+    btn.title = 'Beat Jump: ' + beatJumpLabel(deck.beatJump).replace('b', ' beat(s)') + ' — clique para alternar (½, 1, 2, 4, 8, 16)';
+  }
+  function cycleBeatJump(deck) {
+    if (!deck) return;
+    var idx = BEAT_JUMP_SIZES.indexOf(deck.beatJump);
+    deck.beatJump = BEAT_JUMP_SIZES[(idx + 1) % BEAT_JUMP_SIZES.length];
+    updateBeatJumpUI(deck);
+    setStatus('Beat Jump deck ' + deck.id + ': ' + beatJumpLabel(deck.beatJump).replace('b', ' beats') + '.');
+  }
+  function beatJump(deck, beats) {
+    if (!deck) return false;
+    var audio = deck.audio;
+    if (!audio.src || deck.loading) {
+      setStatus('Carregue uma faixa no deck ' + deck.id + ' para usar Beat Jump.');
+      return false;
+    }
+    var bpm = baseDeckBpm(deck);
+    if (!(bpm > 0)) {
+      setStatus('Beat Jump indisponível no deck ' + deck.id + ': BPM ainda não analisado.');
+      return false;
+    }
+    var dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    if (!dur) return false;
+    var p = beatPeriod(deck);
+    if (!(p > 0)) return false;
+    var target = clamp(audio.currentTime + beats * p, 0, Math.max(0, dur - 0.05));
+    try { audio.currentTime = target; } catch (e) { return false; }
+    if (deck.pfl) syncCuePosition(deck);
+    renderWave(deck, true);
+    if (typeof updateMiniBar === 'function') updateMiniBar();
+    var label = beatJumpLabel(Math.abs(beats)).replace('b', ' beats');
+    setStatus('Beat Jump deck ' + deck.id + ': ' + (beats >= 0 ? '+' : '−') + label + ' → ' + fmt(target) + '.');
+    return true;
   }
   function beatPhase(deck, t) {
     var p = beatPeriod(deck);
@@ -3237,18 +3345,19 @@
         if (c != null) { btn.classList.add('set'); sub.textContent = fmt(c); }
         else sub.textContent = '—';
       } else {
-        var dur = LOOP_LENGTHS[i];
-        label.textContent = dur < 1 ? (dur === 0.5 ? '½s' : dur + 's') : dur + 's';
-        var active = deck.loop && Math.abs(deck.loop.duration - dur) < 0.001;
+        var beats = LOOP_BEATS[i];
+        label.textContent = loopBeatLabel(beats);
+        var active = deck.loop && deck.loop.beats === beats;
         if (active) btn.classList.add('active');
-        sub.textContent = active ? 'ON' : 'loop';
+        sub.textContent = active ? 'ON' : loopBeatWord(beats);
+        btn.title = 'Loop de ' + loopBeatLabel(beats) + ' ' + loopBeatWord(beats);
       }
       btn.appendChild(label);
       btn.appendChild(sub);
       (function (idx) {
         btn.addEventListener('click', function (ev) {
           if (deck.bank === 'cue') triggerCue(deck, idx, ev.shiftKey);
-          else toggleLoop(deck, LOOP_LENGTHS[idx]);
+          else toggleLoop(deck, LOOP_BEATS[idx]);
         });
         btn.addEventListener('contextmenu', function (ev) {
           ev.preventDefault();
@@ -3296,16 +3405,26 @@
     }
   }
 
-  function toggleLoop(deck, dur) {
+  function toggleLoop(deck, beats) {
     if (!deck.audio.src) return;
-    if (deck.loop && Math.abs(deck.loop.duration - dur) < 0.001) {
+    if (deck.loop && deck.loop.beats === beats) {
       deck.loop = null;
       setStatus('Loop desligado (deck ' + deck.id + ').');
-    } else {
-      var start = deck.audio.currentTime;
-      deck.loop = { start: start, end: start + dur, duration: dur };
-      setStatus('Loop de ' + dur + 's ativo (deck ' + deck.id + ').');
+      renderPads(deck);
+      renderWave(deck, true);
+      return;
     }
+    var bpm = baseDeckBpm(deck);
+    if (!(bpm > 0)) {
+      setStatus('Loop indisponível no deck ' + deck.id + ': BPM ainda não analisado.');
+      return;
+    }
+    var period = beatPeriod(deck);
+    var duration = beats * period;
+    if (!(duration > 0)) return;
+    var start = deck.audio.currentTime;
+    deck.loop = { start: start, end: start + duration, duration: duration, beats: beats };
+    setStatus('Loop de ' + loopBeatLabel(beats) + ' ' + loopBeatWord(beats) + ' ativo (deck ' + deck.id + ').');
     renderPads(deck);
     renderWave(deck, true);
   }
@@ -4676,6 +4795,30 @@
     renderQueue();
     setStatus('Adicionada a A SEGUIR: "' + t.title + '".');
   }
+  function enqueueTracks(rawTracks, label) {
+    var tracks = [];
+    (rawTracks || []).forEach(function (raw) {
+      var t = normalizeTrack(raw);
+      if (t) tracks.push(t);
+    });
+    if (!tracks.length) return;
+    var added = 0;
+    var dup = 0;
+    tracks.forEach(function (t) {
+      if (state.queue.some(function (x) { return x.id === t.id; })) { dup += 1; return; }
+      state.queue.push(t);
+      added += 1;
+    });
+    if (added) {
+      while (state.queue.length > 100) state.queue.shift();
+      saveQueue();
+      renderQueue();
+    }
+    var suffix = label ? ' de "' + label + '"' : '';
+    if (added && dup) setStatus('Adicionadas ' + added + ' faixas' + suffix + ' a A SEGUIR (' + dup + ' já estavam).');
+    else if (added) setStatus('Adicionadas ' + added + ' faixas' + suffix + ' a A SEGUIR.');
+    else setStatus('Todas as faixas' + suffix + ' já estão em A SEGUIR.');
+  }
   function renderSetsSidebar() {
     var host = $('sets-list');
     if (!host) return;
@@ -5060,6 +5203,34 @@
     li.textContent = msg;
     host.appendChild(li);
   }
+  function showLibraryPrompt() {
+    $('result-count').textContent = '0 faixas';
+    var list = $('results');
+    if (state.libSearchOpen) {
+      list.className = '';
+      list.innerHTML = '';
+      updateCachePill();
+      return;
+    }
+    showEmpty('Digite uma busca para encontrar ' + TAB_PLACEHOLDER[state.libraryTab].replace('Buscar ', '').replace('…', '') + '.');
+    var prompt = list.querySelector('.lib-empty');
+    if (prompt) prompt.setAttribute('data-prompt', '1');
+    updateCachePill();
+  }
+  function openLibrarySearch() {
+    var pane = document.querySelector('.panel-pane[data-pane="library"]');
+    if (pane) pane.classList.add('searching');
+    state.libSearchOpen = true;
+    var list = $('results');
+    var prompt = list.querySelector('.lib-empty[data-prompt="1"]');
+    if (prompt) { list.className = ''; list.innerHTML = ''; }
+    var libQ = $('lib-q');
+    if (libQ) {
+      libQ.value = $('q').value || '';
+      libQ.placeholder = TAB_PLACEHOLDER[state.libraryTab];
+      try { libQ.focus(); } catch (e) {}
+    }
+  }
   function hideBrowseHead() {
     var h = $('browse-head');
     h.className = 'browse-head hidden';
@@ -5348,6 +5519,23 @@
         meta.appendChild(chipWrap);
       }
     }
+    if (page && (page.kind === 'album' || page.kind === 'playlist')) {
+      var allTracks = (page.tracks || []).map(normalizeTrack).filter(Boolean);
+      if (allTracks.length) {
+        var actions = document.createElement('div');
+        actions.className = 'browse-actions';
+        var addAll = document.createElement('button');
+        addAll.type = 'button';
+        addAll.className = 'browse-add-all';
+        addAll.textContent = '＋ Incluir todas em A SEGUIR';
+        addAll.title = 'Adicionar todas as ' + allTracks.length + ' faixas a A SEGUIR';
+        addAll.addEventListener('click', function () {
+          enqueueTracks(allTracks, page.title || '');
+        });
+        actions.appendChild(addAll);
+        meta.appendChild(actions);
+      }
+    }
     main.appendChild(img);
     main.appendChild(meta);
     h.appendChild(main);
@@ -5523,9 +5711,7 @@
     if (isLocalTab()) { renderLocal(); return; }
     if (state.query) { fetchTabSearch(state.libraryTab, state.query); return; }
     if (state.libraryTab === 'playlists' && accountState.status && accountState.status.connected) { renderAccountPlaylists(); return; }
-    $('results').innerHTML = '';
-    $('result-count').textContent = '0 faixas';
-    showEmpty('Digite uma busca para encontrar ' + TAB_PLACEHOLDER[state.libraryTab].replace('Buscar ', '').replace('…', '') + '.');
+    showLibraryPrompt();
   }
   function renderLocal() {
     hideBrowseHead();
@@ -5573,6 +5759,7 @@
       tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === tab);
     }
     $('q').placeholder = TAB_PLACEHOLDER[tab];
+    if ($('lib-q')) $('lib-q').placeholder = TAB_PLACEHOLDER[tab];
     var hint = $('library-hint');
     if (tab === 'recent') hint.innerHTML = 'Ordenadas pela última vez que carregaram no gUn. Duplo clique carrega no deck ativo sem tocar.';
     else if (tab === 'favorites') hint.innerHTML = 'Estrelas salvas neste navegador. Clique na estrela para remover.';
@@ -5590,14 +5777,13 @@
     } else if (tab === 'playlists' && accountState.status && accountState.status.connected) {
       renderAccountPlaylists();
     } else {
-      $('results').innerHTML = '';
-      $('result-count').textContent = '0 faixas';
-      showEmpty('Digite uma busca para encontrar ' + TAB_PLACEHOLDER[tab].replace('Buscar ', '').replace('…', '') + '.');
-      updateCachePill();
+      showLibraryPrompt();
     }
   }
   function doSearch(q) {
     q = (q || '').trim();
+    if ($('q')) $('q').value = q;
+    if ($('lib-q')) $('lib-q').value = q;
     if (state.browse) { state.browse = null; state.browseStack = []; state.sectionExpanded = {}; }
     exitBrowseView();
     switchPanel('library');
@@ -5607,9 +5793,7 @@
       if (isLocalTab()) renderLocal();
       else if (state.libraryTab === 'playlists' && accountState.status && accountState.status.connected) renderAccountPlaylists();
       else {
-        $('results').innerHTML = '';
-        $('result-count').textContent = '0 faixas';
-        showEmpty('Digite uma busca para encontrar ' + TAB_PLACEHOLDER[state.libraryTab].replace('Buscar ', '').replace('…', '') + '.');
+        showLibraryPrompt();
       }
       return;
     }
@@ -5628,16 +5812,43 @@
         setTab(ev.currentTarget.getAttribute('data-tab'));
       });
     }
+    var libQ = $('lib-q');
     $('search-form').addEventListener('submit', function (ev) {
       ev.preventDefault();
-      doSearch($('q').value);
+      var value = $('q').value;
+      if (libQ) libQ.value = value;
+      doSearch(value);
     });
+    if (libQ) {
+      $('lib-search-form').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var value = libQ.value;
+        $('q').value = value;
+        doSearch(value);
+      });
+      libQ.addEventListener('input', function () {
+        $('q').value = this.value;
+        if (isLocalTab()) {
+          state.query = this.value;
+          renderLocal();
+        }
+      });
+    }
     $('q').addEventListener('input', function () {
+      if (libQ) libQ.value = this.value;
       if (isLocalTab()) {
         state.query = this.value;
         renderLocal();
       }
     });
+    var libPane = document.querySelector('.panel-pane[data-pane="library"]');
+    if (libPane) {
+      libPane.addEventListener('click', function (ev) {
+        if (state.libSearchOpen) return;
+        if (ev.target && ev.target.closest && ev.target.closest('button, input, select, textarea, a, .result')) return;
+        openLibrarySearch();
+      });
+    }
   }
 
   function bindLatency() {
@@ -5971,6 +6182,12 @@
       togglePlay(decks[state.activeDeck]);
       return;
     }
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      var bjDeck = decks[state.activeDeck];
+      if (bjDeck) beatJump(bjDeck, ev.key === 'ArrowRight' ? bjDeck.beatJump : -bjDeck.beatJump);
+      return;
+    }
     var k = ev.key.toLowerCase();
     if (k === 'a') { setActiveDeck('A'); return; }
     if (k === 'b') { setActiveDeck('B'); return; }
@@ -5984,7 +6201,7 @@
       var deck = decks[state.activeDeck];
       var idx = parseInt(k, 10) - 1;
       if (deck.bank === 'cue') triggerCue(deck, idx, ev.shiftKey);
-      else toggleLoop(deck, LOOP_LENGTHS[idx]);
+      else toggleLoop(deck, LOOP_BEATS[idx]);
     }
   });
 
