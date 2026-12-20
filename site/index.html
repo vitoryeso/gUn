@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gUn — Console DJ para YouTube Music</title>
+  <meta name="description" content="gUn é um console DJ de dois decks para YouTube Music: SYNC por BPM/fase, hot cues, loops em batidas, Beat Jump, equalizador, saídas MASTER/FONE independentes e PFL.">
+  <meta property="og:title" content="gUn — Console DJ para YouTube Music">
+  <meta property="og:description" content="Dois decks, SYNC, hot cues, loops, Beat Jump, EQ e saídas independentes. Windows e Linux, open source (MIT).">
+  <meta property="og:image" content="assets/screenshot-controladora.png">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="hero">
+    <nav class="nav">
+      <a class="brand" href="#top" aria-label="gUn — início">
+        <img src="assets/icon.png" alt="" width="40" height="40">
+        <img src="assets/brand-wm.png" alt="gUn" height="24">
+      </a>
+      <div class="nav-links">
+        <a href="#recursos">Recursos</a>
+        <a href="#downloads">Downloads</a>
+        <a href="#instalacao">Instalação</a>
+        <a href="https://github.com/vitoryeso/gUn" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+
+    <div class="hero-copy">
+      <span class="pill">Open source · MIT · Windows &amp; Linux</span>
+      <h1>Console DJ para <span>YouTube Music</span></h1>
+      <p>
+        Dois decks com waveform real, BPM detectado e SYNC com alinhamento de fase.
+        Hot cues, loops em batidas, Beat Jump, equalizador por canal e master,
+        saídas MASTER e FONE independentes com PFL e split cue.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/vitoryeso/gUn/releases/latest">Baixar a última release</a>
+        <a class="btn" href="https://github.com/vitoryeso/gUn#readme">Documentação</a>
+      </div>
+    </div>
+
+    <figure class="shot hero-shot">
+      <img src="assets/screenshot-controladora.png" alt="Interface do gUn: controladora com decks A e B, mixer, Master Output e racks de EQ/saídas" loading="eager">
+      <figcaption>Controladora: dois decks, mixer, Master Output (HEAT/FFT/SCOPE) e rack MASTER EQ + SAÍDAS.</figcaption>
+    </figure>
+  </header>
+
+  <main>
+    <section id="recursos" class="section">
+      <h2>Feito para tocar de verdade</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>SYNC + MASTER</h3>
+          <p>Iguala o BPM efetivo e alinha a fase das batidas. Faixa automática ±8/16/50%; acima de ±50% o SYNC é recusado.</p>
+        </article>
+        <article class="card">
+          <h3>Saídas independentes</h3>
+          <p>MASTER (PA) e FONE (PFL) em endpoints separados no Chrome/Edge, ou SPLIT CUE para uma saída estéreo. Compensação PFL DLY e AUTO.</p>
+        </article>
+        <article class="card">
+          <h3>Análise local</h3>
+          <p>Waveform em 3 bandas, BPM por fluxo espectral e grade de beats calculados no navegador em um Web Worker, com cache em IndexedDB.</p>
+        </article>
+        <article class="card">
+          <h3>Biblioteca rica</h3>
+          <p>Músicas, artistas, álbuns, EPs, playlists, recentes e favoritos. Páginas completas de artista/álbum/playlist e login Google para suas playlists.</p>
+        </article>
+        <article class="card">
+          <h3>Pads e loop</h3>
+          <p>Hot cues C1–C8, loops temporais e em batidas (¼–32), Beat Jump de ½–16 batidas e fader de tempo por deck.</p>
+        </article>
+        <article class="card">
+          <h3>Desktop + navegador</h3>
+          <p>App nativo no Windows (WebView2), pacotes Linux (.deb, .rpm, AppImage, Flatpak) e servidor local em <code>127.0.0.1:8787</code>, com modo LAN opcional protegido por token.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section showcase">
+      <div class="showcase-copy">
+        <h2>Explorar como no YouTube Music</h2>
+        <p>Busque por artistas, álbuns, EPs e playlists; abra a página completa do artista com top músicas, discografia, vídeos, artistas relacionados e playlists. Carregue faixas em A, B ou na fila <strong>A SEGUIR</strong> sem iniciar o play.</p>
+        <ul class="checks">
+          <li>Setas A/B carregam a música pausada, pronta para cue</li>
+          <li>Fila A SEGUIR persistente e sets salvos localmente</li>
+          <li>Login Google (OAuth 2.0) para listar playlists da conta — apenas no app desktop</li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <img src="assets/screenshot-explorar.png" alt="Página de artista do gUn com top músicas, discografia e álbuns" loading="lazy">
+        <figcaption>Página de artista com top músicas e discografia.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section showcase reverse">
+      <figure class="shot">
+        <img src="assets/screenshot-saidas.png" alt="Rack MASTER EQ + SAÍDAS com roteamento MASTER/FONE, PFL, split cue e delay" loading="lazy">
+        <figcaption>Rack MASTER EQ + SAÍDAS e Master Output.</figcaption>
+      </figure>
+      <div class="showcase-copy">
+        <h2>EQ, saídas e monitoração</h2>
+        <p>EQ de 3 bandas por deck e 5 bandas no master, medidores RMS reais, roteamento MASTER/FONE, PFL pré-fader, SPLIT CUE (L=master, R=PFL), CUE VOL e PFL DLY de −150 a +150 ms.</p>
+        <ul class="checks">
+          <li>Guia de roteamento integrado (inclui o caso da Behringer UMC 202HD)</li>
+          <li>Teste de 1 kHz e calibração externa via loopback WASAPI</li>
+          <li>Persistência de EQ e saídas em <code>localStorage</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="downloads" class="section downloads">
+      <h2>Downloads</h2>
+      <p class="muted">Todos os arquivos ficam nas <a href="https://github.com/vitoryeso/gUn/releases" rel="noopener">GitHub Releases</a>. A release mais recente é a <a href="https://github.com/vitoryeso/gUn/releases/latest" rel="noopener">última publicada</a>.</p>
+      <div class="download-grid">
+        <article class="download-card">
+          <h3>Windows</h3>
+          <p>Windows 10/11 x64 com WebView2 Runtime (já incluso no Edge atualizado).</p>
+          <ul>
+            <li><a href="https://github.com/vitoryeso/gUn/releases/latest">Instalador Inno Setup (.exe)</a> — por usuário, sem admin</li>
+            <li><a href="https://github.com/vitoryeso/gUn/releases/latest">Pacote WiX (.msi)</a> — wizard em português</li>
+            <li><a href="https://github.com/vitoryeso/gUn/releases/latest">Executável portátil (.exe)</a></li>
+          </ul>
+        </article>
+        <article class="download-card">
+          <h3>Linux</h3>
+          <p>Linux x86-64 com glibc ≥ 2.34.</p>
+          <ul>
+            <li><a href="https://github.com/vitoryeso/gUn/releases/latest">.deb</a> — Ubuntu/Debian/Mint/Pop!</li>
+            <li><a href="https://github.com/vitoryeso/gUn/releases/latest">.rpm</a> — Fedora/RHEL/openSUSE</li>
+            <li><a href="https://github.com/vitoryeso/gUn/releases/latest">.AppImage</a> — portátil, sem root</li>
+            <li><a href="https://github.com/vitoryeso/gUn/releases/latest">.flatpak</a> — bundle local</li>
+          </ul>
+        </article>
+      </div>
+      <p class="versions">
+        Releases anteriores:
+        <a href="https://github.com/vitoryeso/gUn/releases/tag/v1.3.0">v1.3.0</a> ·
+        <a href="https://github.com/vitoryeso/gUn/releases/tag/v1.2.0">v1.2.0</a> ·
+        <a href="https://github.com/vitoryeso/gUn/releases/tag/v1.1.0">v1.1.0</a> ·
+        <a href="https://github.com/vitoryeso/gUn/releases/tag/v1.0.0">v1.0.0</a>
+      </p>
+    </section>
+
+    <section id="instalacao" class="section install">
+      <h2>Instalação</h2>
+      <div class="install-grid">
+        <div>
+          <h3>Windows</h3>
+          <ol>
+            <li>Baixe o <code>gUnSetup-1.4.0.exe</code> (ou o <code>.msi</code>).</li>
+            <li>Execute o instalador — não precisa de privilégios de administrador.</li>
+            <li>Abra o gUn pelo atalho do Menu Iniciar/Área de Trabalho.</li>
+            <li>Instale <code>yt-dlp</code> recente no <code>PATH</code> se o resolvedor direto falhar.</li>
+          </ol>
+          <p class="muted">Desinstalar preserva favoritos/cache em <code>%LOCALAPPDATA%\gUn\webview</code>. Instalações silenciosas: <code>gUnSetup.exe /VERYSILENT</code> ou <code>msiexec /i gUn.msi /qn</code>.</p>
+        </div>
+        <div>
+          <h3>Linux</h3>
+          <ol>
+            <li>Baixe o pacote da sua distro.</li>
+            <li><code>sudo apt install ./gun_1.4.0_amd64.deb</code> ou <code>sudo dnf install ./gun-1.4.0-1.x86_64.rpm</code>.</li>
+            <li>Ou torne o AppImage executável: <code>chmod +x gUn-1.4.0-x86_64.AppImage &amp;&amp; ./gUn-1.4.0-x86_64.AppImage</code>.</li>
+            <li>Abra o gUn no menu de aplicativos (o launcher sobe o servidor local e abre o navegador).</li>
+          </ol>
+          <p class="muted">Requer <code>yt-dlp</code> recente, <code>xdg-utils</code> e um navegador com Web Audio (Chromium/Chrome para saídas múltiplas via <code>setSinkId</code>).</p>
+        </div>
+      </div>
+      <div class="note">
+        <strong>Uso local e legal:</strong> o gUn é um cliente/console pessoal para YouTube Music; o áudio é resolvido e transmitido pelo próprio computador. Respeite os termos do YouTube Music na sua região. Projeto open source sob licença MIT.
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <img src="assets/icon.png" alt="" width="28" height="28">
+      <span>gUn — Console DJ para YouTube Music · MIT © 2026 Vitor Yeso</span>
+    </div>
+    <div class="footer-links">
+      <a href="https://github.com/vitoryeso/gUn">GitHub</a>
+      <a href="https://github.com/vitoryeso/gUn/blob/main/LICENSE">Licença</a>
+      <a href="https://github.com/vitoryeso/gUn/releases">Releases</a>
+    </div>
+  </footer>
+</body>
+</html>

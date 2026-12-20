@@ -83,6 +83,26 @@ LITERAL_TARGETS = [
         "RPM default gun_version",
         re.compile(r"%\{!\?gun_version:%global gun_version (?P<v>" + SEMVER + r")\}"),
     ),
+    (
+        "site/index.html",
+        "site windows setup filename",
+        re.compile(r"gUnSetup-(?P<v>" + SEMVER + r")\.exe"),
+    ),
+    (
+        "site/index.html",
+        "site deb filename",
+        re.compile(r"gun_(?P<v>" + SEMVER + r")_amd64\.deb"),
+    ),
+    (
+        "site/index.html",
+        "site rpm filename",
+        re.compile(r"gun-(?P<v>" + SEMVER + r")-1\.x86_64\.rpm"),
+    ),
+    (
+        "site/index.html",
+        "site AppImage filename",
+        re.compile(r"gUn-(?P<v>" + SEMVER + r")-x86_64\.AppImage"),
+    ),
 ]
 
 # Files that must obtain the version from VERSION instead of hard-coding it.

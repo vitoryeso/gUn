@@ -1,0 +1,58 @@
+# Changelog
+
+Todas as mudanças relevantes do gUn. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); a versão canônica fica em [`VERSION`](VERSION).
+
+## [Unreleased] — 1.4.0 (2026-12-20)
+
+Esta seção corresponde ao `VERSION` 1.4.0 (builds e instaladores já saem como 1.4.0; a tag/release no GitHub ainda não foi publicada).
+
+### Adicionado
+
+- **Login Google / playlists (OAuth 2.0)**: modal de Conta com Authorization Code + PKCE (`youtube.readonly`), token local em `%APPDATA%\gUn\oauth_token.json` (ou `~/.config/gun`), aba Playlists da conta via YouTube Data API v3 (`978b63a`).
+- **Beat Jump e beat loops**: botões de salto por ½–16 batidas e pads de loop em batidas (`0.25`–`32`), além de busca na biblioteca (`4ec64df`).
+- **Cursor customizado** (seta gunmetal, sem retícula), adaptado ao tamanho do cursor do sistema (`8029230`, `7573649`, `4e93bc5`, `4620929`, `4209c52`).
+- **Auto-update check**: `GET /api/update` com cache ~6 h, timeout curto, `GUN_UPDATE_CHECK=0` desliga e aviso discreto na topbar quando há versão nova.
+- **Modo LAN**: flag `--lan` escuta em `0.0.0.0` com proteção por token (`?t=`/cookie), mantendo `127.0.0.1` como padrão.
+- **i18n PT/EN e acessibilidade**: toggle persistente PT/EN (default pt-BR), `aria-label` nos controles custom (pads, platter, canvas de saída), foco visível e navegação por Tab.
+- **Empacotamento Linux**: AppImage portátil (`linux/build_appimage.sh`) e manifesto/script Flatpak (`linux/flatpak`, `linux/build_flatpak.sh`).
+- **Site/landing** em `site/` (Firebase Hosting) com screenshots reais em `docs/screenshots/`.
+- **Release/infra**: `LICENSE` MIT, `VERSION` como fonte única + `tools/bump_version.py`, CI (testes puros do backend, `bump_version.py --check`, shellcheck, `tools/sync_page.py`), workflow de release por tag e code signing opcional Windows via `signtool`.
+
+### Corrigido
+
+- **SYNC para BPMs distantes**: faixa de tempo selecionável ±8% / ±16% / ±50%, ampliação automática da faixa do deck escravo no SYNC e preservação do BPM ao trocar a faixa (`ed80da8`, `4869964`).
+- **Responsividade** entre decks, racks e painéis (`777f6ca`).
+
+## [1.3.0] — 2026-12-19
+
+### Adicionado
+
+- **Beat sync** (`SYNC`/`MASTER`): iguala BPM e alinha a fase ao outro deck, com correção de deriva e troca de papéis (`9cb8022`).
+- Pacotes `.deb`/`.rpm` atualizados para 1.3.0 (`9afc0d3`).
+
+## [1.2.0] — 2026-12-19
+
+### Adicionado
+
+- **Waveform real** com picos em 3 bandas, **BPM detectado** em Web Worker, grade de beats e **tempo fader** com faixas de pitch (`e6dbeb0`).
+- Cache de análise em IndexedDB (`gun.analysis`) e prefetch de faixas (`d97f457`).
+
+## [1.1.0] — 2026-12-19
+
+### Adicionado
+
+- **Redesign v2** da interface: sidebar, controladora com dois decks, painel YTM, barra de mini-decks e rack de EQ/saídas (`d52fa4f`, `e321a0e`).
+- **Master Output** com modos HEAT/FFT/SCOPE e cores por deck A/B (`673cc0e`).
+- Portal desktop Windows (WebView2) com instaladores Inno Setup e MSI, e pacotes Linux `.deb`/`.rpm` (`c8fcd88`).
+- Modal de conta (cookies) e README com downloads (`d9a05f0`).
+
+## [1.0.0] — 2026-12-18
+
+### Adicionado
+
+- Player/comunicação básica do gUn em Ship para YouTube Music (`6fd3e25`).
+- Biblioteca categorizada (músicas/artistas/álbuns/EPs/playlists), páginas de artista/álbum/playlist, recentes e favoritos (`d090d99`, `d676c8d`, `aabbb76`).
+- Console DJ de dois decks com pads, mixer, crossfader e cache de URLs; equalizador Web Audio por deck e master (`c5ef427`, `8d553a6`).
+- Saídas independentes MASTER/FONE (PFL), split cue, compensação de delay e ferramenta de calibração WASAPI (`d130c3a`, `e7f48ed`, `d0fef35`, `7a39d97`, `e804120`, `d1ed809`).
+- Prova de latência e documentação (`afc4077`, `c2e861a`, `d0c96ce`, `9476f00`).
+- Port desktop Windows (backend Python + WebView2), instaladores e pacotes Linux iniciais (`7c86bb7`, `19edb0d`, `711fa9c`, `7e7b10d`).

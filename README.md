@@ -16,11 +16,21 @@
 </p>
 <p align="center"><sub>Windows: <code>.exe</code> (Inno) e <code>.msi</code> · Linux: <code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code> e Flatpak</sub></p>
 
-Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/).
+Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/). Documentação resumida em inglês: [`README.en.md`](README.en.md).
 
 Dois decks com capa/platter, pads de hot cue e loop, waveform real com grade de beats, BPM detectado em Web Worker, tempo fader com faixas ±8/16/50%, **beat sync** (SYNC + MASTER com alinhamento de fase e faixa automática), mixer com faders, crossfader equal-power, master, saídas independentes MASTER + FONE (PFL) e equalizador Web Audio por canal/master com medidores reais, além de uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
 
 A interface **redesign v2** (_controladora_) traz barra lateral de navegação e sets, palco central com os dois decks, painel direito com abas **BIBLIOTECA / A SEGUIR**, rack inferior de **MASTER EQ + SAÍDAS**, visualizador **MASTER OUTPUT** (HEAT/FFT/SCOPE) e barra inferior de mini-player dupla. A paleta é preta/cinza com vermelho e aço apenas para estado (progresso, PFL, deck A/B).
+
+## Screenshots
+
+Capturadas da UI real (dados de demonstração via mocks locais; script em `tools/capture_screenshots.py`):
+
+![Controladora do gUn com decks A/B, mixer, Master Output e racks](docs/screenshots/gun-controladora.png)
+
+| Explorar / artista | MASTER OUTPUT + MASTER EQ / SAÍDAS |
+|---|---|
+| ![Página de artista](docs/screenshots/gun-explorar.png) | ![Racks de saída e EQ](docs/screenshots/gun-saidas-eq.png) |
 
 ## Requisitos
 
@@ -57,6 +67,16 @@ python tools/sync_page.py                    # Page.html (Ship) == desktop/web/i
 `tools/sync_page.py` sobe `ship exec apps/gUn@live`, busca `http://127.0.0.1:8787/` e compara com `desktop/web/index.html`. Sem `ship` no `PATH` (como no CI) ele pula com aviso e sai 0; use `--require-ship` para exigir `ship` num check local/pré-commit. A UI canônica continua em `apps/gUn/g-un.sexp` (Page.html) — edite via Ship e espelhe em `desktop/web/index.html`.
 
 O workflow `.github/workflows/release.yml` roda em tags `vX.Y.Z` (precisa bater com `VERSION`): gera `gUn.exe`, `gUnSetup-*.exe`, `gUn-*.msi`, `.deb`, `.rpm`, `.AppImage` e tenta o `.flatpak`, anexando tudo à release. Assinatura opcional via secrets `GUN_CERT_PFX_BASE64` e `GUN_CERT_PASSWORD`.
+
+## Site / landing
+
+A landing page estática fica em [`site/`](site/index.html), pronta para Firebase Hosting (`site/firebase.json`), com screenshots reais, recursos, downloads e instruções de instalação. Para testar localmente:
+
+```sh
+cd site && python -m http.server 8080   # http://127.0.0.1:8080/
+```
+
+O deploy (`firebase deploy --only hosting --project SEU_PROJETO`) está documentado em [`site/README.md`](site/README.md) e não é feito automaticamente. Versão em inglês resumida: [`README.en.md`](README.en.md).
 
 ## Linux (pacotes `.deb`, `.rpm`, AppImage e Flatpak)
 
