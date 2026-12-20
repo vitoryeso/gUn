@@ -172,7 +172,8 @@ build_rpm() {
     local built
     built="$(find "$topdir/RPMS" -name 'gun-*.rpm' -print -quit)"
     [[ -n "$built" ]] || { echo "erro: rpmbuild não gerou .rpm" >&2; exit 1; }
-    local rpm="$OUT/$(basename "$built")"
+    local rpm
+    rpm="$OUT/$(basename "$built")"
     install -m 0644 "$built" "$rpm"
     echo "rpm: $rpm"
 }

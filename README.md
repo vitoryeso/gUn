@@ -42,6 +42,22 @@ Para validar a tipagem/efeitos:
 ship check apps/gUn@live
 ```
 
+## Testes, CI e sincronia da UI
+
+O CI (`.github/workflows/ci.yml`) roda em `ubuntu-latest` e `windows-latest`:
+
+```sh
+python -m compileall -q desktop tools tests
+python -m pytest tests -q                    # backend puro + bump_version (sem rede)
+python tools/bump_version.py --check         # VERSION x README/instaladores/spec
+shellcheck -S warning linux/*.sh linux/gUn-launcher
+python tools/sync_page.py                    # Page.html (Ship) == desktop/web/index.html
+```
+
+`tools/sync_page.py` sobe `ship exec apps/gUn@live`, busca `http://127.0.0.1:8787/` e compara com `desktop/web/index.html`. Sem `ship` no `PATH` (como no CI) ele pula com aviso e sai 0; use `--require-ship` para exigir `ship` num check local/pré-commit. A UI canônica continua em `apps/gUn/g-un.sexp` (Page.html) — edite via Ship e espelhe em `desktop/web/index.html`.
+
+O workflow `.github/workflows/release.yml` roda em tags `vX.Y.Z` (precisa bater com `VERSION`): gera `gUn.exe`, `gUnSetup-*.exe`, `gUn-*.msi`, `.deb`, `.rpm`, `.AppImage` e tenta o `.flatpak`, anexando tudo à release. Assinatura opcional via secrets `GUN_CERT_PFX_BASE64` e `GUN_CERT_PASSWORD`.
+
 ## Linux (pacotes `.deb`, `.rpm`, AppImage e Flatpak)
 
 Instaladores nativos para as principais distros, ambos com o app no menu, ícones hicolor, `/usr/bin/gUn` e `/usr/bin/gUn-launcher` (que sobe o servidor em background e abre `http://127.0.0.1:8787/` no navegador). A versão padrão vem de [`VERSION`](VERSION); `--version` sobrescreve pontualmente.
