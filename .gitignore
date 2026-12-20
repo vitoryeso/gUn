@@ -11,3 +11,6 @@ __pycache__/
 # Linux package build outputs
 /build/
 /dist/
+
+# Flatpak staged build files
+linux/flatpak/files/

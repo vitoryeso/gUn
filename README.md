@@ -14,7 +14,7 @@
     <img src="https://img.shields.io/badge/License-MIT-c7c7cc?style=for-the-badge" alt="Licença MIT">
   </a>
 </p>
-<p align="center"><sub>Windows: <code>.exe</code> (Inno) e <code>.msi</code> · Linux: <code>.deb</code>, <code>.rpm</code> e <code>.tar.gz</code></sub></p>
+<p align="center"><sub>Windows: <code>.exe</code> (Inno) e <code>.msi</code> · Linux: <code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code> e Flatpak</sub></p>
 
 Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/).
 
@@ -42,9 +42,9 @@ Para validar a tipagem/efeitos:
 ship check apps/gUn@live
 ```
 
-## Linux (pacotes `.deb` e `.rpm`)
+## Linux (pacotes `.deb`, `.rpm`, AppImage e Flatpak)
 
-Instaladores nativos para as principais distros, ambos com o app no menu, ícones hicolor, `/usr/bin/gUn` e `/usr/bin/gUn-launcher` (que sobe o servidor em background e abre `http://127.0.0.1:8787/` no navegador):
+Instaladores nativos para as principais distros, ambos com o app no menu, ícones hicolor, `/usr/bin/gUn` e `/usr/bin/gUn-launcher` (que sobe o servidor em background e abre `http://127.0.0.1:8787/` no navegador). A versão padrão vem de [`VERSION`](VERSION); `--version` sobrescreve pontualmente.
 
 ```sh
 ship build apps/gUn@live --release -o build/gUn
@@ -60,6 +60,28 @@ sudo dnf install ./dist/linux/gun-1.4.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
 - Instala `/usr/libexec/gUn/gUn`, `/usr/bin/gUn` (symlink), `/usr/bin/gUn-launcher`, `/usr/share/applications/gUn.desktop`, ícones em `/usr/share/icons/hicolor/.../apps/gUn.*` e docs em `/usr/share/doc/gun/`.
 - Instale `yt-dlp` recente (recomendado via pip/pipx em `~/.local/bin`, que o launcher inclui no `PATH`) e um navegador compatível.
 - Pacotes de arquivo `.deb`/`.rpm` em si não têm ícone customizável no gerenciador de arquivos (o ícone de tipo é do desktop/MIME); o app instalado, atalhos e menu usam o ícone do gUn.
+
+### AppImage (portátil, sem root)
+
+```sh
+bash linux/build_appimage.sh --binary build/gUn
+# saída: dist/linux/gUn-1.4.0-x86_64.AppImage
+chmod +x dist/linux/gUn-1.4.0-x86_64.AppImage
+./dist/linux/gUn-1.4.0-x86_64.AppImage
+```
+
+O AppImage embute o binário, o `.desktop`, os ícones hicolor e um `AppRun` equivalente ao `gUn-launcher` (sobe o servidor local na 8787 se necessário e abre o navegador; mantém o processo vivo até você fechar o terminal/processo). Não precisa de root nem instalação. O script usa `appimagetool` do `PATH` ou `APPIMAGETOOL=/caminho`; se não existir, baixa o `appimagetool-x86_64.AppImage` contínuo para `~/.cache/gun/`.
+
+### Flatpak (manifesto local)
+
+```sh
+# requer flatpak + flatpak-builder e runtime org.freedesktop.Platform/Sdk 24.08
+bash linux/build_flatpak.sh --binary build/gUn
+# saída: dist/linux/gUn-1.4.0.flatpak
+flatpak install --user dist/linux/gUn-1.4.0.flatpak
+```
+
+O manifesto fica em `linux/flatpak/io.github.vitoryeso.gUn.yml` (app-id `io.github.vitoryeso.gUn`, `--share=network` para o servidor local e o portal `org.freedesktop.portal.Desktop` para abrir o navegador). O script prepara `linux/flatpak/files/` (ignorado pelo git) com o binário, launcher, ícone e docs, roda `flatpak-builder` num diretório temporário e gera o bundle `.flatpak`. A validação completa exige `flatpak-builder` + runtime instalados.
 
 ## Desktop Windows
 
