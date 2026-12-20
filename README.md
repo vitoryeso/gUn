@@ -10,6 +10,9 @@
   <a href="https://github.com/vitoryeso/gUn/releases/latest">
     <img src="https://img.shields.io/badge/Download-Windows%20%7C%20Linux-e52d3b?style=for-the-badge&logo=github&logoColor=white" alt="Baixar gUn — Windows e Linux">
   </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-c7c7cc?style=for-the-badge" alt="Licença MIT">
+  </a>
 </p>
 <p align="center"><sub>Windows: <code>.exe</code> (Inno) e <code>.msi</code> · Linux: <code>.deb</code>, <code>.rpm</code> e <code>.tar.gz</code></sub></p>
 
@@ -45,14 +48,14 @@ Instaladores nativos para as principais distros, ambos com o app no menu, ícone
 
 ```sh
 ship build apps/gUn@live --release -o build/gUn
-bash linux/build_linux_packages.sh --version 1.3.0
+bash linux/build_linux_packages.sh --version 1.4.0
 # saídas em dist/linux/
-sudo apt install ./dist/linux/gun_1.3.0_amd64.deb       # Ubuntu/Debian/Mint/Pop!
-sudo dnf install ./dist/linux/gun-1.3.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
+sudo apt install ./dist/linux/gun_1.4.0_amd64.deb       # Ubuntu/Debian/Mint/Pop!
+sudo dnf install ./dist/linux/gun-1.4.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
 ```
  
-- `.deb`: `gun_1.3.0_amd64.deb` (depende de `libc6 >= 2.34` e `bash`; recomenda `yt-dlp`, `xdg-utils`, `chromium | firefox`).
-- `.rpm`: `gun-1.3.0-1.x86_64.rpm` (mesmos `Requires`/`Recommends`).
+- `.deb`: `gun_1.4.0_amd64.deb` (depende de `libc6 >= 2.34` e `bash`; recomenda `yt-dlp`, `xdg-utils`, `chromium | firefox`).
+- `.rpm`: `gun-1.4.0-1.x86_64.rpm` (mesmos `Requires`/`Recommends`).
 - Para rebuildar: requer `dpkg-deb` (e `fakeroot` se a versão não tiver `--root-owner-group`) para o `.deb`; para o `.rpm` usa `rpmbuild` se instalado, senão Docker com `linux/Dockerfile.rpm`.
 - Instala `/usr/libexec/gUn/gUn`, `/usr/bin/gUn` (symlink), `/usr/bin/gUn-launcher`, `/usr/share/applications/gUn.desktop`, ícones em `/usr/share/icons/hicolor/.../apps/gUn.*` e docs em `/usr/share/doc/gun/`.
 - Instale `yt-dlp` recente (recomendado via pip/pipx em `~/.local/bin`, que o launcher inclui no `PATH`) e um navegador compatível.
@@ -69,7 +72,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe desktop_app.py   # janela nativa
 .\build.ps1                               # gera desktop\dist\gUn.exe
-.\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.3.0.exe e gUn-1.3.0.msi
+.\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.4.0.exe e gUn-1.4.0.msi
 ```
 
 O executável embute Python, `requests`, `yt-dlp` e a UI redesign v2 (`desktop/web/index.html`, mantida em sincronia com `Page.html` do app Ship); requer WebView2 Runtime (padrão no Windows 10/11). Login Google por OAuth 2.0 para playlists (veja abaixo); cookies opcionais só por ambiente (`GUN_COOKIES`/`GUN_COOKIES_FROM_BROWSER`) para o resolvedor; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
@@ -314,3 +317,19 @@ Cookies só por ambiente continuam disponíveis para o resolvedor, sem UI de imp
 - A análise baixa o arquivo de áudio inteiro do proxy; faixas longas ou CDN lento atrasam a exibição do BPM/waveform (a reprodução não espera pela análise). Ainda não há detecção de tonalidade, waveform variável/zoom configurável ou scratch com som (o arrasto do platter/waveform faz seek). O SYNC usa BPM/fase da análise estimada (sem detecção de downbeat) e aceita diferenças de até ±50% (faixa ampliada automaticamente), alterando também o tom da faixa conforme o pitch aplicado.
 - Tempo/pitch altera `playbackRate` (sem time-stretch/keylock de qualidade DJ).
 - A versão do cliente InnerTube usada está fixa em `Search.search_context` (`clientVersion`); se o YouTube mudar, atualize.
+
+## Versionamento
+
+A versão oficial fica em [`VERSION`](VERSION) (fonte única). Os builds e empacotadores leem esse arquivo; instaladores com versão literal (Inno Setup, WiX, RPM spec) são atualizados pelo script:
+
+```sh
+python tools/bump_version.py --show
+python tools/bump_version.py --check   # falha se algum arquivo divergir de VERSION
+python tools/bump_version.py --set 1.4.0
+```
+
+O CI roda `--check` em todo push/PR. A escolha inicial foi **1.4.0** porque o conjunto de mudanças desde o 1.3.0 (OAuth, Beat Jump/loops, SYNC ±16/50, responsividade, i18n, update check, LAN) já justifica um minor novo.
+
+## Licença
+
+MIT — veja [`LICENSE`](LICENSE). Copyright (c) 2026 Vitor Yeso.

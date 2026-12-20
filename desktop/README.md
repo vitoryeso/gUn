@@ -48,11 +48,11 @@ cd desktop
 
 Saídas em `desktop\dist\installers\`:
 
-- `gUnSetup-1.3.0.exe` — instalador Inno Setup, por usuário (sem admin), com
+- `gUnSetup-1.4.0.exe` — instalador Inno Setup, por usuário (sem admin), com
   o **ícone cinza do instalador** (`installer/assets/icon.ico`), instala em
   `%LOCALAPPDATA%\Programs\gUn`, cria atalhos no Desktop e no Menu Iniciar
   (ícone escuro original do app) e registra desinstalador.
-- `gUn-1.3.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
+- `gUn-1.4.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
   pasta de instalação e atalhos (ícone escuro), `MajorUpgrade` com upgrade de
   mesma versão; `ARPPRODUCTICON` usa o ícone cinza (`InstallerIcon.ico`).
   Tem wizard em português (`WixUI_InstallDir`): boas-vindas, aviso/licença,
@@ -66,13 +66,41 @@ Ambos preservam `%LOCALAPPDATA%\gUn\webview` (favoritos/cache) ao desinstalar
 e podem ser instalados silenciosamente:
 
 ```powershell
-.\dist\installers\gUnSetup-1.3.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-msiexec /i .\dist\installers\gUn-1.3.0.msi /qn
+.\dist\installers\gUnSetup-1.4.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+msiexec /i .\dist\installers\gUn-1.4.0.msi /qn
 ```
 
 São alternativas para o mesmo app: não instale os dois ao mesmo tempo (ambos
-usam o mesmo diretório e os mesmos atalhos). Ao subir a versão, atualize
-`installer\inno\gUn.iss`, `installer\wix\gUn.wxs` e `build_installers.ps1`.
+usam o mesmo diretório e os mesmos atalhos). A versão fica em `VERSION` na raiz
+do repositório e é lida por `build.ps1`/`build_installers.ps1`; para mudar a
+versão rode `python tools\bump_version.py --set X.Y.Z` (atualiza `gUn.iss` e
+`gUn.wxs` e é validado por `--check` no CI).
+
+### Assinatura de código (opcional, Windows)
+
+O build padrão funciona sem certificado. Para assinar `gUn.exe`, o setup Inno
+e o MSI com `signtool.exe` (Windows SDK), defina antes de rodar os scripts:
+
+```powershell
+$env:GUN_CERT_PFX = "C:\certs\gUn-codesign.pfx"
+$env:GUN_CERT_PASSWORD = "senha-do-pfx"
+# opcional (padrão: http://timestamp.digicert.com)
+$env:GUN_TIMESTAMP_URL = "http://timestamp.digicert.com"
+.\build.ps1
+.\build_installers.ps1
+```
+
+`build.ps1` assina `dist\gUn.exe`; `build_installers.ps1` assina o `.exe` e o
+`.msi` (o `signtool.exe` é procurado no `PATH` e no Windows Kits 10). Sem
+`GUN_CERT_PFX` + `GUN_CERT_PASSWORD` os scripts seguem normalmente e imprimem
+um aviso de que a assinatura foi ignorada.
+
+Impacto no SmartScreen: um certificado de validação estendida (EV) ou um
+certificado OV com reputação acumulada reduz muito o aviso “Windows protegeu
+seu PC” (o SmartScreen aprende com o histórico de downloads). Certificados
+self-signed servem só para teste local e não removem o aviso em outras
+máquinas. O certificado deve ser emitido por uma CA confiável (DigiCert,
+Sectigo, SSL.com etc.); o repositório não inclui nenhum certificado.
 
 ## Conta Google / playlists (OAuth 2.0)
 
@@ -125,10 +153,11 @@ seguem opcionais só para o resolvedor, sem UI: `GUN_COOKIES=C:\...\cookies.txt`
   este arquivo novamente.
 - `web/brand-gun.png` e `web/brand-wm.png` — logo e wordmark da topbar (servidos
   em `/brand-gun.png` e `/brand-wm.png` pelo backend desktop).
-- `requirements.txt` — dependências de runtime.
-- `build.ps1` — build PyInstaller para Windows x64.
-- `build_installers.ps1` — compila `gUnSetup-1.3.0.exe` (Inno) e `gUn-1.3.0.msi` (WiX); instala as extensões WiX UI/Util em `~/.wix` se faltarem.
-- `installer\inno\gUn.iss` e `installer\wix\gUn.wxs` — definições dos instaladores; `installer\wix\license.rtf` é o aviso/licença exibido no wizard do MSI.
+ - `requirements.txt` — dependências de runtime.
+- `build.ps1` — build PyInstaller para Windows x64 (lê `VERSION` e embute no executável).
+- `sign.ps1` — assinatura opcional via `signtool.exe` (`GUN_CERT_PFX`/`GUN_CERT_PASSWORD`).
+- `build_installers.ps1` — compila `gUnSetup-1.4.0.exe` (Inno) e `gUn-1.4.0.msi` (WiX); instala as extensões WiX UI/Util em `~/.wix` se faltarem.
+ - `installer\inno\gUn.iss` e `installer\wix\gUn.wxs` — definições dos instaladores; `installer\wix\license.rtf` contém o texto MIT exibido no wizard do MSI (o Inno usa a mesma licença MIT do `LICENSE`).
 - `assets/icon.svg`, `assets/icon.png`, `assets/icon.ico` — ícone do app: uma
   Desert Eagle enferrujada em SVG vetorial (design gerado pelo subagente agy
   Helium), com PNG 512 px e ICO multi-tamanho (16–256 px); `web/icon.png` e

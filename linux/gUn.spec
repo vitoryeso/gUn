@@ -1,12 +1,12 @@
 %global debug_package %{nil}
 %global __strip /bin/true
-%{!?gun_version:%global gun_version 1.3.0}
+%{!?gun_version:%global gun_version 1.4.0}
 
 Name:           gun
 Version:        %{gun_version}
 Release:        1
 Summary:        DJ console for YouTube Music
-License:        Unspecified
+License:        MIT
 URL:            https://github.com/vitoryeso/gUn
 Source0:        gun-%{version}.tar.gz
 BuildArch:      x86_64
@@ -61,8 +61,12 @@ fi
 %{_datadir}/icons/hicolor/512x512/apps/gUn.png
 %{_datadir}/doc/gun/README.md
 %{_datadir}/doc/gun/LATENCY.md
+%{_datadir}/doc/gun/CHANGELOG.md
+%{_datadir}/doc/gun/LICENSE
 
 %changelog
+* Sun Dec 20 2026 Vitor Yeso <vitoryeso@outlook.com> - 1.4.0-1
+- OAuth 2.0 Google login, Beat Jump/loops, responsive layout, LAN mode and update check
 * Sat Dec 19 2026 Vitor Yeso <vitoryeso@outlook.com> - 1.3.0-1
 - Beat sync (SYNC/MASTER) with BPM matching and phase lock
 * Sat Dec 19 2026 Vitor Yeso <vitoryeso@outlook.com> - 1.2.0-1
