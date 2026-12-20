@@ -58,6 +58,21 @@ PROXY_TIMEOUT = 30
 MAX_PROXY_CHUNK = 262144
 
 
+def system_cursor_size():
+    size = 32
+    source = "default"
+    if sys.platform == "win32":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Cursors") as key:
+                value, _ = winreg.QueryValueEx(key, "CursorBaseSize")
+            size = max(16, min(256, int(value)))
+            source = "windows"
+        except (OSError, ValueError, TypeError):
+            pass
+    return {"size": size, "source": source}
+
+
 class AudioError(Exception):
     """Audio resolution failure with a user-visible reason."""
 
@@ -1825,6 +1840,10 @@ class GunHandler(BaseHTTPRequestHandler):
         split = urlsplit(self.path)
         path = split.path
         query = parse_qs(split.query, keep_blank_values=True)
+
+        if path == "/api/system/cursor":
+            self._json(200, system_cursor_size(), {"cache-control": "no-store"})
+            return
 
         if path in ("/api/account", "/api/account/status"):
             self._json(200, account_status(), {"cache-control": "no-store"})
