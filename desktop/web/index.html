@@ -345,10 +345,16 @@
   #duration-A, #duration-B { font-size: 14px; color: var(--muted); font-weight: 600; }
   .time-sep { color: var(--dim); font-size: 13px; }
   .tempo { display: flex; flex-direction: column; gap: 4px; }
-  .tempo label { font-size: 10px; letter-spacing: 0.14em; color: var(--muted); display: flex; justify-content: space-between; }
+  .tempo label { font-size: 10px; letter-spacing: 0.08em; color: var(--muted); display: flex; justify-content: space-between; }
   .tempo label span { color: var(--a2); font-variant-numeric: tabular-nums; letter-spacing: 0; }
-  .tempo label .tempo-meta { display: flex; gap: 6px; align-items: baseline; }
+  .tempo label .tempo-meta { display: flex; gap: 4px; align-items: baseline; white-space: nowrap; }
   .tempo label .bpm-chip { color: var(--fg); opacity: .82; }
+  .tempo-range {
+    appearance: none; background: #141416; border: 1px solid var(--line); color: var(--a2);
+    font: 700 8px ui-monospace, Menlo, monospace; letter-spacing: 0; line-height: 1;
+    padding: 1px 3px; border-radius: 3px; cursor: pointer; min-width: 23px;
+  }
+  .tempo-range:hover { border-color: var(--a); color: var(--fg); }
   .tempo input, .seek {
     -webkit-appearance: none; appearance: none; width: 100%; height: 22px; background: transparent; cursor: pointer;
   }
@@ -1195,7 +1201,7 @@
           <div class="deck-controls">
             <div class="time-row"><span id="elapsed-A">0:00</span><span class="time-sep">/</span><span id="duration-A">0:00</span></div>
             <div class="tempo">
-              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-A">+0.0%</span><span class="bpm-chip" id="bpm-A">— BPM</span></span></label>
+              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-A">+0.0%</span><button class="tempo-range" id="trange-A" type="button" title="Faixa do tempo — clique para alternar 8/16/50%">±8%</button><span class="bpm-chip" id="bpm-A">— BPM</span></span></label>
               <input id="tempo-A" type="range" min="-1" max="1" step="0.001" value="0" aria-label="Tempo deck A">
             </div>
             <div class="transport">
@@ -1282,7 +1288,7 @@
           <div class="deck-controls">
             <div class="time-row"><span id="elapsed-B">0:00</span><span class="time-sep">/</span><span id="duration-B">0:00</span></div>
             <div class="tempo">
-              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-B">+0.0%</span><span class="bpm-chip" id="bpm-B">— BPM</span></span></label>
+              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-B">+0.0%</span><button class="tempo-range" id="trange-B" type="button" title="Faixa do tempo — clique para alternar 8/16/50%">±8%</button><span class="bpm-chip" id="bpm-B">— BPM</span></span></label>
               <input id="tempo-B" type="range" min="-1" max="1" step="0.001" value="0" aria-label="Tempo deck B">
             </div>
             <div class="transport">
@@ -1465,7 +1471,8 @@
   'use strict';
 
   var CACHE_KEY = 'gun.urlcache.v1';
-  var TEMPO_RANGE = 0.08;
+  var TEMPO_RANGES = [0.08, 0.16, 0.5];
+  var TEMPO_RANGE = TEMPO_RANGES[0];
   var WAVE_WINDOW_SECONDS = 8;
   var ANALYSIS_VERSION = 3;
   var ANALYSIS_RATE = 12000;
@@ -2183,6 +2190,7 @@
       seeking: false,
       lastWave: 0,
       tempo: 0,
+      tempoRange: TEMPO_RANGES[0],
       sync: false,
       syncMaster: null,
       analysis: null,
@@ -2190,6 +2198,7 @@
       analysisState: 'idle'
     };
     decks[id] = deck;
+    updateTempoRangeUI(deck);
 
     audio.volume = 0;
     audio.addEventListener('play', function () {
@@ -2301,6 +2310,17 @@
       updateSyncedFollowers(deck);
       if (wasSynced) setStatus('SYNC desligado — tempo do deck ' + deck.id + ' zerado.');
     });
+    $('trange-' + id).addEventListener('click', function () {
+      var cur = deckTempoRange(deck);
+      var idx = TEMPO_RANGES.indexOf(cur);
+      var next = TEMPO_RANGES[(idx + 1) % TEMPO_RANGES.length];
+      var wasSynced = deck.sync;
+      if (wasSynced) releaseSync(deck, true);
+      setDeckTempoRange(deck, next, true);
+      updateSyncedFollowers(deck);
+      if (wasSynced) setStatus('SYNC desligado — faixa do TEMPO alterada no deck ' + deck.id + '.');
+      else setStatus('TEMPO deck ' + deck.id + ': ±' + Math.round(next * 100) + '%.');
+    });
     $('seek-' + id).addEventListener('input', function () {
       if (!isFinite(audio.duration) || audio.duration <= 0) return;
       audio.currentTime = (parseInt($('seek-' + id).value, 10) / 1000) * audio.duration;
@@ -2365,7 +2385,33 @@
   var analysisJobs = {};
   var analysisDbPromise = null;
 
-  function deckRate(deck) { return 1 + (deck.tempo || 0) * TEMPO_RANGE; }
+  function deckTempoRange(deck) { return deck && deck.tempoRange > 0 ? deck.tempoRange : TEMPO_RANGE; }
+  function deckRate(deck) { return 1 + (deck.tempo || 0) * deckTempoRange(deck); }
+  function fitTempoRange(need) {
+    for (var i = 0; i < TEMPO_RANGES.length; i++) {
+      if (Math.abs(need) <= TEMPO_RANGES[i] + 0.0001) return TEMPO_RANGES[i];
+    }
+    return 0;
+  }
+  function updateTempoRangeUI(deck) {
+    var btn = $('trange-' + deck.id);
+    if (!btn) return;
+    var r = Math.round(deckTempoRange(deck) * 100);
+    btn.textContent = '±' + r + '%';
+    btn.title = 'Faixa do tempo ±' + r + '% — clique para alternar 8/16/50%';
+  }
+  function setDeckTempoRange(deck, range, preserveRate) {
+    var oldRate = deckRate(deck);
+    deck.tempoRange = range;
+    if (preserveRate) {
+      var t = (oldRate - 1) / range;
+      deck.tempo = clamp(t, -1, 1);
+      var slider = $('tempo-' + deck.id);
+      if (slider) slider.value = String(deck.tempo);
+    }
+    updateTempoRangeUI(deck);
+    applyDeckTempo(deck);
+  }
   function applyDeckTempo(deck) {
     var rate = deckRate(deck);
     try { deck.audio.playbackRate = rate; } catch (e) {}
@@ -2418,8 +2464,14 @@
     var targetBpm = baseDeckBpm(master) * deckRate(master);
     var baseBpm = baseDeckBpm(deck);
     if (!(targetBpm > 0) || !(baseBpm > 0)) return false;
-    var ratio = targetBpm / baseBpm;
-    var rawTempo = (ratio - 1) / TEMPO_RANGE;
+    var need = targetBpm / baseBpm - 1;
+    var range = deckTempoRange(deck);
+    if (Math.abs(need) > range + 0.0001) {
+      var fit = fitTempoRange(need) || TEMPO_RANGES[TEMPO_RANGES.length - 1];
+      setDeckTempoRange(deck, fit, false);
+      range = fit;
+    }
+    var rawTempo = need / range;
     var outOfRange = Math.abs(rawTempo) > 1.0001;
     var tempo = clamp(rawTempo, -1, 1);
     deck.tempo = tempo;
@@ -2453,7 +2505,7 @@
     if (other && other.sync && other.syncMaster === deck.id) {
       var ok = syncDeckToMaster(other, { align: false });
       if (!ok) {
-        setStatus('SYNC limitado: deck ' + other.id + ' fora do alcance de ±' + (TEMPO_RANGE * 100).toFixed(0) + '%.');
+        setStatus('SYNC limitado: deck ' + other.id + ' fora do alcance máximo de ±' + (TEMPO_RANGES[TEMPO_RANGES.length - 1] * 100).toFixed(0) + '%.');
       } else {
         setStatus('SYNC ON — deck ' + other.id + ' seguindo MASTER deck ' + deck.id + ' (' + (baseDeckBpm(deck) * deckRate(deck)).toFixed(1) + ' BPM).');
       }
@@ -2508,9 +2560,10 @@
     }
     var targetBpm = baseDeckBpm(other) * deckRate(other);
     var needRatio = targetBpm / baseDeckBpm(deck) - 1;
-    if (Math.abs(needRatio) > TEMPO_RANGE + 0.0001) {
+    var maxRange = TEMPO_RANGES[TEMPO_RANGES.length - 1];
+    if (Math.abs(needRatio) > maxRange + 0.0001) {
       var needPct = needRatio * 100;
-      setStatus('SYNC não ativado: deck ' + deck.id + ' precisaria de ' + (needPct >= 0 ? '+' : '') + needPct.toFixed(1) + '% (fora de ±' + (TEMPO_RANGE * 100).toFixed(0) + '%).');
+      setStatus('SYNC não ativado: deck ' + deck.id + ' precisaria de ' + (needPct >= 0 ? '+' : '') + needPct.toFixed(1) + '% (fora do alcance máximo de ±' + (maxRange * 100).toFixed(0) + '%).');
       return;
     }
     if (other.sync) releaseSync(other, true);
@@ -3103,7 +3156,8 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = 'rgba(255,255,255,0.52)';
-    var lbl = (an.bpm > 0 ? 'BPM ' + an.bpm.toFixed(1) + (an.confidence < 0.25 ? ' ~' : '') + ' · ' : '') + span.toFixed(0) + 's';
+    var effBpm = an.bpm > 0 ? an.bpm * deckRate(deck) : 0;
+    var lbl = (effBpm > 0 ? 'BPM ' + effBpm.toFixed(1) + (an.confidence < 0.25 ? ' ~' : '') + ' · ' : '') + span.toFixed(0) + 's';
     ctx.fillText(lbl, 7, 6);
   }
 

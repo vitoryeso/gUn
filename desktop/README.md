@@ -119,7 +119,8 @@ seguem opcionais só para o resolvedor, sem UI: `GUN_COOKIES=C:\...\cookies.txt`
   Master Output STFT/FFT/SCOPE com cores por deck — HEAT A vermelho/B aço com
   blend screen, FFT espelhado e SCOPE sobreposto — e mini-player duplo), waveform
   real com grade de beats, BPM analisado em Web Worker (cache IndexedDB
-  `gun.analysis`), tempo fader ±8% e beat sync `SYNC`/`MASTER` (BPM + fase),
+  `gun.analysis`), tempo fader com faixas ±8/16/50% e beat sync `SYNC`/`MASTER`
+  (BPM + fase, com faixa ampliada automaticamente até ±50%),
   mantida em sincronia com `Page.html` do app Ship. Se a UI mudar, sincronize
   este arquivo novamente.
 - `web/brand-gun.png` e `web/brand-wm.png` — logo e wordmark da topbar (servidos
