@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="1.3.0"
+VERSION=""
 BINARY=""
 OUT="$ROOT/dist/linux"
 DO_DEB=1
@@ -11,8 +11,9 @@ RPM_IMAGE="gun-rpm-builder:local"
 
 usage() {
     cat <<'EOF'
-Uso: linux/build_linux_packages.sh [--version 1.3.0] [--binary PATH] [--out DIR] [--deb-only|--rpm-only]
+Uso: linux/build_linux_packages.sh [--version X.Y.Z] [--binary PATH] [--out DIR] [--deb-only|--rpm-only]
 
+A versão padrão vem do arquivo VERSION na raiz do repositório.
 Sem --binary, o script usa `ship build apps/gUn@live --release -o build/gUn`
 quando `ship` está no PATH, ou `build/gUn` se já existir.
 
@@ -32,6 +33,14 @@ while (($#)); do
         *) echo "opção desconhecida: $1" >&2; usage >&2; exit 2 ;;
     esac
 done
+
+if [[ -z "$VERSION" ]]; then
+    VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
+fi
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "erro: versão inválida '$VERSION' (use X.Y.Z ou o arquivo VERSION)" >&2
+    exit 1
+fi
 
 if [[ -z "$BINARY" ]]; then
     if [[ -x "$ROOT/build/gUn" ]]; then
@@ -74,6 +83,8 @@ make_stage() {
     install -m 0644 "$ROOT/linux/gUn.desktop" "$root/usr/share/applications/gUn.desktop"
     install -m 0644 "$ROOT/README.md" "$root/usr/share/doc/gun/README.md"
     install -m 0644 "$ROOT/LATENCY.md" "$root/usr/share/doc/gun/LATENCY.md"
+    install -m 0644 "$ROOT/CHANGELOG.md" "$root/usr/share/doc/gun/CHANGELOG.md"
+    install -m 0644 "$ROOT/LICENSE" "$root/usr/share/doc/gun/LICENSE"
     cp -a "$ROOT/linux/icons/hicolor" "$root/usr/share/icons/"
 }
 
@@ -161,7 +172,8 @@ build_rpm() {
     local built
     built="$(find "$topdir/RPMS" -name 'gun-*.rpm' -print -quit)"
     [[ -n "$built" ]] || { echo "erro: rpmbuild não gerou .rpm" >&2; exit 1; }
-    local rpm="$OUT/$(basename "$built")"
+    local rpm
+    rpm="$OUT/$(basename "$built")"
     install -m 0644 "$built" "$rpm"
     echo "rpm: $rpm"
 }

@@ -1,191 +1,285 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <defs>
-    <!-- Pure light steel CNC outer contour for contrast on dark & light backgrounds -->
-    <linearGradient id="steelLight" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="30%" stop-color="#f4f5f7"/>
-      <stop offset="76%" stop-color="#dce0e6"/>
-      <stop offset="100%" stop-color="#c3c8d0"/>
-    </linearGradient>
-    <linearGradient id="steelShade" x1="0.1" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#e9ecf0"/>
-      <stop offset="38%" stop-color="#cfd4dc"/>
-      <stop offset="82%" stop-color="#b6bcc6"/>
-      <stop offset="100%" stop-color="#a2a9b4"/>
+    <!-- Matte medium-light bluish-graphite steel flat (continuous, no center split) -->
+    <linearGradient id="mesaFlat" x1="0.06" y1="0.04" x2="0.94" y2="0.96">
+      <stop offset="0%" stop-color="#b4bcc6"/>
+      <stop offset="30%" stop-color="#9ca4af"/>
+      <stop offset="66%" stop-color="#828a95"/>
+      <stop offset="100%" stop-color="#646c77"/>
     </linearGradient>
 
-    <!-- Primary pewter / gunmetal raised blade facets (matching the gUn pistol greys) -->
-    <linearGradient id="mesaLeft" x1="0.05" y1="0" x2="0.85" y2="1">
-      <stop offset="0%" stop-color="#bec6d0"/>
-      <stop offset="28%" stop-color="#aab1ba"/>
-      <stop offset="68%" stop-color="#8a929c"/>
-      <stop offset="100%" stop-color="#737b86"/>
-    </linearGradient>
-    <linearGradient id="mesaRight" x1="0.05" y1="0" x2="0.95" y2="1">
-      <stop offset="0%" stop-color="#8a929c"/>
-      <stop offset="36%" stop-color="#6b737e"/>
-      <stop offset="78%" stop-color="#535b66"/>
-      <stop offset="100%" stop-color="#4b535d"/>
-    </linearGradient>
-
-    <!-- Machined outer bevel chamfers surrounding the continuous raised mesa -->
-    <linearGradient id="chamferLeft" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0%" stop-color="#dbe1e9"/>
-      <stop offset="40%" stop-color="#b8c0ca"/>
-      <stop offset="100%" stop-color="#8e96a1"/>
-    </linearGradient>
-    <linearGradient id="chamferRight" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#a2aab4"/>
-      <stop offset="48%" stop-color="#767e89"/>
-      <stop offset="100%" stop-color="#58606b"/>
+    <!-- Crisp machined bevel chamfers framing the medium-light steel arrowhead -->
+    <linearGradient id="chamferOuter" x1="0.04" y1="0" x2="0.78" y2="1">
+      <stop offset="0%" stop-color="#c2c9d2"/>
+      <stop offset="30%" stop-color="#a8b0b9"/>
+      <stop offset="70%" stop-color="#858d98"/>
+      <stop offset="100%" stop-color="#5a626d"/>
     </linearGradient>
     <linearGradient id="chamferUnderLeft" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#636b76"/>
-      <stop offset="100%" stop-color="#48505a"/>
+      <stop offset="0%" stop-color="#59616c"/>
+      <stop offset="100%" stop-color="#363c44"/>
     </linearGradient>
     <linearGradient id="chamferUnderRight" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#565e69"/>
-      <stop offset="100%" stop-color="#3c434d"/>
+      <stop offset="0%" stop-color="#505862"/>
+      <stop offset="100%" stop-color="#2e333b"/>
     </linearGradient>
     <linearGradient id="stemBevelLeft" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#9ca4ae"/>
-      <stop offset="100%" stop-color="#78808b"/>
+      <stop offset="0%" stop-color="#747c87"/>
+      <stop offset="100%" stop-color="#454c56"/>
     </linearGradient>
     <linearGradient id="stemBevelRight" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#666e79"/>
-      <stop offset="100%" stop-color="#49515b"/>
+      <stop offset="0%" stop-color="#626a75"/>
+      <stop offset="100%" stop-color="#373d45"/>
+    </linearGradient>
+    <linearGradient id="stemFrame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#767e89"/>
+      <stop offset="52%" stop-color="#575f6a"/>
+      <stop offset="100%" stop-color="#383e46"/>
     </linearGradient>
 
-    <!-- Lower stem grip steel facets -->
-    <linearGradient id="stemLeft" x1="0" y1="0" x2="0.9" y2="1">
-      <stop offset="0%" stop-color="#8a929c"/>
-      <stop offset="52%" stop-color="#6b737e"/>
-      <stop offset="100%" stop-color="#555d68"/>
-    </linearGradient>
-    <linearGradient id="stemRight" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#6b737e"/>
-      <stop offset="56%" stop-color="#525a65"/>
-      <stop offset="100%" stop-color="#414852"/>
+    <!-- Cool metallic directional sheen (matte satin, continuous, never chrome) -->
+    <linearGradient id="metalSheen" x1="0.06" y1="0" x2="0.92" y2="0.95">
+      <stop offset="0%" stop-color="#c8cfd8" stop-opacity="0.14"/>
+      <stop offset="42%" stop-color="#929aa5" stop-opacity="0.03"/>
+      <stop offset="78%" stop-color="#3d434b" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#2a2f36" stop-opacity="0.14"/>
     </linearGradient>
 
-    <!-- Cool brushed metallic diagonal sheen across the core -->
-    <linearGradient id="metalSheen" x1="0.1" y1="0" x2="0.9" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
-      <stop offset="30%" stop-color="#eef2f7" stop-opacity="0.04"/>
-      <stop offset="52%" stop-color="#ffffff" stop-opacity="0.09"/>
-      <stop offset="76%" stop-color="#222831" stop-opacity="0.05"/>
-      <stop offset="100%" stop-color="#0f1318" stop-opacity="0.10"/>
+    <!-- Dark rubber/carbon grip panel base matching icon.png -->
+    <linearGradient id="stemGrip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#21242a"/>
+      <stop offset="48%" stop-color="#1b1d21"/>
+      <stop offset="100%" stop-color="#121418"/>
     </linearGradient>
 
-    <!-- Almost imperceptible warm oxide hint near the bottom inner edge -->
-    <linearGradient id="microPatina" x1="0" y1="0.62" x2="1" y2="1">
-      <stop offset="0%" stop-color="#9e5324" stop-opacity="0"/>
-      <stop offset="80%" stop-color="#9e5324" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#9e5324" stop-opacity="0.06"/>
+    <!-- Authentic copper/iron-oxide patina gradients (#7a3f24, #9a4f2b, #b86435) -->
+    <radialGradient id="rustCopper" cx="50%" cy="50%" r="52%">
+      <stop offset="0%" stop-color="#b86435" stop-opacity="0.96"/>
+      <stop offset="36%" stop-color="#9a4f2b" stop-opacity="0.92"/>
+      <stop offset="72%" stop-color="#7a3f24" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#4e2615" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rustDeep" cx="50%" cy="50%" r="54%">
+      <stop offset="0%" stop-color="#9a4f2b" stop-opacity="0.94"/>
+      <stop offset="50%" stop-color="#7a3f24" stop-opacity="0.80"/>
+      <stop offset="84%" stop-color="#4e2615" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#29140b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rustEdgeStrip" x1="0" y1="0" x2="1" y2="0.25">
+      <stop offset="0%" stop-color="#7a3f24" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#7a3f24" stop-opacity="0.82"/>
+      <stop offset="58%" stop-color="#9a4f2b" stop-opacity="0.92"/>
+      <stop offset="82%" stop-color="#b86435" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#7a3f24" stop-opacity="0"/>
     </linearGradient>
 
-    <!-- Brushed steel slotted screw (matching pistol grip hardware) -->
-    <radialGradient id="rivetGrad" cx="34%" cy="30%" r="70%">
-      <stop offset="0%" stop-color="#eef2f6"/>
-      <stop offset="46%" stop-color="#9ca4ae"/>
-      <stop offset="82%" stop-color="#5a626d"/>
-      <stop offset="100%" stop-color="#323840"/>
+    <!-- Tarnished bronze-steel slotted grip screw matching icon.png -->
+    <radialGradient id="screwGrad" cx="35%" cy="30%" r="68%">
+      <stop offset="0%" stop-color="#cca988"/>
+      <stop offset="40%" stop-color="#8f6a4b"/>
+      <stop offset="76%" stop-color="#4a3120"/>
+      <stop offset="100%" stop-color="#1b120c"/>
     </radialGradient>
 
-    <!-- Soft ambient drop shadow strictly inside viewBox -->
-    <filter id="drop" x="-20%" y="-15%" width="150%" height="140%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="0.45"/>
-      <feOffset dx="0.38" dy="0.52" result="off"/>
-      <feColorMatrix in="off" type="matrix" values="
-        0 0 0 0 0.02
-        0 0 0 0 0.03
-        0 0 0 0 0.05
-        0 0 0 0.34 0"/>
+    <!-- Tight diamond checkering echoing the pistol rubber grip panel (#1b1d21 / #3a3f46) -->
+    <pattern id="gripCheckering" width="0.86" height="0.86" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+      <path d="M 0 0.43 L 0.43 0 L 0.86 0.43 L 0.43 0.86 Z" fill="#17191d" stroke="#3a3f46" stroke-width="0.115"/>
+      <path d="M 0.16 0.43 L 0.43 0.16 L 0.70 0.43" fill="none" stroke="#57606c" stroke-width="0.045" opacity="0.46"/>
+    </pattern>
+
+    <!-- Ultra-subtle fine satin brushed grain (in="tex" over in2="SourceGraphic" backdrop!) -->
+    <filter id="brushedMetal" filterUnits="userSpaceOnUse" x="1" y="1" width="22" height="30" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.14 3.4" numOctaves="2" seed="11" result="brush"/>
+      <feColorMatrix in="brush" type="matrix" values="
+        0.16 0 0 0 0.42
+        0.16 0 0 0 0.42
+        0.16 0 0 0 0.42
+        0    0 0 0 1" result="brushGray"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.4 2.4" numOctaves="2" seed="31" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="
+        0.14 0 0 0 0.43
+        0.14 0 0 0 0.43
+        0.14 0 0 0 0.43
+        0    0 0 0 1" result="grainGray"/>
+      <feBlend in="brushGray" in2="grainGray" mode="overlay" result="tex"/>
+      <feBlend in="tex" in2="SourceGraphic" mode="soft-light" result="blended"/>
+      <feComposite in="blended" in2="SourceAlpha" operator="in"/>
     </filter>
 
-    <clipPath id="steelClip">
-      <path d="M 1.40 1.48 L 1.40 28.84 L 7.10 23.52 L 10.29 30.17 L 16.03 27.41 L 13.16 21.43 L 21.16 21.43 Z"/>
-    </clipPath>
+    <!-- Sharp organic island breakup mask for crisp copper/rust crusts at edges & corners -->
+    <filter id="rustEdgeMask" filterUnits="userSpaceOnUse" x="1" y="1" width="22" height="30" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.74 0.86" numOctaves="3" seed="29" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="
+        0 0 0 0 1
+        0 0 0 0 1
+        0 0 0 0 1
+        4.6 0 0 0 -1.90" result="m"/>
+      <feComposite in="SourceGraphic" in2="m" operator="in"/>
+    </filter>
+
+    <!-- Crisp scattered copper-rust pinpoints echoing pistol slide freckles -->
+    <filter id="rustFreckles" filterUnits="userSpaceOnUse" x="1" y="1" width="22" height="30" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="1.05 1.18" numOctaves="3" seed="73" result="t"/>
+      <feColorMatrix in="t" type="matrix" values="
+        0.58 0 0 0 0.16
+        0.28 0 0 0 0.06
+        0.14 0 0 0 0.03
+        7.2  0 0 0 -4.15" result="s"/>
+      <feComposite in="s" in2="SourceAlpha" operator="in"/>
+    </filter>
+
+    <!-- Sparse crisp dark corrosion pitting matching matte gunmetal wear -->
+    <filter id="pitting" filterUnits="userSpaceOnUse" x="1" y="1" width="22" height="30" color-interpolation-filters="sRGB">
+      <feTurbulence type="turbulence" baseFrequency="1.70 1.90" numOctaves="2" seed="17" result="p"/>
+      <feColorMatrix in="p" type="matrix" values="
+        0.10 0 0 0 0.04
+        0.07 0 0 0 0.03
+        0.06 0 0 0 0.02
+        6.8  0 0 0 -4.72" result="pm"/>
+      <feComposite in="pm" in2="SourceAlpha" operator="in"/>
+    </filter>
+
+    <!-- Fine rust micro-dusting for recessed collar/grip corners -->
+    <filter id="rustDust" filterUnits="userSpaceOnUse" x="1" y="1" width="22" height="30" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="1.15 1.25" numOctaves="2" seed="52" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="
+        0 0 0 0 1
+        0 0 0 0 1
+        0 0 0 0 1
+        3.8 0 0 0 -1.62" result="m"/>
+      <feComposite in="SourceGraphic" in2="m" operator="in"/>
+    </filter>
+
+    <!-- Tight ambient drop shadow kept cleanly inside viewBox -->
+    <filter id="drop" x="-12%" y="-10%" width="135%" height="128%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="0.40"/>
+      <feOffset dx="0.34" dy="0.42" result="off"/>
+      <feColorMatrix in="off" type="matrix" values="
+        0 0 0 0 0.01
+        0 0 0 0 0.01
+        0 0 0 0 0.02
+        0 0 0 0.46 0"/>
+    </filter>
+
     <clipPath id="coreClip">
-      <path d="M 2.84 4.98 L 2.84 25.53 L 7.55 21.13 L 10.97 28.25 L 14.11 26.74 L 10.87 19.99 L 17.71 19.99 Z"/>
+      <path d="M 1.98 2.89 L 1.98 27.51 L 7.28 22.56 L 10.56 29.40 L 15.26 27.14 L 12.24 20.85 L 19.77 20.85 Z"/>
+    </clipPath>
+    <clipPath id="gripPanelClip">
+      <path d="M 8.85 24.48 L 12.46 22.75 L 14.43 26.86 L 10.82 28.59 Z"/>
     </clipPath>
   </defs>
 
-  <!-- Soft ambient elevation shadow (clean alpha for transparent bg) -->
-  <path d="M 1.40 1.48 L 1.40 28.84 L 7.10 23.52 L 10.29 30.17 L 16.03 27.41 L 13.16 21.43 L 21.16 21.43 Z" fill="#000000" filter="url(#drop)"/>
+  <!-- Cursor scaled to fill silhouette cleanly to hotspot (1,1) with no white/light rim -->
+  <g transform="translate(-0.60 -1.14) scale(1.06)">
+    <!-- Soft ambient elevation shadow (transparent background) -->
+    <path d="M 1.98 2.89 L 1.98 27.51 L 7.28 22.56 L 10.56 29.40 L 15.26 27.14 L 12.24 20.85 L 19.77 20.85 Z" fill="#000000" stroke="#000000" stroke-width="0.76" stroke-linejoin="miter" filter="url(#drop)"/>
 
-  <!-- Fine dark outer micro-edge keeping the light steel rim crisp on pure white -->
-  <path d="M 1.12 0.80 L 1.12 29.48 L 7.01 23.98 L 10.16 30.54 L 16.40 27.55 L 13.61 21.71 L 21.83 21.71 Z" fill="#151920" fill-opacity="0.72"/>
+    <!-- Discreet thin dark outer micro-border for crisp legibility on light UIs -->
+    <path d="M 1.98 2.89 L 1.98 27.51 L 7.28 22.56 L 10.56 29.40 L 15.26 27.14 L 12.24 20.85 L 19.77 20.85 Z" fill="#171a1f" stroke="#171a1f" stroke-width="0.76" stroke-linejoin="miter" stroke-opacity="0.96"/>
 
-  <!-- Light steel beveled contour -->
-  <g clip-path="url(#steelClip)">
-    <path d="M 1.40 1.48 L 1.40 28.84 L 7.10 23.52 L 10.29 30.17 L 16.03 27.41 L 13.16 21.43 L 21.16 21.43 Z" fill="url(#steelShade)"/>
-    <path d="M 1.40 1.48 L 1.40 28.84 L 7.10 23.52 L 10.29 30.17 L 13.16 28.79 Z" fill="url(#steelLight)"/>
-    <path d="M 1.62 28.09 L 1.62 2.01 L 20.35 21.21" fill="none" stroke="#ffffff" stroke-width="0.42" stroke-linejoin="miter" opacity="0.95"/>
-    <line x1="10.42" y1="29.88" x2="15.72" y2="27.33" stroke="#e4e8ee" stroke-width="0.22" stroke-linecap="round" opacity="0.65"/>
-    <path d="M 2.62 4.45 L 2.62 26.03 L 7.48 21.50 L 10.86 28.54 L 14.40 26.84 L 11.22 20.21 L 18.23 20.21 Z" fill="none" stroke="#7c8490" stroke-width="0.40" opacity="0.50"/>
+    <!-- Matte medium-light bluish-graphite steel core (~88-92% steel, ~8-12% subtle copper oxidation) -->
+    <g clip-path="url(#coreClip)">
+    <!-- Base brushed dark bluish-graphite facets -->
+    <g filter="url(#brushedMetal)">
+      <!-- Outer machined bevel chamfers (continuous tip join, no center seam) -->
+      <polygon points="1.98,2.89 1.98,27.51 3.03,25.09 3.03,5.44 17.25,19.80 19.77,20.85" fill="url(#chamferOuter)"/>
+      <polygon points="1.98,27.51 7.28,22.56 7.61,20.82 3.03,25.09" fill="url(#chamferUnderLeft)"/>
+      <polygon points="12.24,20.85 19.77,20.85 17.25,19.80 10.57,19.80" fill="url(#chamferUnderRight)"/>
+      <polygon points="7.28,22.56 7.97,23.99 8.95,23.52 7.61,20.82" fill="url(#stemBevelLeft)"/>
+      <polygon points="12.24,20.85 10.57,19.80 11.72,22.20 12.67,21.74" fill="url(#stemBevelRight)"/>
+
+      <!-- Single continuous brushed bluish-graphite arrowhead flat -->
+      <polygon points="3.03,5.44 3.03,25.09 7.61,20.82 8.95,23.52 11.72,22.20 10.57,19.80 17.25,19.80" fill="url(#mesaFlat)"/>
+
+      <!-- Lower stem outer bluish-graphite steel frame -->
+      <polygon points="7.97,23.99 12.67,21.74 15.26,27.14 10.56,29.40" fill="url(#stemFrame)"/>
+    </g>
+
+    <!-- Restrained cool metallic sheen -->
+    <path d="M 1.98 2.89 L 1.98 27.51 L 7.28 22.56 L 10.56 29.40 L 15.26 27.14 L 12.24 20.85 L 19.77 20.85 Z" fill="url(#metalSheen)"/>
+
+    <!-- Edge-concentrated copper/rust oxidation (#7a3f24, #9a4f2b, #b86435) -->
+    <g filter="url(#rustEdgeMask)">
+      <!-- Right wing tip & lower chamfer edge rust -->
+      <ellipse cx="17.2" cy="20.15" rx="2.6" ry="1.05" fill="url(#rustCopper)" opacity="0.96"/>
+      <!-- Two small discrete clusters along right diagonal chamfer -->
+      <ellipse cx="12.5" cy="15.8" rx="2.6" ry="1.15" transform="rotate(44 12.5 15.8)" fill="url(#rustCopper)" opacity="0.90"/>
+      <ellipse cx="6.8" cy="8.9" rx="1.65" ry="0.82" transform="rotate(45 6.8 8.9)" fill="url(#rustDeep)" opacity="0.86"/>
+      <!-- Left bottom wing corner & crook oxidation -->
+      <ellipse cx="3.85" cy="24.9" rx="2.2" ry="1.25" transform="rotate(-42 3.85 24.9)" fill="url(#rustCopper)" opacity="0.94"/>
+      <ellipse cx="2.38" cy="17.8" rx="0.88" ry="2.2" fill="url(#rustDeep)" opacity="0.86"/>
+      <!-- Right inner notch & lower edge patina -->
+      <ellipse cx="12.6" cy="20.35" rx="2.2" ry="0.72" fill="url(#rustCopper)" opacity="0.90"/>
+      <!-- Collar seam edge patina -->
+      <rect x="7.8" y="21.8" width="5.2" height="1.1" transform="rotate(-25.6 10.4 22.4)" fill="url(#rustEdgeStrip)" opacity="0.85"/>
+      <!-- Grip steel frame backstrap, frontstrap & heel edge rust (echoing icon.png) -->
+      <ellipse cx="11.5" cy="28.75" rx="2.3" ry="0.74" transform="rotate(-25.6 11.5 28.75)" fill="url(#rustCopper)" opacity="0.94"/>
+      <ellipse cx="14.55" cy="26.15" rx="0.86" ry="1.75" transform="rotate(-25.6 14.55 26.15)" fill="url(#rustCopper)" opacity="0.88"/>
+      <ellipse cx="9.15" cy="26.85" rx="0.86" ry="1.55" transform="rotate(-25.6 9.15 26.85)" fill="url(#rustDeep)" opacity="0.86"/>
+    </g>
+
+    <!-- Crisp scattered copper-rust freckles across steel (matching icon.png slide specks) -->
+    <rect x="1.8" y="2.6" width="18.2" height="27.2" fill="#9a4f2b" opacity="0.68" filter="url(#rustFreckles)"/>
+    <rect x="1.8" y="2.6" width="18.2" height="27.2" fill="#231a15" opacity="0.46" filter="url(#pitting)"/>
+
+    <!-- Dark rubber/carbon checkered grip panel inset inside medium-light steel frame -->
+    <path d="M 8.76 24.42 L 12.53 22.61 L 14.54 26.82 L 10.77 28.63 Z" fill="#16191e" stroke="#4c535e" stroke-width="0.11" opacity="0.96"/>
+    <g clip-path="url(#gripPanelClip)">
+      <rect x="8.2" y="22.1" width="7.0" height="7.2" fill="url(#stemGrip)"/>
+      <rect x="8.2" y="22.1" width="7.0" height="7.2" fill="url(#gripCheckering)"/>
+      <!-- Whisper of edge dust only on lower corner -->
+      <ellipse cx="11.0" cy="28.35" rx="1.6" ry="0.72" fill="#7a3f24" opacity="0.34" filter="url(#rustDust)"/>
+    </g>
+
+    <!-- Crisp machined bevel crease lines separating steel planes -->
+    <polyline points="1.98,27.51 3.03,25.09 3.03,5.44 17.25,19.80 19.77,20.85" fill="none" stroke="#c0c7d0" stroke-width="0.22" stroke-linejoin="round" opacity="0.72"/>
+    <polyline points="3.03,25.09 7.61,20.82 8.95,23.52" fill="none" stroke="#2a2f36" stroke-width="0.24" stroke-linejoin="round" opacity="0.86"/>
+    <polyline points="11.72,22.20 10.57,19.80 17.25,19.80" fill="none" stroke="#2a2f36" stroke-width="0.24" stroke-linejoin="round" opacity="0.86"/>
+    <line x1="7.28" y1="22.56" x2="7.61" y2="20.82" stroke="#2a2f36" stroke-width="0.19" opacity="0.78"/>
+    <line x1="12.24" y1="20.85" x2="10.57" y2="19.80" stroke="#2a2f36" stroke-width="0.19" opacity="0.78"/>
+
+    <!-- Subtle machined lower bevel catchlight + localized copper bounce -->
+    <line x1="12.50" y1="20.66" x2="19.15" y2="20.66" stroke="#929aa5" stroke-width="0.20" opacity="0.58"/>
+    <line x1="15.35" y1="20.68" x2="19.00" y2="20.68" stroke="#b86435" stroke-width="0.23" opacity="0.64"/>
+    <line x1="2.45" y1="26.82" x2="5.15" y2="24.30" stroke="#b86435" stroke-width="0.23" opacity="0.58"/>
+    <line x1="10.76" y1="29.18" x2="13.40" y2="27.92" stroke="#b86435" stroke-width="0.23" opacity="0.58"/>
+
+    <!-- Subtle hairline bare-steel holster-wear scratches (paired groove + cool gleam) -->
+    <g stroke="#2a2f36" stroke-width="0.115" stroke-linecap="round" opacity="0.70">
+      <line x1="7.45" y1="12.95" x2="9.75" y2="13.42"/>
+      <line x1="9.95" y1="16.30" x2="11.95" y2="16.64"/>
+      <line x1="4.25" y1="15.80" x2="5.78" y2="16.46"/>
+      <line x1="4.70" y1="19.65" x2="6.15" y2="19.16"/>
+      <line x1="12.95" y1="18.22" x2="14.30" y2="18.62"/>
+      <line x1="5.05" y1="10.65" x2="6.15" y2="10.42"/>
+    </g>
+    <g stroke="#c6cdd6" stroke-width="0.09" stroke-linecap="round" opacity="0.80">
+      <line x1="7.47" y1="12.86" x2="9.77" y2="13.33"/>
+      <line x1="9.97" y1="16.21" x2="11.97" y2="16.55"/>
+      <line x1="4.27" y1="15.71" x2="5.80" y2="16.37"/>
+      <line x1="4.72" y1="19.56" x2="6.17" y2="19.07"/>
+      <line x1="12.97" y1="18.13" x2="14.32" y2="18.53"/>
+      <line x1="5.07" y1="10.56" x2="6.17" y2="10.33"/>
+    </g>
+
+    <!-- Recessed dark milled collar groove separating blade from grip panel -->
+    <polygon points="7.92,23.88 12.64,21.62 12.86,22.08 8.14,24.34" fill="#2a2f36"/>
+    <line x1="7.88" y1="23.90" x2="12.68" y2="21.60" stroke="#1b1f25" stroke-width="0.18" opacity="0.90"/>
+    <line x1="8.15" y1="24.33" x2="12.86" y2="22.07" stroke="#929aa5" stroke-width="0.16" opacity="0.70"/>
+    <line x1="10.95" y1="22.99" x2="12.60" y2="22.20" stroke="#9a4f2b" stroke-width="0.15" opacity="0.56"/>
+
+    <!-- Discreet micro gUn red safety-indicator dot echoing icon.png -->
+    <circle cx="11.42" cy="22.58" r="0.26" fill="#121010"/>
+    <circle cx="11.42" cy="22.58" r="0.19" fill="#cc381f"/>
+    <circle cx="11.36" cy="22.52" r="0.065" fill="#ff9e91" opacity="0.88"/>
+
+    <!-- Recessed tarnished bronze slotted grip screw matching icon.png -->
+    <circle cx="11.63" cy="25.60" r="0.78" fill="#6b371f" opacity="0.46" filter="url(#rustDust)"/>
+    <circle cx="11.63" cy="25.60" r="0.62" fill="#121418" stroke="#3a3f46" stroke-width="0.09"/>
+    <circle cx="11.63" cy="25.60" r="0.46" fill="url(#screwGrad)" stroke="#1e150e" stroke-width="0.07"/>
+    <line x1="11.33" y1="25.74" x2="11.93" y2="25.46" stroke="#16100c" stroke-width="0.16" stroke-linecap="round"/>
+    <line x1="11.34" y1="25.66" x2="11.94" y2="25.38" stroke="#e2c3a4" stroke-width="0.055" opacity="0.62"/>
+
   </g>
-
-  <!-- Thin dark milled seating groove -->
-  <path d="M 2.62 4.45 L 2.62 26.03 L 7.48 21.50 L 10.86 28.54 L 14.40 26.84 L 11.22 20.21 L 18.23 20.21 Z" fill="#161a20"/>
-
-  <!-- Predominantly grey / pewter CNC-faceted gunmetal core -->
-  <g clip-path="url(#coreClip)">
-    <!-- Outer machined bevel chamfers flowing smoothly around blade & neck -->
-    <polygon points="2.84,4.98 2.84,25.53 3.94,23.13 3.94,7.65" fill="url(#chamferLeft)"/>
-    <polygon points="2.84,4.98 3.94,7.65 15.17,18.99 17.71,19.99" fill="url(#chamferRight)"/>
-    <polygon points="2.84,25.53 7.55,21.13 7.57,19.74 3.94,23.13" fill="url(#chamferUnderLeft)"/>
-    <polygon points="10.87,19.99 17.71,19.99 15.17,18.99 9.70,18.99" fill="url(#chamferUnderRight)"/>
-    <polygon points="7.55,21.13 8.61,23.34 9.17,23.07 7.57,19.74" fill="url(#stemBevelLeft)"/>
-    <polygon points="10.87,19.99 9.70,18.99 11.19,22.10 11.75,21.83" fill="url(#stemBevelRight)"/>
-
-    <!-- Continuous raised pewter / gunmetal mesa (blade flowing smoothly into neck) -->
-    <polygon points="3.94,7.65 3.94,23.13 7.57,19.74 9.17,23.07 10.38,22.49" fill="url(#mesaLeft)"/>
-    <polygon points="3.94,7.65 10.38,22.49 11.19,22.10 9.70,18.99 15.17,18.99" fill="url(#mesaRight)"/>
-
-    <!-- Lower stem grip steel facets (aligned below collar groove) -->
-    <polygon points="8.91,23.97 10.66,23.13 12.54,27.50 10.97,28.25" fill="url(#stemLeft)"/>
-    <polygon points="10.66,23.13 12.05,22.46 14.11,26.74 12.54,27.50" fill="url(#stemRight)"/>
-
-    <!-- Cool brushed sheen & barely-perceptible patina hint -->
-    <path d="M 2.84 4.98 L 2.84 25.53 L 7.55 21.13 L 10.97 28.25 L 14.11 26.74 L 10.87 19.99 L 17.71 19.99 Z" fill="url(#metalSheen)"/>
-    <path d="M 2.84 4.98 L 2.84 25.53 L 7.55 21.13 L 10.97 28.25 L 14.11 26.74 L 10.87 19.99 L 17.71 19.99 Z" fill="url(#microPatina)"/>
-
-    <!-- Crisp bevel crease lines defining machined steel facets -->
-    <polyline points="2.84,25.53 3.94,23.13 3.94,7.65 15.17,18.99 17.71,19.99" fill="none" stroke="#e8edf3" stroke-width="0.22" stroke-linejoin="round" opacity="0.56"/>
-    <polyline points="3.94,23.13 7.57,19.74 9.17,23.07" fill="none" stroke="#2c333c" stroke-width="0.22" stroke-linejoin="round" opacity="0.62"/>
-    <polyline points="11.19,22.10 9.70,18.99 15.17,18.99" fill="none" stroke="#222830" stroke-width="0.24" stroke-linejoin="round" opacity="0.68"/>
-    <line x1="7.55" y1="21.13" x2="7.57" y2="19.74" stroke="#303741" stroke-width="0.18" opacity="0.52"/>
-    <line x1="10.87" y1="19.99" x2="9.70" y2="18.99" stroke="#222830" stroke-width="0.18" opacity="0.52"/>
-
-    <!-- Subtle asymmetric pistol-wear hairline gleam on right blade -->
-    <line x1="8.00" y1="13.80" x2="9.72" y2="14.22" stroke="#2a313a" stroke-width="0.16" stroke-linecap="round" opacity="0.28"/>
-    <line x1="8.03" y1="13.66" x2="9.75" y2="14.08" stroke="#dce3ec" stroke-width="0.13" stroke-linecap="round" opacity="0.34"/>
-
-    <!-- Upper centerline spine ridge (cleanly terminates at collar groove) -->
-    <line x1="2.94" y1="5.22" x2="10.46" y2="22.45" stroke="#232830" stroke-width="0.28" opacity="0.72"/>
-    <line x1="2.76" y1="5.30" x2="10.28" y2="22.53" stroke="#eef2f7" stroke-width="0.24" opacity="0.74"/>
-
-    <!-- Lower stem centerline ridge (resumes below collar groove, beneath screw) -->
-    <line x1="10.74" y1="23.09" x2="12.62" y2="27.46" stroke="#232830" stroke-width="0.24" opacity="0.62"/>
-    <line x1="10.56" y1="23.17" x2="12.44" y2="27.54" stroke="#dde4ed" stroke-width="0.20" opacity="0.52"/>
-
-    <!-- Slim recessed dark gunmetal collar groove milled across stem -->
-    <polygon points="8.61,23.34 11.75,21.83 12.05,22.46 8.91,23.97" fill="#1e232b"/>
-    <line x1="8.54" y1="23.37" x2="11.82" y2="21.80" stroke="#0e1116" stroke-width="0.26" opacity="0.90"/>
-    <line x1="8.93" y1="24.02" x2="12.07" y2="22.51" stroke="#cfd6e0" stroke-width="0.22" opacity="0.66"/>
-
-    <!-- Single discreet gUn red micro-indicator dot (echoing pistol safety dot) -->
-    <circle cx="11.02" cy="22.56" r="0.28" fill="#101216"/>
-    <circle cx="11.02" cy="22.56" r="0.21" fill="#e52d3b"/>
-    <circle cx="10.96" cy="22.50" r="0.07" fill="#ff9ea6" opacity="0.88"/>
-
-    <!-- Recessed brushed-steel slotted screw on lower stem -->
-    <circle cx="11.52" cy="25.38" r="0.58" fill="#14181e"/>
-    <circle cx="11.52" cy="25.38" r="0.44" fill="url(#rivetGrad)"/>
-    <line x1="11.24" y1="25.51" x2="11.80" y2="25.25" stroke="#1c2128" stroke-width="0.16" stroke-linecap="round"/>
-
-    <!-- Crisp leading-edge inner steel catchlight -->
-    <path d="M 3.04 24.85 L 3.04 5.45 L 16.92 19.77" fill="none" stroke="#e4eaf2" stroke-width="0.28" stroke-linejoin="miter" opacity="0.56"/>
   </g>
 </svg>
