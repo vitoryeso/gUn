@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tag must match VERSION
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          if ("v$v" -ne "${{ github.ref_name }}") {
+            throw "Tag ${{ github.ref_name }} != VERSION v$v"
+          }
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r desktop/requirements.txt pyinstaller
+          choco install innosetup -y --no-progress
+          dotnet tool install --global wix
+      - name: Optional code-signing certificate
+        if: ${{ secrets.GUN_CERT_PFX_BASE64 != '' }}
+        shell: pwsh
+        run: |
+          $path = Join-Path $env:RUNNER_TEMP "gun-codesign.pfx"
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String("${{ secrets.GUN_CERT_PFX_BASE64 }}"))
+          "GUN_CERT_PFX=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "GUN_CERT_PASSWORD=${{ secrets.GUN_CERT_PASSWORD }}" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build gUn.exe
+        shell: pwsh
+        run: |
+          cd desktop
+          .\build.ps1
+      - name: Build Inno and MSI installers
+        shell: pwsh
+        run: |
+          cd desktop
+          .\build_installers.ps1
+      - name: Upload to GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --generate-notes }
+          gh release upload $tag desktop/dist/installers/*.exe desktop/dist/installers/*.msi --clobber
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag must match VERSION
+        run: test "v$(tr -d '[:space:]' < VERSION)" = "${{ github.ref_name }}"
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld dpkg-dev fakeroot rpm shellcheck
+      - name: Install Ship nightly
+        run: |
+          curl -fsSL https://ship-lang.dev/releases.json -o /tmp/ship-rel.json
+          file=$(jq -r '.artifacts[] | select(.target=="linux-amd64") | .file' /tmp/ship-rel.json)
+          sha=$(jq -r '.artifacts[] | select(.target=="linux-amd64") | .sha256' /tmp/ship-rel.json)
+          curl -fsSL "https://ship-lang.dev/downloads/$file" -o /tmp/ship.tar.gz
+          echo "$sha  /tmp/ship.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" "$HOME/ship"
+          tar -xzf /tmp/ship.tar.gz -C "$HOME/ship"
+          find "$HOME/ship" -maxdepth 3 -type f -perm -111 -exec ln -sf {} "$HOME/.local/bin/" \;
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Check Ship app
+        run: ship check apps/gUn@live
+      - name: Build gUn Linux binary
+        run: |
+          mkdir -p build
+          ship build apps/gUn@live --release -o build/gUn
+      - name: Build deb and rpm
+        run: bash linux/build_linux_packages.sh --binary build/gUn
+      - name: Build AppImage
+        run: bash linux/build_appimage.sh --binary build/gUn
+      - name: Build Flatpak (best effort)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y flatpak flatpak-builder
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
+          bash linux/build_flatpak.sh --binary build/gUn
+      - name: Upload to GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --generate-notes
+          shopt -s nullglob
+          files=(dist/linux/*.deb dist/linux/*.rpm dist/linux/*.AppImage dist/linux/*.flatpak)
+          if [ ${#files[@]} -gt 0 ]; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          fi
