@@ -1,19 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
   <defs>
-    <!-- Thin crisp light-steel outer rim for legibility on dark and light UIs -->
-    <linearGradient id="steelRimLight" x1="0" y1="0" x2="0.85" y2="1">
-      <stop offset="0%" stop-color="#e8edf3"/>
-      <stop offset="40%" stop-color="#d2d9e2"/>
-      <stop offset="78%" stop-color="#b4bcc7"/>
-      <stop offset="100%" stop-color="#98a1ae"/>
-    </linearGradient>
-    <linearGradient id="steelRimShade" x1="0.1" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#dce2ea"/>
-      <stop offset="45%" stop-color="#c0c7d0"/>
-      <stop offset="85%" stop-color="#a2aab5"/>
-      <stop offset="100%" stop-color="#868f9c"/>
-    </linearGradient>
-
     <!-- Matte medium-light bluish-graphite steel flat (continuous, no center split) -->
     <linearGradient id="mesaFlat" x1="0.06" y1="0.04" x2="0.94" y2="0.96">
       <stop offset="0%" stop-color="#b4bcc6"/>
@@ -175,9 +161,6 @@
         0 0 0 0.46 0"/>
     </filter>
 
-    <clipPath id="steelClip">
-      <path d="M 1.40 1.48 L 1.40 28.84 L 7.10 23.52 L 10.29 30.17 L 16.03 27.41 L 13.16 21.43 L 21.16 21.43 Z"/>
-    </clipPath>
     <clipPath id="coreClip">
       <path d="M 1.98 2.89 L 1.98 27.51 L 7.28 22.56 L 10.56 29.40 L 15.26 27.14 L 12.24 20.85 L 19.77 20.85 Z"/>
     </clipPath>
@@ -186,24 +169,16 @@
     </clipPath>
   </defs>
 
-  <!-- Soft ambient elevation shadow (transparent background) -->
-  <path d="M 1.40 1.48 L 1.40 28.84 L 7.10 23.52 L 10.29 30.17 L 16.03 27.41 L 13.16 21.43 L 21.16 21.43 Z" fill="#000000" filter="url(#drop)"/>
+  <!-- Cursor scaled to fill silhouette cleanly to hotspot (1,1) with no white/light rim -->
+  <g transform="translate(-0.60 -1.14) scale(1.06)">
+    <!-- Soft ambient elevation shadow (transparent background) -->
+    <path d="M 1.98 2.89 L 1.98 27.51 L 7.28 22.56 L 10.56 29.40 L 15.26 27.14 L 12.24 20.85 L 19.77 20.85 Z" fill="#000000" stroke="#000000" stroke-width="0.76" stroke-linejoin="miter" filter="url(#drop)"/>
 
-  <!-- Fine dark outer micro-edge keeping the thin light contour crisp on white UIs -->
-  <path d="M 1.14 0.85 L 1.14 29.44 L 7.02 23.95 L 10.17 30.52 L 16.38 27.53 L 13.57 21.69 L 21.78 21.69 Z" fill="#181c22" fill-opacity="0.94"/>
+    <!-- Discreet thin dark outer micro-border for crisp legibility on light UIs -->
+    <path d="M 1.98 2.89 L 1.98 27.51 L 7.28 22.56 L 10.56 29.40 L 15.26 27.14 L 12.24 20.85 L 19.77 20.85 Z" fill="#171a1f" stroke="#171a1f" stroke-width="0.76" stroke-linejoin="miter" stroke-opacity="0.96"/>
 
-  <!-- Thin crisp light-steel outer contour (0.44 uniform rim) -->
-  <g clip-path="url(#steelClip)">
-    <path d="M 1.40 1.48 L 1.40 28.84 L 7.10 23.52 L 10.29 30.17 L 16.03 27.41 L 13.16 21.43 L 21.16 21.43 Z" fill="url(#steelRimShade)"/>
-    <path d="M 1.40 1.48 L 1.40 28.84 L 7.10 23.52 L 10.29 30.17 L 13.16 28.79 Z" fill="url(#steelRimLight)"/>
-    <path d="M 1.54 28.44 L 1.54 1.82 L 20.76 21.29" fill="none" stroke="#edf2f7" stroke-width="0.25" stroke-linejoin="miter" opacity="0.90"/>
-  </g>
-
-  <!-- Tight dark milled seating groove between light rim and steel core -->
-  <path d="M 1.84 2.55 L 1.84 27.83 L 7.24 22.79 L 10.50 29.58 L 15.44 27.20 L 12.46 20.99 L 20.10 20.99 Z" fill="#2a2f36"/>
-
-  <!-- Matte medium-light bluish-graphite steel core (~88-92% steel, ~8-12% subtle copper oxidation) -->
-  <g clip-path="url(#coreClip)">
+    <!-- Matte medium-light bluish-graphite steel core (~88-92% steel, ~8-12% subtle copper oxidation) -->
+    <g clip-path="url(#coreClip)">
     <!-- Base brushed dark bluish-graphite facets -->
     <g filter="url(#brushedMetal)">
       <!-- Outer machined bevel chamfers (continuous tip join, no center seam) -->
@@ -305,7 +280,6 @@
     <line x1="11.33" y1="25.74" x2="11.93" y2="25.46" stroke="#16100c" stroke-width="0.16" stroke-linecap="round"/>
     <line x1="11.34" y1="25.66" x2="11.94" y2="25.38" stroke="#e2c3a4" stroke-width="0.055" opacity="0.62"/>
 
-    <!-- Subtle inner machined steel leading-edge catchlight -->
-    <path d="M 2.16 26.86 L 2.16 3.30 L 19.16 20.66" fill="none" stroke="#c0c7d0" stroke-width="0.22" stroke-linejoin="miter" opacity="0.66"/>
+  </g>
   </g>
 </svg>
