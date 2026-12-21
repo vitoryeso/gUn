@@ -1339,6 +1339,398 @@
   *:focus-visible { outline: 2px solid var(--accent-2) !important; outline-offset: 2px; }
   .platter:focus-visible { outline-offset: 4px; }
   @media (max-width: 1080px) { .update-banner { max-width: 130px; } }
+  /* ============================================================
+     RESPONSIVIDADE EXTREMA v2 — phone vertical + gun bar
+     Faders de volume, crossfader e o máximo de features ficam
+     SEMPRE visíveis; só a biblioteca/menu abre overlay.
+     ============================================================ */
+  .mobile-dock, #sheet-backdrop, .mobile-fader-strip { display: none; }
+  body.mode-phone .mobile-fader-strip {
+    display: grid; position: fixed; left: 0; right: 0; bottom: 98px; z-index: 66;
+    height: 42px; padding: 4px 9px; gap: 6px; align-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+    background: rgba(8, 8, 10, 0.97); border-top: 1px solid var(--line);
+    box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.45);
+  }
+  .mobile-fader-strip label {
+    display: flex; align-items: center; gap: 4px; min-width: 0;
+    font-size: 7.5px; font-weight: 800; letter-spacing: 0.04em; color: var(--dim);
+  }
+  .mobile-fader-strip input[type="range"] {
+    flex: 1; min-width: 0; width: 100%; height: 20px; margin: 0;
+    accent-color: var(--accent); background: transparent;
+  }
+  .mobile-fader-strip .mfs-a { color: var(--accent); }
+  .mobile-fader-strip .mfs-b { color: var(--accent-b); }
+  .mobile-fader-strip .mfs-m { color: var(--fg); }
+
+  /* ---------- dock comum ---------- */
+  body.mode-phone .mobile-dock,
+  body.mode-gunbar .mobile-dock {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 80;
+    height: 50px; padding: 4px 6px env(safe-area-inset-bottom, 0px);
+    background: rgba(5, 5, 6, 0.96); border-top: 1px solid var(--line);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  .mobile-dock button {
+    flex: 1; min-width: 0; height: 42px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--dim); font-size: 8.5px; font-weight: 800;
+    letter-spacing: 0.08em; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; padding: 0 2px;
+  }
+  .mobile-dock button i {
+    display: block; width: 7px; height: 7px; border-radius: 50%;
+    background: #2a2a2e; box-shadow: 0 0 0 1px #3a3a40 inset;
+  }
+  .mobile-dock button.on { color: var(--fg); background: rgba(229, 45, 59, 0.13); }
+  .mobile-dock button.on i { background: var(--accent); box-shadow: 0 0 8px rgba(229, 45, 59, 0.7); }
+
+  body.mode-phone #sheet-backdrop,
+  body.mode-gunbar #sheet-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 70;
+    background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(2px);
+  }
+  body.mode-phone.sheet-open #sheet-backdrop,
+  body.mode-gunbar.sheet-open #sheet-backdrop { display: block; }
+
+  /* ---------- PHONE / VERTICAL APP ---------- */
+  body.mode-phone #app {
+    height: auto; min-height: 100vh; overflow: visible;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "top" "main"; padding-bottom: 152px;
+    width: 100%; min-width: 0; max-width: 100vw;
+  }
+  body.mode-phone .topbar, body.mode-phone .workspace, body.mode-phone .console { width: 100%; min-width: 0; max-width: 100%; }
+  body.mode-phone .deck, body.mode-phone .mixer, body.mode-phone .output-rack,
+  body.mode-phone .eq-rack, body.mode-phone .library.panel { max-width: 100%; }
+  body.mode-phone .side { display: none !important; }
+  body.mode-phone .topbar {
+    height: auto; padding: 6px 8px 7px; gap: 5px 6px;
+    display: flex; flex-wrap: wrap; align-items: center;
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(5, 5, 6, 0.96); backdrop-filter: blur(12px);
+  }
+  body.mode-phone .top-left { order: 1; flex: none; }
+  body.mode-phone .topbar .brand { order: 2; flex: 1; justify-content: center; gap: 6px; }
+  body.mode-phone .brand-gun { height: 26px; }
+  body.mode-phone .brand-wm { height: 19px; }
+  body.mode-phone .menu-btn { width: 34px; height: 34px; }
+  body.mode-phone .menu-btn svg { width: 19px; height: 19px; }
+  body.mode-phone .top-right { order: 3; width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  body.mode-phone .search { order: 1; flex: 1 1 100%; max-width: none; width: 100%; min-width: 0; gap: 5px; }
+  body.mode-phone #q { height: 36px; padding: 0 11px; font-size: 13px; }
+  body.mode-phone .search .btn { height: 36px; padding: 0 12px; }
+  body.mode-phone .top-status, body.mode-phone .update-banner { display: none !important; }
+  body.mode-phone .lang-btn, body.mode-phone .lat-btn, body.mode-phone .rec-btn {
+    order: 2; height: 30px; padding: 0 8px; font-size: 9px; border-radius: 7px; flex: none;
+  }
+  body.mode-phone .account-btn { order: 3; margin-left: auto; width: 30px; height: 30px; flex: none; }
+
+  body.mode-phone .workspace {
+    display: flex; flex-direction: column; height: auto; min-height: 0; overflow: visible;
+  }
+  body.mode-phone .console {
+    order: 1; height: auto; min-height: 0; overflow: visible;
+    display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px;
+    grid-template-columns: 1fr; grid-template-areas: none;
+  }
+  body.mode-phone .deck { width: 100%; min-width: 0; height: auto; flex: none; padding: 9px 10px 8px; gap: 6px; overflow: visible; }
+  body.mode-phone .deck-head { gap: 6px; margin-bottom: 2px; min-width: 0; }
+  body.mode-phone .deck-body { gap: 11px; min-width: 0; }
+  body.mode-phone .platter-wrap { width: 102px; height: 102px; flex: none; }
+  body.mode-phone .deck-controls { gap: 7px; min-width: 0; }
+  body.mode-phone .time-row { min-width: 0; flex-wrap: wrap; }
+  body.mode-phone .tempo { min-width: 0; }
+  body.mode-phone .tempo label { font-size: 8.5px; min-width: 0; }
+  body.mode-phone .tempo-meta { flex-wrap: wrap; gap: 2px 5px; min-width: 0; justify-content: flex-start; }
+  body.mode-phone .transport { gap: 7px; min-width: 0; }
+  body.mode-phone .transport button { min-width: 0; }
+  body.mode-phone .btn-cue, body.mode-phone .btn-sync, body.mode-phone .btn-play { height: 42px; }
+  body.mode-phone .btn-cue, body.mode-phone .btn-sync { padding: 0 6px; }
+  body.mode-phone .btn-play { width: 56px; flex: none; }
+  body.mode-phone .tempo-range { height: 20px; min-width: 32px; font-size: 9px; }
+  body.mode-phone .wave-wrap { flex: none; height: 50px; min-height: 50px; }
+  body.mode-phone .wave { min-height: 48px; height: 48px; }
+  body.mode-phone .seek-row { gap: 7px; }
+  body.mode-phone .beat-jump { gap: 4px; }
+  body.mode-phone .bj-btn { width: 30px; height: 28px; font-size: 13px; }
+  body.mode-phone .bj-size { height: 28px; min-width: 36px; font-size: 10px; }
+  body.mode-phone .pad { height: 38px; }
+  body.mode-phone .pads-hint { display: none; }
+  body.mode-phone .deck-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; margin-top: 5px; padding-bottom: 2px; max-width: 100%; min-width: 0; }
+  body.mode-phone .deck-tools::-webkit-scrollbar { display: none; }
+  body.mode-phone .tool-btn { height: 28px; min-width: 30px; font-size: 9.5px; flex: none; }
+  body.mode-phone .tool-label, body.mode-phone .tool-sep { flex: none; }
+  body.mode-phone .loop-tools { flex-wrap: wrap; }
+  body.mode-phone .loop-tools .tool-btn { height: 26px; }
+
+  /* mixer, saídas e EQ ficam SEMPRE no fluxo no phone */
+  body.mode-phone .mixer {
+    display: flex; width: 100%; min-width: 0; height: auto; padding: 10px 10px 12px; gap: 8px; overflow: visible;
+  }
+  body.mode-phone .mixer-head { height: auto; }
+  body.mode-phone .mixer-eq { grid-template-columns: 1fr 1fr; gap: 6px; }
+  body.mode-phone .mixer-eq .eq-slider-wrap, body.mode-phone .mixer-eq .eq-slider { height: 58px; }
+  body.mode-phone .mixer-channels { min-height: 190px; gap: 8px; }
+  body.mode-phone .vslider { min-height: 120px; }
+  body.mode-phone .output-rack { display: flex; height: 130px; padding: 7px 10px 9px; }
+  body.mode-phone .output-canvas-wrap { min-height: 46px; }
+  body.mode-phone .eq-rack {
+    display: grid; height: auto; grid-template-columns: 1fr; grid-template-rows: none; gap: 8px; overflow: visible;
+  }
+  body.mode-phone .eq-rack .rack-card { min-height: 140px; }
+  body.mode-phone .rack-fx .fx-row { flex-wrap: wrap; }
+  body.mode-phone .fx-type, body.mode-phone .fx-on { height: 28px; font-size: 9px; }
+
+  /* biblioteca no fluxo (rolável) e overlay apenas via menu/busca */
+  body.mode-phone .library.panel {
+    order: 2; display: flex; height: 420px; min-height: 320px;
+    border-left: 0; border-top: 1px solid var(--line); border-radius: 0;
+  }
+  body.mode-phone[data-sheet="library"] .library.panel {
+    position: fixed; left: 0; right: 0; top: 70px; bottom: 50px; z-index: 75;
+    height: auto; max-height: none; padding: 0; order: 0;
+    background: #050505; border-top: 1px solid var(--line-2);
+    border-radius: 16px 16px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.72);
+  }
+  body.mode-phone .library.panel .panel-tabs { padding: 0 10px; gap: 12px; }
+  body.mode-phone .library.panel .lib-tabs { padding: 8px 10px 4px; gap: 5px; overflow-x: auto; flex-wrap: nowrap; }
+  body.mode-phone .library.panel .lib-tab { flex: none; padding: 0 10px; height: 28px; }
+
+  /* mini player + dock fixos */
+  body.mode-phone .bar {
+    position: fixed; left: 0; right: 0; bottom: 50px; z-index: 65;
+    height: 48px; padding: 0 9px; gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-top: 1px solid var(--line); background: rgba(8, 8, 10, 0.97);
+  }
+  body.mode-phone .bar .mini-mid { display: none; }
+  body.mode-phone .mini .tm { display: none; }
+  body.mode-phone .mini-cover { width: 30px; height: 30px; }
+  body.mode-phone .mini-meta b { font-size: 11px; }
+  body.mode-phone .mini-meta span { font-size: 9.5px; }
+
+  body.mode-phone.browsing .workspace { height: auto; min-height: 0; }
+  body.mode-phone .browse-view { order: 1; min-height: 0; height: auto; }
+  body.mode-phone .browse-list-host { padding: 12px 12px 70px; }
+  body.mode-phone #browse-view .browse-head { min-height: 210px; padding: 42px 14px 16px; }
+  body.mode-phone #browse-view .browse-top { left: 10px; right: 10px; top: 10px; }
+  body.mode-phone #browse-view .browse-main img { width: 96px; height: 96px; }
+  body.mode-phone #browse-view .section-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  body.mode-phone #browse-view .section-list { grid-template-columns: 1fr; gap: 2px; }
+  body.mode-phone .browse-actions { gap: 6px; }
+  body.mode-phone .browse-add-all { font-size: 10px; padding: 6px 10px; }
+  body.mode-phone .modal-backdrop { padding: 8px; }
+  body.mode-phone .modal { max-width: 100%; max-height: 88vh; overflow: auto; padding: 14px; }
+
+  /* ---------- GUN BAR (janela baixa / ultrawide / landscape phone) ---------- */
+  body.mode-gunbar #app {
+    height: 100vh; min-height: 0; overflow: hidden;
+    grid-template-columns: 1fr; grid-template-rows: 44px minmax(0, 1fr);
+    grid-template-areas: "top" "main"; padding: 0;
+  }
+  body.mode-gunbar .side { display: none !important; }
+  body.mode-gunbar .topbar {
+    height: 44px; min-height: 0; max-height: 44px; padding: 0 7px; gap: 5px;
+    display: flex; align-items: center;
+    background: #050505; border-bottom: 1px solid var(--line);
+  }
+  body.mode-gunbar .top-left { order: 1; flex: none; }
+  body.mode-gunbar .topbar .brand { order: 2; flex: none; gap: 5px; }
+  body.mode-gunbar .brand-gun { height: 23px; }
+  body.mode-gunbar .brand-wm { height: 17px; }
+  body.mode-gunbar .menu-btn { width: 32px; height: 32px; }
+  body.mode-gunbar .menu-btn svg { width: 18px; height: 18px; }
+  body.mode-gunbar .top-right { order: 3; flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+  body.mode-gunbar .top-status, body.mode-gunbar .update-banner { display: none !important; }
+  body.mode-gunbar .search { max-width: none; flex: 1; min-width: 0; gap: 4px; }
+  body.mode-gunbar #q { height: 30px; padding: 0 9px; font-size: 12px; }
+  body.mode-gunbar .search .btn { height: 30px; padding: 0 8px; font-size: 10px; }
+  body.mode-gunbar .lang-btn, body.mode-gunbar .lat-btn, body.mode-gunbar .rec-btn {
+    height: 28px; padding: 0 6px; font-size: 8px; border-radius: 6px; flex: none;
+  }
+  body.mode-gunbar .account-btn { width: 28px; height: 28px; flex: none; }
+
+  body.mode-gunbar .workspace {
+    display: block; height: calc(100vh - 44px - 40px); min-height: 0; overflow: hidden;
+  }
+  body.mode-gunbar .console {
+    height: 100%; min-height: 0; overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(168px, 220px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "deck-a mixer deck-b" "output output output" "eq eq eq";
+    gap: 6px; padding: 6px; align-items: stretch;
+  }
+  body.mode-gunbar .deck {
+    height: 100%; max-height: 100%; align-self: stretch; overflow: hidden;
+    justify-content: center; padding: 6px 8px 7px; gap: 4px; border-radius: 11px;
+  }
+  body.mode-gunbar .deck-head { margin: 0; gap: 5px; align-items: center; }
+  body.mode-gunbar .deck-badge { font-size: 8px; padding: 2px 5px; }
+  body.mode-gunbar .track-title { font-size: 12.5px; }
+  body.mode-gunbar .track-artist { font-size: 9.5px; }
+  body.mode-gunbar .deck-pfl { height: 22px; padding: 0 5px; font-size: 8px; }
+  body.mode-gunbar .deck-fav { font-size: 13px; }
+  body.mode-gunbar .deck-state { font-size: 7.5px; padding: 2px 5px; }
+  body.mode-gunbar .deck-body { gap: 8px; align-items: center; }
+  body.mode-gunbar .platter-wrap { width: 58px; height: 58px; }
+  body.mode-gunbar .deck-controls { gap: 3px; }
+  body.mode-gunbar #elapsed-A, body.mode-gunbar #elapsed-B { font-size: 19px; }
+  body.mode-gunbar #duration-A, body.mode-gunbar #duration-B { font-size: 10px; }
+  body.mode-gunbar .tempo { gap: 0; }
+  body.mode-gunbar .tempo label { font-size: 8px; }
+  body.mode-gunbar .tempo input { height: 12px; }
+  body.mode-gunbar .tempo-range { height: 15px; min-width: 24px; padding: 0 3px; font-size: 7.5px; }
+  body.mode-gunbar .transport { gap: 4px; }
+  body.mode-gunbar .btn-cue, body.mode-gunbar .btn-sync, body.mode-gunbar .btn-play { height: 28px; }
+  body.mode-gunbar .btn-play { width: 42px; font-size: 13px; }
+  body.mode-gunbar .btn-cue { font-size: 9px; }
+  body.mode-gunbar .btn-sync { font-size: 8.5px; }
+  body.mode-gunbar .wave-wrap, body.mode-gunbar .deck-tools, body.mode-gunbar .pads-section { display: none; }
+  body.mode-gunbar .seek-row { margin-top: 0; gap: 4px; }
+  body.mode-gunbar .beat-jump { gap: 2px; }
+  body.mode-gunbar .bj-btn { width: 22px; height: 20px; font-size: 10px; }
+  body.mode-gunbar .bj-size { height: 20px; min-width: 27px; font-size: 8px; }
+
+  /* mixer sempre visível no gunbar */
+  body.mode-gunbar .mixer {
+    grid-area: mixer; display: flex; width: 100%; height: 100%; min-height: 0;
+    padding: 6px 5px; gap: 4px; overflow: hidden; border-radius: 11px;
+  }
+  body.mode-gunbar .mixer-head { height: 14px; }
+  body.mode-gunbar .mixer-badge { font-size: 8px; letter-spacing: 0.08em; }
+  body.mode-gunbar .cache-pill { font-size: 8px; padding: 1px 5px; }
+  body.mode-gunbar .mixer-eq { gap: 3px; }
+  body.mode-gunbar .mixer-eq .eq-group { padding: 3px 2px 2px; border-radius: 5px; }
+  body.mode-gunbar .mixer-eq .eq-title { font-size: 7px; }
+  body.mode-gunbar .mixer-eq .eq-reset { font-size: 6.5px; height: 13px; padding: 0 3px; }
+  body.mode-gunbar .mixer-eq .eq-slider-wrap, body.mode-gunbar .mixer-eq .eq-slider { height: 30px; }
+  body.mode-gunbar .mixer-eq .eq-freq, body.mode-gunbar .mixer-eq .eq-val { font-size: 6.5px; min-width: 12px; }
+  body.mode-gunbar .mixer-channels { min-height: 0; gap: 4px; }
+  body.mode-gunbar .channel { gap: 3px; }
+  body.mode-gunbar .ch-label { font-size: 8px; }
+  body.mode-gunbar .level { min-height: 24px; width: 5px; }
+  body.mode-gunbar .vslider { min-height: 44px; width: 20px; }
+  body.mode-gunbar .vslider::-webkit-slider-thumb { width: 16px; height: 9px; }
+  body.mode-gunbar .ch-val { font-size: 8px; }
+  body.mode-gunbar .xfader-block { padding-top: 1px; }
+  body.mode-gunbar .xf-labels { font-size: 7.5px; margin-bottom: 1px; }
+  body.mode-gunbar .xfader { height: 18px; }
+  body.mode-gunbar .xfader::-webkit-slider-thumb { width: 12px; height: 15px; }
+  body.mode-gunbar .mixer-foot { display: none; }
+
+  /* saídas e EQ compactos, sempre visíveis */
+  body.mode-gunbar .output-rack {
+    grid-area: output; height: 54px; padding: 4px 9px 5px; gap: 3px; border-radius: 10px;
+  }
+  body.mode-gunbar .output-head { gap: 6px; }
+  body.mode-gunbar .output-badge { font-size: 8px; }
+  body.mode-gunbar .output-meta, body.mode-gunbar .output-legend { font-size: 7.5px; }
+  body.mode-gunbar .out-mode { font-size: 7.5px; padding: 1px 6px; }
+  body.mode-gunbar .output-canvas-wrap { min-height: 26px; }
+  body.mode-gunbar .output-scale { font-size: 6.5px; top: 1px; bottom: 1px; }
+  body.mode-gunbar .eq-rack {
+    grid-area: eq; height: 72px; gap: 6px;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 1.15fr);
+  }
+  body.mode-gunbar .rack-card { padding: 4px 7px; border-radius: 10px; }
+  body.mode-gunbar .rack-eq .eq-head, body.mode-gunbar .fx-head, body.mode-gunbar .out-head { margin-bottom: 1px; }
+  body.mode-gunbar .rack-eq .eq-title, body.mode-gunbar .fx-title, body.mode-gunbar .out-title { font-size: 7.5px; letter-spacing: 0.08em; }
+  body.mode-gunbar .rack-eq .eq-reset, body.mode-gunbar .out-enable, body.mode-gunbar .out-help { font-size: 6.5px; height: 13px; padding: 0 4px; }
+  body.mode-gunbar .rack-eq .eq-freq, body.mode-gunbar .rack-eq .eq-val { font-size: 6.5px; min-width: 12px; }
+  body.mode-gunbar .rack-eq .eq-slider-wrap, body.mode-gunbar .rack-eq .eq-slider { height: 24px; }
+  body.mode-gunbar .rack-eq .eq-slider { width: 16px; }
+  body.mode-gunbar .rack-eq .eq-slider::-webkit-slider-thumb { width: 14px; height: 8px; }
+  body.mode-gunbar .fx-hint { font-size: 6.5px; }
+  body.mode-gunbar .fx-row { gap: 2px; }
+  body.mode-gunbar .fx-type, body.mode-gunbar .fx-on { height: 16px; padding: 0 4px; font-size: 6.5px; }
+  body.mode-gunbar .fx-amt { min-width: 26px; height: 10px; }
+  body.mode-gunbar .rack-outputs .out-block { gap: 2px 8px; }
+  body.mode-gunbar .rack-outputs .out-row { grid-template-columns: 32px minmax(0, 1fr); gap: 3px; font-size: 7px; }
+  body.mode-gunbar .rack-outputs .out-row.out-row-vol,
+  body.mode-gunbar .rack-outputs .out-row.out-row-delay,
+  body.mode-gunbar .rack-outputs .out-row.out-row-mix { grid-template-columns: 32px minmax(0, 1fr) 24px; }
+  body.mode-gunbar .rack-outputs .out-row select { height: 16px; font-size: 7px; padding: 0 2px; }
+  body.mode-gunbar .rack-outputs .out-val { font-size: 7px; }
+  body.mode-gunbar .rack-outputs .out-status, body.mode-gunbar .rack-outputs .out-test { display: none; }
+
+  body.mode-gunbar .library.panel { display: none; }
+  body.mode-gunbar .bar { display: none; }
+  body.mode-gunbar .mobile-dock { height: 40px; padding: 3px 5px; }
+  body.mode-gunbar .mobile-dock button { height: 34px; font-size: 7.5px; gap: 1px; }
+  body.mode-gunbar .mobile-dock button i { width: 5px; height: 5px; }
+
+  body.mode-gunbar[data-sheet="library"] .library.panel {
+    display: flex; position: fixed; left: 0; right: 0; top: 44px; bottom: 40px;
+    z-index: 75; height: auto; max-height: none; padding: 0;
+    background: #050505; border-top: 1px solid var(--line-2);
+    border-radius: 0 0 14px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72);
+  }
+
+  /* buscar/view em gunbar */
+  body.mode-gunbar.browsing .workspace { height: calc(100vh - 44px - 40px); overflow: auto; }
+  body.mode-gunbar .browse-view { min-height: 0; height: auto; }
+  body.mode-gunbar #browse-view .browse-head { min-height: 150px; padding: 34px 14px 12px; }
+  body.mode-gunbar #browse-view .browse-top { left: 10px; right: 10px; top: 8px; }
+  body.mode-gunbar #browse-view .browse-main img { width: 74px; height: 74px; }
+  body.mode-gunbar #browse-view .browse-title { font-size: clamp(20px, 4vw, 32px); }
+  body.mode-gunbar .browse-list-host { padding: 10px 14px 60px; }
+  body.mode-gunbar #browse-view .section-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  body.mode-gunbar #browse-view .section-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
+
+  /* janelas gunbar muito baixas: prioriza faders + crossfader */
+  @media (max-height: 440px) {
+    body.mode-gunbar .mixer-head, body.mode-gunbar .mixer-eq { display: none; }
+    body.mode-gunbar .mixer { padding: 4px 4px 5px; }
+    body.mode-gunbar .mixer-channels { gap: 3px; }
+    body.mode-gunbar .vslider { min-height: 34px; }
+    body.mode-gunbar .output-rack { height: 46px; }
+    body.mode-gunbar .eq-rack { height: 64px; }
+    body.mode-gunbar .rack-eq .eq-slider-wrap, body.mode-gunbar .rack-eq .eq-slider { height: 20px; }
+  }
+
+  body.mode-phone .mixer, body.mode-phone .output-rack, body.mode-phone .eq-rack,
+  body.mode-phone .library.panel { scroll-margin-top: 8px; }
+
+  @media (max-width: 700px) {
+    body.mode-gunbar .console { grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr); gap: 4px; padding: 4px; }
+    body.mode-gunbar .deck { padding: 4px 5px 5px; }
+    body.mode-gunbar .platter-wrap { width: 42px; height: 42px; }
+    body.mode-gunbar .deck-body { gap: 5px; }
+    body.mode-gunbar .deck-head { gap: 3px; }
+    body.mode-gunbar .track-title { font-size: 11px; }
+    body.mode-gunbar .track-artist { font-size: 8.5px; }
+    body.mode-gunbar .btn-cue, body.mode-gunbar .btn-sync, body.mode-gunbar .btn-play { height: 26px; }
+    body.mode-gunbar .btn-play { width: 34px; font-size: 12px; }
+    body.mode-gunbar .btn-cue, body.mode-gunbar .btn-sync { padding: 0 3px; font-size: 8px; }
+    body.mode-gunbar .mixer { padding: 4px 3px; }
+    body.mode-gunbar .mixer-channels { gap: 2px; }
+    body.mode-gunbar .ch-label { font-size: 7px; }
+    body.mode-gunbar .xfader { height: 16px; }
+    body.mode-gunbar .xf-labels { font-size: 6.5px; }
+    body.mode-gunbar .bj-btn { width: 18px; }
+    body.mode-gunbar .bj-size { min-width: 22px; }
+  }
+  @media (max-width: 620px) {
+    body.mode-gunbar .deck-state, body.mode-gunbar .deck-pfl, body.mode-gunbar .deck-fav { display: none; }
+  }
+
+  @media (max-width: 420px) {
+    body.mode-phone .deck-body { gap: 8px; }
+    body.mode-phone .platter-wrap { width: 88px; height: 88px; }
+    body.mode-phone .deck-controls { gap: 5px; }
+    body.mode-phone .transport { gap: 5px; }
+    body.mode-phone .btn-cue, body.mode-phone .btn-sync, body.mode-phone .btn-play { height: 40px; }
+    body.mode-phone .btn-play { width: 50px; }
+    body.mode-phone .mobile-dock button { font-size: 7.5px; letter-spacing: 0.04em; }
+  }
+  @media (max-width: 320px) {
+    body.mode-phone .platter-wrap { width: 78px; height: 78px; }
+    body.mode-phone .deck { padding: 7px 8px; }
+    body.mode-phone .mobile-dock button { font-size: 6.8px; letter-spacing: 0; }
+    body.mode-phone .lib-tab { padding: 0 7px; font-size: 10px; }
+  }
 </style>
 </head>
 <body>
@@ -10758,6 +11150,210 @@
   applySize(32);
   loadSize();
   window.gunCursor = { setSize: applySize, refresh: loadSize };
+})();
+</script>
+<script>
+(function () {
+  if (window.__gunResponsive) return;
+  window.__gunResponsive = true;
+
+  var body = document.body;
+  var dock = document.createElement('nav');
+  dock.id = 'mobile-dock';
+  dock.className = 'mobile-dock';
+  dock.setAttribute('aria-label', 'Navegação compacta do gUn');
+
+  var tabs = [
+    { id: 'decks', label: 'DECKS' },
+    { id: 'mixer', label: 'MIXER' },
+    { id: 'output', label: 'SAÍDAS' },
+    { id: 'eq', label: 'EQ' },
+    { id: 'library', label: 'BIBLIO' }
+  ];
+  tabs.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.nav = t.id;
+    b.innerHTML = '<i aria-hidden="true"></i><span>' + t.label + '</span>';
+    b.setAttribute('aria-label', t.label);
+    dock.appendChild(b);
+  });
+  document.body.appendChild(dock);
+
+  var backdrop = document.createElement('div');
+  backdrop.id = 'sheet-backdrop';
+  document.body.appendChild(backdrop);
+
+  // faixa compacta de faders sempre visível no phone (sincronizada com o mixer real)
+  var strip = document.createElement('div');
+  strip.id = 'mobile-fader-strip';
+  strip.className = 'mobile-fader-strip';
+  strip.setAttribute('aria-label', 'Faders A, B, master e crossfader');
+  var stripDefs = [
+    { src: 'fader-A', cls: 'mfs-a', label: 'A', min: 0, max: 1, step: 0.01 },
+    { src: 'fader-B', cls: 'mfs-b', label: 'B', min: 0, max: 1, step: 0.01 },
+    { src: 'master', cls: 'mfs-m', label: 'MST', min: 0, max: 1, step: 0.01 },
+    { src: 'xfader', cls: 'mfs-x', label: 'XF', min: -1, max: 1, step: 0.01 }
+  ];
+  var stripInputs = {};
+  stripDefs.forEach(function (def) {
+    var lab = document.createElement('label');
+    lab.className = def.cls;
+    var sp = document.createElement('span');
+    sp.textContent = def.label;
+    var inp = document.createElement('input');
+    inp.type = 'range';
+    inp.min = String(def.min); inp.max = String(def.max); inp.step = String(def.step);
+    inp.setAttribute('aria-label', def.label);
+    inp.dataset.src = def.src;
+    stripInputs[def.src] = inp;
+    lab.appendChild(sp); lab.appendChild(inp);
+    strip.appendChild(lab);
+  });
+  document.body.appendChild(strip);
+
+  function pairSlider(srcId) {
+    var real = document.getElementById(srcId);
+    var mini = stripInputs[srcId];
+    if (!real || !mini) return;
+    mini.value = real.value;
+    mini.addEventListener('input', function () {
+      real.value = mini.value;
+      real.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    real.addEventListener('input', function () { mini.value = real.value; });
+    real.addEventListener('change', function () { mini.value = real.value; });
+  }
+  pairSlider('fader-A'); pairSlider('fader-B'); pairSlider('master'); pairSlider('xfader');
+
+  var activeTab = 'decks';
+
+  function currentSheet() { return body.getAttribute('data-sheet') || ''; }
+
+  function syncDock() {
+    var s = currentSheet();
+    var mode = body.dataset.layout;
+    var btns = dock.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      var id = btns[i].dataset.nav;
+      var on = (s === 'library') ? (id === 'library') : (id === activeTab);
+      btns[i].classList.toggle('on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    body.classList.toggle('sheet-open', s === 'library' && (mode === 'phone' || mode === 'gunbar'));
+  }
+
+  function openLibrary() {
+    var mode = body.dataset.layout;
+    if (mode !== 'phone' && mode !== 'gunbar') return;
+    body.setAttribute('data-sheet', 'library');
+    syncDock();
+  }
+
+  function closeSheet() {
+    body.removeAttribute('data-sheet');
+    body.classList.remove('sheet-open');
+    syncDock();
+  }
+
+  function scrollToSection(name) {
+    var sel = name === 'decks' ? '.console'
+      : name === 'mixer' ? '.mixer'
+      : name === 'output' ? '.output-rack'
+      : name === 'eq' ? '.eq-rack'
+      : '.library.panel';
+    var el = document.querySelector(sel);
+    if (!el) return;
+    var behavior = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
+    try { el.scrollIntoView({ behavior: behavior, block: name === 'decks' ? 'start' : 'start' }); }
+    catch (e) { el.scrollIntoView(); }
+  }
+
+  function activate(name) {
+    activeTab = name;
+    syncDock();
+  }
+
+  dock.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('button[data-nav]') : null;
+    if (!btn) return;
+    var name = btn.dataset.nav;
+    var mode = body.dataset.layout;
+    if (mode !== 'phone' && mode !== 'gunbar') return;
+    closeSheet();
+    activate(name);
+    if (name === 'library') {
+      if (mode === 'phone') scrollToSection('library');
+      else openLibrary();
+      return;
+    }
+    if (name === 'decks') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (mode === 'phone') scrollToSection(name);
+    // no gunbar todos ficam visíveis na mesma tela; o destaque do dock já indica a seção
+  });
+
+  backdrop.addEventListener('click', closeSheet);
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && body.classList.contains('sheet-open')) closeSheet();
+  });
+
+  function applyMode() {
+    var w = window.innerWidth || document.documentElement.clientWidth || 1280;
+    var h = window.innerHeight || document.documentElement.clientHeight || 720;
+    var aspect = w / Math.max(1, h);
+    var gunbar = (h <= 520 && w >= 560) || (aspect >= 2.6 && h <= 700);
+    var phone = !gunbar && (w <= 640 || (aspect <= 0.78 && w <= 700));
+    var mode = gunbar ? 'gunbar' : phone ? 'phone' : 'desktop';
+    if (body.dataset.layout !== mode) {
+      body.dataset.layout = mode;
+      body.classList.toggle('mode-gunbar', gunbar);
+      body.classList.toggle('mode-phone', phone);
+      if (mode === 'desktop') closeSheet();
+      syncDock();
+    }
+  }
+
+  var raf = 0;
+  function schedule() {
+    if (raf) return;
+    raf = requestAnimationFrame(function () { raf = 0; applyMode(); });
+  }
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', schedule);
+
+  // hamburger: no compacto abre/fecha a biblioteca em overlay (única capa sobre os faders)
+  var menuBtn = document.getElementById('menu-btn');
+  if (menuBtn) {
+    menuBtn.addEventListener('click', function () {
+      var mode = body.dataset.layout;
+      if (mode === 'phone' || mode === 'gunbar') {
+        if (currentSheet() === 'library') closeSheet();
+        else openLibrary();
+      }
+    });
+  }
+
+  // busca no topo: no phone rola até a biblioteca; no gunbar abre o overlay
+  var searchForm = document.getElementById('search-form');
+  if (searchForm) {
+    searchForm.addEventListener('submit', function () {
+      var mode = body.dataset.layout;
+      if (mode === 'phone') { activeTab = 'library'; closeSheet(); syncDock(); scrollToSection('library'); }
+      else if (mode === 'gunbar') openLibrary();
+    });
+  }
+
+  applyMode();
+  window.gunResponsive = {
+    applyMode: applyMode,
+    openLibrary: openLibrary,
+    closeSheet: closeSheet,
+    currentMode: function () { return body.dataset.layout || 'desktop'; }
+  };
 })();
 </script>
 </body>
