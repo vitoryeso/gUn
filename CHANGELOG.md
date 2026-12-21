@@ -2,9 +2,7 @@
 
 Todas as mudanças relevantes do gUn. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); a versão canônica fica em [`VERSION`](VERSION).
 
-## [Unreleased] — 1.4.0 (2026-12-20)
-
-Esta seção corresponde ao `VERSION` 1.4.0 (builds e instaladores já saem como 1.4.0; a tag/release no GitHub ainda não foi publicada).
+## [1.4.0] — 2026-12-20
 
 ### Adicionado
 
