@@ -379,6 +379,14 @@ Cookies só por ambiente continuam disponíveis para o resolvedor, sem UI de imp
 
 ## Auto-update e modo LAN
 
+- **Atualização local (Windows/xmain):** `tools\update_local.ps1` substitui `%LOCALAPPDATA%\Programs\gUn\gUn.exe` e a cópia do Desktop (quando existe) pelo `desktop\dist\gUn.exe`, com backup em `%LOCALAPPDATA%\gUn\updates\previous\`, verificação SHA-256 e restauração automática se o app novo não abrir. Uso típico:
+   ```powershell
+   cd C:\Users\vitor\world\gUn
+   .\tools\update_local.ps1              # copia dist\gUn.exe, encerra, troca e relança
+   .\tools\update_local.ps1 -Build       # roda desktop\build.ps1 antes
+   .\tools\update_local.ps1 -NoRestart   # só troca os arquivos
+   ```
+   O script encerra processos `gUn` antes da troca, preserva `%APPDATA%\gUn` e `%LOCALAPPDATA%\gUn\webview` e aceita `-Source`, `-InstallDir`, `-DesktopExe` e `-BackupDir` para testes isolados.
 - **Verificação de versão:** `GET /api/update` lê `VERSION`, consulta `https://api.github.com/repos/vitoryeso/gUn/releases/latest` com timeout de 4 s, guarda o resultado em memória e em disco por ~6 h (`%LOCALAPPDATA%\gUn\update_cache.json` no Windows; `~/.cache/gUn/update_cache.json` no Linux) e devolve `{current, latest, url, behind}`. Defina `GUN_UPDATE_CHECK=0` para desligar a consulta (retorna `behind: false`). A topbar mostra um aviso discreto e clicável quando `behind` é verdadeiro; sem backend (web estática) o aviso simplesmente não aparece.
 - **Modo LAN (opt-in):** o padrão continua sendo `127.0.0.1` sem autenticação. Com `--lan`, o servidor escuta em `0.0.0.0` e exige um token simples (`--token`, `GUN_LAN_TOKEN` ou um token aleatório impresso ao subir):
 
