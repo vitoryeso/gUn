@@ -81,45 +81,42 @@ jobs:
           ref: ${{ inputs.tag || github.ref_name }}
       - name: Tag must match VERSION
         run: test "v$(tr -d '[:space:]' < VERSION)" = "$RELEASE_TAG"
-      - name: Build Linux artifacts in Ubuntu 26.10 container
+      - name: Install toolchain
         run: |
-          docker run --rm -i \
-            -v "$GITHUB_WORKSPACE:/work" -w /work \
-            ubuntu:26.10 bash -s <<'EOF'
-          set -euo pipefail
-          apt-get update -qq
-          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
-            curl ca-certificates clang lld dpkg-dev fakeroot rpm jq git xz-utils desktop-file-utils >/dev/null
-          curl -fsSL https://ship-lang.dev/releases.json -o /tmp/ship-rel.json
-          file="$(jq -r '.artifacts[] | select(.target=="linux-amd64") | .file' /tmp/ship-rel.json)"
-          sha="$(jq -r '.artifacts[] | select(.target=="linux-amd64") | .sha256' /tmp/ship-rel.json)"
-          curl -fsSL "https://ship-lang.dev/downloads/$file" -o /tmp/ship.tar.gz
-          echo "$sha  /tmp/ship.tar.gz" | sha256sum -c -
-          mkdir -p /opt/ship
-          tar -xzf /tmp/ship.tar.gz -C /opt/ship
-          chmod +x /opt/ship/*
-          export PATH="/opt/ship:$PATH"
-          ship check -t @live apps/gUn
+          sudo apt-get update
+          sudo apt-get install -y clang lld dpkg-dev fakeroot rpm shellcheck
+      - name: Install pinned Ship toolchain (glibc 2.34 compatible)
+        run: |
+          curl -fsSL "https://github.com/vitoryeso/gUn/releases/download/ship-toolchain/ship-linux-amd64-glibc234.tar.gz" -o /tmp/ship.tar.gz
+          echo "e9bf9bc9fecf565c6953971d8f13f7c68e4263c8d9edd2c81ca4607571c2c613  /tmp/ship.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin" "$HOME/ship"
+          tar -xzf /tmp/ship.tar.gz -C "$HOME/ship"
+          chmod +x "$HOME/ship"/*
+          find "$HOME/ship" -maxdepth 1 -type f -perm -111 -exec ln -sf {} "$HOME/.local/bin/" \;
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Check Ship app
+        run: ship check apps/gUn@live
+      - name: Build gUn Linux binary
+        run: |
           mkdir -p build
-          ship build -t @live apps/gUn --profile release -o build/gUn
+          ship build apps/gUn@live --release -o build/gUn
           echo "gUn GLIBC versions: $(strings build/gUn | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -3 | tr '\n' ' ')"
-          bash linux/build_linux_packages.sh --binary build/gUn
-          bash linux/build_appimage.sh --binary build/gUn
+      - name: Build deb and rpm
+        run: bash linux/build_linux_packages.sh --binary build/gUn
+      - name: Build AppImage
+        run: bash linux/build_appimage.sh --binary build/gUn
+      - name: Build Linux tarball
+        run: |
           version="$(tr -d '[:space:]' < VERSION)"
-          stage="/tmp/gUn-v${version}-linux-x86_64"
-          rm -rf "$stage"
-          mkdir -p "$stage/tools"
+          stage="$(mktemp -d)/gUn-v${version}-linux-x86_64"
+          mkdir -p "$stage/tools" dist/linux
           install -m 0755 build/gUn "$stage/gUn"
           install -m 0644 README.md LATENCY.md CHANGELOG.md LICENSE "$stage/"
           install -m 0644 tools/calibrate_pfl_loopback.py "$stage/tools/"
-          tar -C /tmp -czf "dist/linux/gUn-v${version}-linux-x86_64.tar.gz" "gUn-v${version}-linux-x86_64"
-          EOF
-      - name: Fix workspace ownership
-        run: sudo chown -R "$(id -u):$(id -g)" build dist
+          tar -C "$(dirname "$stage")" -czf "dist/linux/gUn-v${version}-linux-x86_64.tar.gz" "$(basename "$stage")"
       - name: Build Flatpak (best effort)
         continue-on-error: true
         run: |
-          sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
