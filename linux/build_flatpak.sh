@@ -85,6 +85,10 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$OUT"
 REPO="$WORK/repo"
 BUILD_DIR="$WORK/build"
+if command -v ostree >/dev/null 2>&1; then
+    ostree init --repo="$REPO" --mode=archive
+    ostree config --repo="$REPO" set core.min-free-space-percent 1
+fi
 flatpak-builder --force-clean --state-dir="$WORK/state" --repo="$REPO" "$BUILD_DIR" \
     "$MANIFEST_DIR/io.github.vitoryeso.gUn.yml"
 
