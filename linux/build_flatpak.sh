@@ -94,6 +94,6 @@ flatpak-builder --force-clean --state-dir="$WORK/state" --repo="$REPO" "$BUILD_D
 
 BUNDLE="$OUT/gUn-${VERSION}.flatpak"
 rm -f "$BUNDLE"
-flatpak build-bundle "$REPO" "$BUNDLE" "$APP_ID" gUn
+flatpak build-bundle "$REPO" "$BUNDLE" "$APP_ID" master
 echo "Flatpak: $BUNDLE"
 sha256sum "$BUNDLE"
