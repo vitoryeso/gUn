@@ -14,6 +14,9 @@ finish-args:
 modules:
   - name: gUn
     buildsystem: simple
+    build-options:
+      strip: false
+      no-debuginfo: true
     build-commands:
       - install -Dm755 files/gUn /app/libexec/gUn/gUn
       - install -Dm755 files/gUn-launcher /app/bin/gUn-launcher
