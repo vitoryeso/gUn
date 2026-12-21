@@ -645,7 +645,6 @@
   @media (max-width: 1600px) {
     #app { --side-w: 176px; --panel-w: 328px; --mixer-w: 214px; }
   }
-  body.browsing #app { --panel-w: 0px; }
   body { overflow: hidden; background: #030303; }
   .topbar {
     grid-area: top; height: 100%; padding: 0 14px; gap: 12px; margin: 0;
@@ -804,54 +803,58 @@
   }
   .remove-queue:hover { color: var(--danger); border-color: var(--danger); }
 
-  /* full-page browse / artist */
-  .browse-view { display: none; grid-column: 1 / -1; grid-row: 1; min-height: 0; overflow: auto; background: var(--bg); }
-  body.browsing .workspace { grid-template-columns: minmax(0, 1fr); }
-  body.browsing .console, body.browsing .library.panel { display: none; }
-  body.browsing .browse-view { display: block; }
+  /* browse (artista/álbum/playlist) dentro do painel lateral direito */
+  .browse-view { display: none; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; background: var(--bg); }
+  body.browsing .library.panel > .panel-tabs,
+  body.browsing .library.panel > .panel-pane { display: none; }
+  body.browsing .library.panel > .browse-view { display: flex; }
   #browse-view .browse-head {
-    position: relative; min-height: 310px; margin: 0; padding: 42px 42px 28px;
+    position: relative; flex: none; min-height: 0; margin: 0; padding: 44px 12px 12px;
     border: 0; border-radius: 0; background: #08080a; overflow: hidden;
-    display: flex; flex-direction: column; justify-content: flex-end; gap: 12px;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 8px;
   }
   #browse-view .browse-head::after {
     background: linear-gradient(180deg, rgba(3, 3, 3, 0.08) 0%, rgba(3, 3, 3, 0.72) 58%, #030303 100%);
   }
   #browse-view .browse-bg-img { filter: blur(9px) saturate(0.85); opacity: 0.38; inset: -12%; width: 124%; height: 124%; }
-  #browse-view .browse-top { position: absolute; top: 18px; left: 28px; right: 28px; z-index: 3; }
-  #browse-view .back-btn { width: 34px; height: 34px; border-radius: 50%; background: #111113; }
+  #browse-view .browse-top { position: absolute; top: 8px; left: 10px; right: 10px; z-index: 3; }
+  #browse-view .back-btn {
+    width: auto; height: 30px; padding: 0 11px; border-radius: 999px; background: #111113;
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+  }
   #browse-view .browse-kind { background: rgba(0, 0, 0, 0.45); }
-  #browse-view .browse-main { gap: 20px; align-items: flex-end; }
-  #browse-view .browse-main img { width: 150px; height: 150px; border-radius: 6px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65); }
+  #browse-view .browse-main { gap: 11px; align-items: center; }
+  #browse-view .browse-main img { width: 72px; height: 72px; border-radius: 6px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65); }
   #browse-view .browse-head.kind-artist .browse-main img { border-radius: 50%; }
-  #browse-view .browse-title { font-size: clamp(30px, 4vw, 52px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.02; }
-  #browse-view .browse-sub { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
-  #browse-view .browse-chips { margin-top: 8px; gap: 6px; }
-  #browse-view .browse-chip { font-size: 10px; background: rgba(0, 0, 0, 0.35); color: var(--muted); }
-  .browse-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  #browse-view .browse-title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; }
+  #browse-view .browse-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  #browse-view .browse-chips { margin-top: 6px; gap: 4px; }
+  #browse-view .browse-chip { font-size: 9.5px; background: rgba(0, 0, 0, 0.35); color: var(--muted); }
+  .browse-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .browse-add-all {
     border: 1px solid var(--line-2); background: rgba(229, 45, 59, 0.12);
-    color: var(--fg); border-radius: 999px; padding: 7px 12px;
-    font-size: 11px; font-weight: 700; letter-spacing: 0.02em; max-width: 100%;
+    color: var(--fg); border-radius: 999px; padding: 5px 9px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.02em; max-width: 100%;
   }
   .browse-add-all:hover { border-color: var(--accent); background: rgba(229, 45, 59, 0.22); }
-  #browse-view .browse-desc { max-height: 92px; background: rgba(12, 12, 14, 0.58); border-color: var(--line); color: var(--muted); font-size: 11.5px; }
-  #browse-view .browse-desc-toggle { color: var(--fg); }
-  .browse-list-host { padding: 14px 42px 70px; max-width: 1500px; }
+  #browse-view .browse-desc { max-height: 70px; background: rgba(12, 12, 14, 0.58); border-color: var(--line); color: var(--muted); font-size: 10.5px; padding: 6px 8px; }
+  #browse-view .browse-desc-toggle { color: var(--fg); font-size: 9.5px; }
+  .browse-list-host { flex: 1; min-height: 0; overflow: auto; padding: 10px 10px 24px; scrollbar-width: thin; }
   body.browsing #browse-view #results { display: block; overflow: visible; min-height: 0; flex: none; }
-  #browse-view .browse-section { margin-bottom: 24px; }
-  #browse-view .sec-title { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+  #browse-view .browse-section { margin-bottom: 16px; }
+  #browse-view .sec-title { font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
   #browse-view .sec-count { color: var(--dim); }
-  #browse-view .sec-head { margin-bottom: 9px; }
-  #browse-view .section-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 28px; }
-  #browse-view .section-grid { grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 16px; }
-  #browse-view .result { padding: 6px 8px; border-radius: 6px; }
+  #browse-view .sec-head { margin-bottom: 6px; }
+  #browse-view .section-list { display: flex; flex-direction: column; gap: 2px; }
+  #browse-view .section-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  #browse-view .result { padding: 4px 5px; border-radius: 6px; grid-template-columns: 40px minmax(0, 1fr) auto; }
+  #browse-view .result.has-index { grid-template-columns: 18px 40px minmax(0, 1fr) auto; }
   #browse-view .result:hover { background: rgba(255, 255, 255, 0.055); }
-  #browse-view .result img { width: 46px; height: 46px; }
-  #browse-view .result.card { padding: 0; background: transparent; border: 0; }
+  #browse-view .result img { width: 40px; height: 40px; }
+  #browse-view .result.card { padding: 0; background: transparent; border: 0; grid-template-columns: minmax(0, 1fr); }
   #browse-view .result.card > img { width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 6px; }
-  #browse-view .result.card .card-body { padding: 6px 2px 0; }
-  #browse-view .result.card .r-title { font-size: 13px; font-weight: 500; }
+  #browse-view .result.card .card-body { padding: 5px 2px 0; }
+  #browse-view .result.card .r-title { font-size: 12px; font-weight: 500; }
 
   /* decks */
   .deck { padding: 9px 11px; gap: 5px; border-radius: 12px; overflow: hidden; container-type: inline-size; }
@@ -1120,7 +1123,6 @@
     .console { order: 1; height: auto; overflow: visible; grid-template-rows: auto auto auto; }
     .library.panel { order: 2; height: 420px; border-left: 0; border-top: 1px solid var(--line); }
     .deck, .mixer { height: auto; }
-    .browse-view { order: 1; min-height: 70vh; }
     .bar { position: sticky; bottom: 0; z-index: 20; }
   }
 
@@ -1147,12 +1149,10 @@
     .bar .mini-mid { display: none; }
     .mini .tm { display: none; }
     .mini-cover { width: 28px; height: 28px; }
-    .browse-list-host { padding: 12px 16px 60px; }
-    #browse-view .browse-head { min-height: 220px; padding: 34px 16px 18px; }
-    #browse-view .browse-top { left: 14px; right: 14px; top: 12px; }
-    #browse-view .browse-main img { width: 104px; height: 104px; }
-    #browse-view .browse-title { font-size: clamp(24px, 7vw, 40px); }
-    #browse-view .section-list { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    #browse-view .browse-head { padding: 42px 10px 10px; }
+    #browse-view .browse-top { left: 8px; right: 8px; top: 8px; }
+    #browse-view .browse-main img { width: 64px; height: 64px; }
+    #browse-view .browse-title { font-size: 18px; }
     .modal-backdrop { padding: 10px; }
     .modal { padding: 14px; border-radius: 12px; }
   }
@@ -1511,13 +1511,11 @@
   body.mode-phone .mini-meta span { font-size: 9.5px; }
 
   body.mode-phone.browsing .workspace { height: auto; min-height: 0; }
-  body.mode-phone .browse-view { order: 1; min-height: 0; height: auto; }
-  body.mode-phone .browse-list-host { padding: 12px 12px 70px; }
-  body.mode-phone #browse-view .browse-head { min-height: 210px; padding: 42px 14px 16px; }
-  body.mode-phone #browse-view .browse-top { left: 10px; right: 10px; top: 10px; }
-  body.mode-phone #browse-view .browse-main img { width: 96px; height: 96px; }
-  body.mode-phone #browse-view .section-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
-  body.mode-phone #browse-view .section-list { grid-template-columns: 1fr; gap: 2px; }
+  body.mode-phone .browse-list-host { padding: 8px 10px 70px; }
+  body.mode-phone #browse-view .browse-head { padding: 42px 10px 10px; }
+  body.mode-phone #browse-view .browse-top { left: 8px; right: 8px; top: 8px; }
+  body.mode-phone #browse-view .browse-main img { width: 64px; height: 64px; }
+  body.mode-phone #browse-view .section-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
   body.mode-phone .browse-actions { gap: 6px; }
   body.mode-phone .browse-add-all { font-size: 10px; padding: 6px 10px; }
   body.mode-phone .modal-backdrop { padding: 8px; }
@@ -1667,17 +1665,19 @@
     background: #050505; border-top: 1px solid var(--line-2);
     border-radius: 0 0 14px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.72);
   }
-
-  /* buscar/view em gunbar */
-  body.mode-gunbar.browsing .workspace { height: calc(100vh - 44px - 40px); overflow: auto; }
-  body.mode-gunbar .browse-view { min-height: 0; height: auto; }
-  body.mode-gunbar #browse-view .browse-head { min-height: 150px; padding: 34px 14px 12px; }
-  body.mode-gunbar #browse-view .browse-top { left: 10px; right: 10px; top: 8px; }
-  body.mode-gunbar #browse-view .browse-main img { width: 74px; height: 74px; }
-  body.mode-gunbar #browse-view .browse-title { font-size: clamp(20px, 4vw, 32px); }
-  body.mode-gunbar .browse-list-host { padding: 10px 14px 60px; }
-  body.mode-gunbar #browse-view .section-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
-  body.mode-gunbar #browse-view .section-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
+  /* browse em gunbar: gaveta lateral à direita, mantém os decks visíveis */
+  body.mode-gunbar.browsing .library.panel {
+    display: flex; position: fixed; right: 0; top: 44px; bottom: 40px; left: auto;
+    width: min(420px, 100%); z-index: 75; height: auto; max-height: none; padding: 0;
+    background: #050505; border-top: 1px solid var(--line-2); border-left: 1px solid var(--line-2);
+    border-radius: 0 0 0 14px; box-shadow: -18px 18px 50px rgba(0, 0, 0, 0.72);
+  }
+  body.mode-gunbar .browse-list-host { padding: 8px 10px 30px; }
+  body.mode-gunbar #browse-view .browse-head { padding: 38px 10px 8px; }
+  body.mode-gunbar #browse-view .browse-top { left: 8px; right: 8px; top: 6px; }
+  body.mode-gunbar #browse-view .browse-main img { width: 56px; height: 56px; }
+  body.mode-gunbar #browse-view .browse-title { font-size: 16px; }
+  body.mode-gunbar #browse-view .section-grid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 
   /* janelas gunbar muito baixas: prioriza faders + crossfader */
   @media (max-height: 440px) {
@@ -1830,6 +1830,10 @@
         </div>
         <div class="library-hint">Adicione músicas pelo <b>＋</b> dos resultados. Sets salvos ficam na barra lateral; clique num set para carregá-lo em A SEGUIR.</div>
       </div>
+      <section class="browse-view" id="browse-view" aria-label="Explorar">
+        <div id="browse-head" class="browse-head hidden"></div>
+        <div id="browse-list-host" class="browse-list-host"></div>
+      </section>
     </aside>
 
     <section class="console">
@@ -2102,11 +2106,6 @@
           </div>
         </div>
       </article>
-    </section>
-
-    <section class="browse-view" id="browse-view" aria-label="Explorar">
-      <div id="browse-head" class="browse-head hidden"></div>
-      <div id="browse-list-host" class="browse-list-host"></div>
     </section>
   </main>
 
@@ -8976,8 +8975,8 @@
     var back = document.createElement('button');
     back.type = 'button';
     back.className = 'back-btn';
-    back.textContent = '←';
-    back.title = 'Voltar';
+    back.textContent = '← Voltar';
+    back.title = 'Voltar para a biblioteca';
     back.addEventListener('click', closeBrowse);
     var kindPill = document.createElement('span');
     kindPill.className = 'browse-kind';
