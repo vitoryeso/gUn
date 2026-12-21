@@ -88,15 +88,10 @@ jobs:
       - name: Install pinned Ship toolchain (glibc 2.34 compatible)
         run: |
           curl -fsSL "https://github.com/vitoryeso/gUn/releases/download/ship-toolchain/ship-linux-amd64-glibc234.tar.gz" -o /tmp/ship.tar.gz
-          echo "206f911fc97795c59ea2fe74d968149ac262afc70b36452f8d1635f7cc588709  /tmp/ship.tar.gz" | sha256sum -c -
-          mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/ship" "$HOME/ship"
-          tar -xzf /tmp/ship.tar.gz -C "$HOME/ship"
-          chmod +x "$HOME/ship/ship" "$HOME/ship/ship-serve" "$HOME/ship/shipc"
-          ln -sf "$HOME/ship/ship" "$HOME/.local/bin/ship"
-          ln -sf "$HOME/ship/ship-serve" "$HOME/.local/bin/ship-serve"
-          ln -sf "$HOME/ship/shipc" "$HOME/.local/bin/shipc"
-          ln -sf "$HOME/ship/ship-std.headers" "$HOME/.local/bin/ship-std.headers"
-          ln -sf "$HOME/ship/ship-std.headers" "$HOME/.local/lib/ship/ship-std.headers"
+          echo "1f2314c8734f255049982ef9139cd6620747cada088ac9e73ba4b8c4570a00aa  /tmp/ship.tar.gz" | sha256sum -c -
+          mkdir -p "$HOME/.local"
+          tar -xzf /tmp/ship.tar.gz -C "$HOME/.local"
+          chmod +x "$HOME/.local/bin/ship" "$HOME/.local/bin/ship-serve" "$HOME/.local/bin/shipc"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Check Ship app
         run: ship check apps/gUn@live
