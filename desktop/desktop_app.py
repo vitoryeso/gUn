@@ -97,12 +97,14 @@ def main(argv=None):
         min_size=(280, 260),
         background_color="#07090f",
     )
+    icon_path = _base_dir() / "web" / "favicon.ico"
     try:
         webview.start(
             debug=args.debug,
             gui="edgechromium" if sys.platform == "win32" else None,
             private_mode=False,
             storage_path=_storage_dir(),
+            icon=str(icon_path) if icon_path.is_file() else None,
         )
     finally:
         httpd.shutdown()
