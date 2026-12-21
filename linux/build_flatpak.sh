@@ -84,7 +84,7 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$OUT"
 REPO="$WORK/repo"
 BUILD_DIR="$WORK/build"
-flatpak-builder --force-clean --repo="$REPO" "$BUILD_DIR" \
+flatpak-builder --force-clean --state-dir="$WORK/state" --repo="$REPO" "$BUILD_DIR" \
     "$MANIFEST_DIR/io.github.vitoryeso.gUn.yml"
 
 BUNDLE="$OUT/gUn-${VERSION}.flatpak"
