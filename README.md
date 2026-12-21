@@ -141,7 +141,7 @@ Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/ico
 
 | Região | Conteúdo |
 |---|---|
-| Topbar | Hamburger (recolhe/expande a lateral), logo gUn, busca, status, **PROVA** e botão de **Conta** (login Google OAuth) |
+| Topbar | Hamburger (recolhe/expande a lateral), logo gUn, busca, status, aviso de **nova versão** (quando há update), botão **PT/EN**, **PROVA** e botão de **Conta** (login Google OAuth) |
 | Sidebar | **Controladora**, **Explorar**, **Biblioteca**, botão **+ Novo set** e atalhos Favoritos/Recentes + sets salvos |
 | Controladora | Deck A · mixer estreito (EQ 3 bandas por deck embutido, faders, crossfader) · Deck B; abaixo **MASTER OUTPUT** e rack **MASTER EQ + SAÍDAS** |
 | Painel direito | Abas **BIBLIOTECA** (busca e listas) e **A SEGUIR** (fila de preparação, contador no badge) |
@@ -331,6 +331,7 @@ Cookies só por ambiente continuam disponíveis para o resolvedor, sem UI de imp
 | `POST /api/account/logout` | **Desktop:** remove o token OAuth local e volta ao modo anônimo |
 | `GET /api/account/playlists` | **Desktop (conectado):** playlists da conta Google via YouTube Data API v3 → array de itens `kind:"playlist", source:"google"` |
 | `GET /api/account/playlists/{id}` | **Desktop (conectado):** detalhe da playlist com `tracks` (título, artista, duração, thumb) |
+| `GET /api/update` | Versão e atualização: `{current, latest, url, behind}` (GitHub releases/latest, cache ~6 h, timeout curto; `GUN_UPDATE_CHECK=0` desliga) |
 
 ### Backend de browse
 
@@ -375,6 +376,24 @@ Cookies só por ambiente continuam disponíveis para o resolvedor, sem UI de imp
 - A análise baixa o arquivo de áudio inteiro do proxy; faixas longas ou CDN lento atrasam a exibição do BPM/waveform (a reprodução não espera pela análise). Ainda não há detecção de tonalidade, waveform variável/zoom configurável ou scratch com som (o arrasto do platter/waveform faz seek). O SYNC usa BPM/fase da análise estimada (sem detecção de downbeat) e aceita diferenças de até ±50% (faixa ampliada automaticamente), alterando também o tom da faixa conforme o pitch aplicado.
 - Tempo/pitch altera `playbackRate` (sem time-stretch/keylock de qualidade DJ).
 - A versão do cliente InnerTube usada está fixa em `Search.search_context` (`clientVersion`); se o YouTube mudar, atualize.
+
+## Auto-update e modo LAN
+
+- **Verificação de versão:** `GET /api/update` lê `VERSION`, consulta `https://api.github.com/repos/vitoryeso/gUn/releases/latest` com timeout de 4 s, guarda o resultado em memória e em disco por ~6 h (`%LOCALAPPDATA%\gUn\update_cache.json` no Windows; `~/.cache/gUn/update_cache.json` no Linux) e devolve `{current, latest, url, behind}`. Defina `GUN_UPDATE_CHECK=0` para desligar a consulta (retorna `behind: false`). A topbar mostra um aviso discreto e clicável quando `behind` é verdadeiro; sem backend (web estática) o aviso simplesmente não aparece.
+- **Modo LAN (opt-in):** o padrão continua sendo `127.0.0.1` sem autenticação. Com `--lan`, o servidor escuta em `0.0.0.0` e exige um token simples (`--token`, `GUN_LAN_TOKEN` ou um token aleatório impresso ao subir):
+
+```sh
+python desktop/desktop_app.py --lan --port 8787
+# ou só o servidor:
+python desktop/backend.py --lan --port 8787
+# saída: http://<ip-da-lan>:8787/?t=<token>
+```
+
+Abra a URL com `?t=<token>` (o servidor grava o cookie `gun_lan` HttpOnly/SameSite=Lax e exige esse token/cookie em todas as rotas e `/api/*`; sem token a resposta é `401`). O token não é enviado a serviços externos. Em rede confiável, libere a porta no firewall apenas na sub-rede local (ex.: `sudo ufw allow from 192.168.0.0/16 to any port 8787 proto tcp` ou `New-NetFirewallRule -DisplayName "gUn LAN" -Direction Inbound -LocalPort 8787 -Protocol TCP -Action Allow` no Windows) e **não** exponha a porta na internet — o modo LAN não tem TLS.
+
+## Idioma e acessibilidade
+
+A UI tem um botão **PT/EN** na topbar (persistido em `localStorage gun.lang.v1`; padrão `pt-BR`) que traduz os rótulos principais da topbar, abas, painel, controles DJ, saídas/EQ e modais, mantendo todos os IDs e contratos de áudio. O modo inglês também está resumido em [`README.en.md`](README.en.md). Controles customizados (pads, platter, waveforms e canvas do Master Output) têm `aria-label` descritivo, os controles principais são alcançáveis por Tab e há foco visível (`:focus-visible`).
 
 ## Versionamento
 

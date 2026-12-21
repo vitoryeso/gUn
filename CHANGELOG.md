@@ -14,6 +14,12 @@ Esta seção corresponde ao `VERSION` 1.4.0 (builds e instaladores já saem como
 - **Auto-update check**: `GET /api/update` com cache ~6 h, timeout curto, `GUN_UPDATE_CHECK=0` desliga e aviso discreto na topbar quando há versão nova.
 - **Modo LAN**: flag `--lan` escuta em `0.0.0.0` com proteção por token (`?t=`/cookie), mantendo `127.0.0.1` como padrão.
 - **i18n PT/EN e acessibilidade**: toggle persistente PT/EN (default pt-BR), `aria-label` nos controles custom (pads, platter, canvas de saída), foco visível e navegação por Tab.
+- **Biblioteca e browse com paginação**: `X-Gun-Next-Token`/continuação em `/api/library` e `/api/browse` (shelf/playlist), botão **Carregar mais** preservando pilha e deduplicando por id; aba **EPs** filtrada no servidor (subtipo EP, sem karaokê/tributo/capa, preferindo relevância do artista).
+- **Descoberta de versão do InnerTube**: `clientVersion` do WEB_REMIX descoberto via `ytcfg` com cache TTL 6 h, override por ambiente e fallback constante, mantendo o fallback `VISIONOS` no `/api/stream`.
+- **Playlists Google**: cache local das playlists/faixas (TTL 6 h), botões de atualizar/limpar cache, aviso para playlists especiais (Curtidas/Mixes) e estados offline/erro.
+- **Backup local e M3U**: exportar/importar JSON (favoritos, recentes, fila A SEGUIR, sets, EQ, saídas e preferências) com validação/mescla, além de exportação M3U/M3U8 da fila e dos sets; cache de URL com TTL configurável e re-resolução com backoff.
+- **Análise e áudio offline**: análise progressiva de 60 s com refinamento em background, cancelamento ao trocar de faixa, limite de concorrência, cache versionado em IndexedDB, retry manual e métricas; cache de áudio offline em blocos Range (IndexedDB + fallback OPFS/memória, LRU e tratamento de quota).
+- **Recursos de DJ/áudio (branch `feat/dj-audio`)**: keylock, detecção de tonalidade (Camelot), grade de beats editável com tap tempo/downbeat, FX, scratch com buffer decodificado, zoom da waveform/visão geral, gravação e cue-mix.
 - **Empacotamento Linux**: AppImage portátil (`linux/build_appimage.sh`) e manifesto/script Flatpak (`linux/flatpak`, `linux/build_flatpak.sh`).
 - **Site/landing** em `site/` (Firebase Hosting) com screenshots reais em `docs/screenshots/`.
 - **Release/infra**: `LICENSE` MIT, `VERSION` como fonte única + `tools/bump_version.py`, CI (testes puros do backend, `bump_version.py --check`, shellcheck, `tools/sync_page.py`), workflow de release por tag e code signing opcional Windows via `signtool`.

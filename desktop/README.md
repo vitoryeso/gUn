@@ -20,6 +20,8 @@ python -m venv .venv
 - Abre a janela nativa `gUn — DJ Console`.
 - `--no-window --port 8787` sobe só o backend HTTP para testar no navegador.
 - `--debug` liga logs do backend e devtools do WebView2.
+- `--lan` escuta em `0.0.0.0` e protege todas as rotas com token (`?t=<token>` ou cookie `gun_lan`); use `--token` ou `GUN_LAN_TOKEN` para fixar o token (sem isso é gerado e impresso no console). Libere a porta 8787 no firewall só na rede confiável; o tráfego não tem TLS.
+- `GUN_UPDATE_CHECK=0` desliga a consulta a `GET /api/update` (cache ~6 h em `%LOCALAPPDATA%\gUn\update_cache.json`).
 - O backend usa `C:\Users\<você>\AppData\Local\gUn\webview` como
   `storage_path`, portanto favoritos, recentes e cache de URLs persistem entre
   execuções.
@@ -141,7 +143,7 @@ seguem opcionais só para o resolvedor, sem UI: `GUN_COOKIES=C:\...\cookies.txt`
   e browse (artista/álbum/playlist), resolução de áudio (`VISIONOS` +
   fallback `yt-dlp`), proxy `/api/audio` com `Range` limitado a 256 KB e proxy
   de thumbnails.
-- `desktop_app.py` — sobe o servidor em `127.0.0.1` (porta livre por padrão) e
+- `desktop_app.py` — sobe o servidor em `127.0.0.1` (porta livre por padrão; `--lan` muda para `0.0.0.0` com token) e
   abre a janela WebView2.
 - `web/index.html` — UI com o redesign v2 (controladora, sidebar, A SEGUIR/sets,
   Master Output STFT/FFT/SCOPE com cores por deck — HEAT A vermelho/B aço com
