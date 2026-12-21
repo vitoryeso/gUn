@@ -1190,6 +1190,87 @@
   html.gun-cursor-ready, html.gun-cursor-ready * { cursor: none !important; }
   #gun-cursor img { width: 100%; height: 100%; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
   #gun-cursor.pointer img { filter: brightness(1.12) saturate(1.15); }
+
+  /* ---------- pagination, data tools, offline, analysis retry ---------- */
+  .lib-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; flex: none; }
+  .lib-tools.hidden { display: none; }
+  .playlist-cache-info { flex: 1; min-width: 90px; font-size: 9.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-tool {
+    border: 1px solid var(--line); background: #141416; color: var(--muted);
+    border-radius: 6px; padding: 3px 7px; font-size: 9.5px; font-weight: 600; white-space: nowrap;
+  }
+  .mini-tool:hover { color: var(--fg); border-color: var(--accent); }
+  .mini-tool:disabled { opacity: .45; cursor: not-allowed; }
+  .lib-banner {
+    list-style: none; grid-column: 1 / -1; padding: 8px 10px; margin-bottom: 2px;
+    border: 1px solid var(--line); border-radius: 8px; background: #0d0d10;
+    color: var(--muted); font-size: 10.5px; line-height: 1.45;
+  }
+  .lib-banner.warn { border-color: rgba(229, 45, 59, 0.45); color: #ffb3b8; background: rgba(229, 45, 59, 0.08); }
+  .lib-banner b { color: var(--fg); font-weight: 650; }
+  .list-footer-item {
+    list-style: none; grid-column: 1 / -1; display: flex; justify-content: center;
+    align-items: center; padding: 10px 0 4px; flex: none;
+  }
+  .load-more-btn {
+    border: 1px solid var(--line-2); background: #141416; color: var(--fg);
+    border-radius: 999px; padding: 6px 16px; font-size: 10.5px; font-weight: 650; letter-spacing: 0.03em;
+  }
+  .load-more-btn:hover { border-color: var(--accent); background: rgba(229, 45, 59, 0.14); }
+  .load-more-btn:disabled { opacity: .55; cursor: wait; }
+  .list-end { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+  .browse-empty-action { margin-top: 8px; }
+  .sec-more { display: flex; justify-content: center; padding: 8px 0 2px; }
+  .sec-more-btn {
+    border: 1px solid var(--line); background: transparent; color: var(--muted);
+    border-radius: 999px; padding: 5px 13px; font-size: 10px; font-weight: 650;
+  }
+  .sec-more-btn:hover { color: var(--fg); border-color: var(--accent); }
+  .result.special { opacity: .82; }
+  .result.special .r-badge { color: var(--gold); border-color: rgba(212, 167, 75, 0.4); }
+  .offline-btn { font-size: 12px; line-height: 1; color: var(--muted); }
+  .offline-btn:hover { border-color: var(--accent-b); color: var(--fg); }
+  .offline-btn.on { color: var(--accent-b2); border-color: rgba(199, 199, 204, 0.5); background: rgba(199, 199, 204, 0.12); }
+  .offline-btn.downloading { font-size: 7.5px; color: var(--accent-2); border-color: rgba(229, 45, 59, 0.45); }
+  .analysis-retry {
+    width: 19px; height: 19px; padding: 0; border-radius: 50%;
+    border: 1px solid rgba(255, 79, 94, 0.55); background: rgba(255, 79, 94, 0.10);
+    color: var(--danger); font-size: 11px; line-height: 1; display: grid; place-items: center;
+  }
+  .analysis-retry.hidden { display: none; }
+  .analysis-retry:hover { background: rgba(255, 79, 94, 0.22); color: #fff; }
+  .queue-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+  .set-export {
+    flex: none; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px;
+    background: transparent; color: var(--dim); font-size: 11px; line-height: 1;
+  }
+  .set-export:hover { color: var(--fg); background: rgba(255, 255, 255, 0.08); }
+  .data-modal { width: min(640px, 100%); max-height: 88vh; overflow: auto; }
+  .data-section {
+    border: 1px solid var(--line); border-radius: 10px; background: #0a0a0c;
+    padding: 11px 12px; margin-bottom: 10px;
+  }
+  .data-section h4 { margin: 0 0 5px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg); }
+  .data-section p { margin: 0 0 8px; color: var(--muted); font-size: 11px; line-height: 1.45; }
+  .data-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .data-actions .btn { padding: 5px 10px; font-size: 11px; }
+  .data-section label { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); margin-right: 10px; }
+  .data-section input[type="number"] {
+    width: 82px; height: 28px; padding: 0 7px; border-radius: 6px; border: 1px solid var(--line-2);
+    background: #141416; color: var(--fg); font-size: 11px; outline: none;
+  }
+  .data-section input[type="number"]:focus { border-color: var(--accent); }
+  .offline-bar { height: 5px; border-radius: 3px; background: #1d1d21; overflow: hidden; margin: 4px 0 9px; }
+  .offline-bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-b)); transition: width .2s ease; }
+  .offline-list { list-style: none; margin: 9px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; }
+  .offline-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 7px; }
+  .offline-row .offline-meta { flex: 1; min-width: 0; }
+  .offline-row b { display: block; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .offline-row span { display: block; font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .offline-row .load-btn { width: 22px; height: 22px; font-size: 9px; }
+  .data-msg { margin: 4px 0 0; min-height: 16px; font-size: 11px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+  .data-msg.ok { color: var(--fg); }
+  .data-msg.err { color: var(--danger); }
 </style>
 </head>
 <body>
@@ -1210,6 +1291,7 @@
         <button type="submit" class="btn">Buscar</button>
       </form>
       <div class="top-status" id="status">Pronto — busque uma música para começar.</div>
+      <button type="button" class="lat-btn" id="data-open" title="Exportar/importar dados locais e áudio offline">DADOS</button>
       <button type="button" class="lat-btn" id="latency-btn" title="Abrir provas de latência">PROVA</button>
       <button type="button" class="account-btn" id="account-btn" title="Conta: modo anônimo" aria-label="Abrir conta YouTube Music" aria-haspopup="dialog" aria-controls="account-modal">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
@@ -1235,6 +1317,7 @@
     </nav>
     <hr>
     <button type="button" class="new-set-btn" id="new-set-btn" title="Salvar a fila A SEGUIR como um set">+ Novo set</button>
+    <button type="button" class="new-set-btn" id="data-btn" title="Backup, M3U/M3U8 e áudio offline">Dados / Offline</button>
     <div class="sets-list" id="sets-list" aria-label="Favoritos, recentes e sets"></div>
   </aside>
 
@@ -1255,6 +1338,11 @@
         <button type="button" class="lib-tab" data-tab="favorites">Favoritos</button>
       </div>
       <div class="lib-meta"><span id="result-count">0 faixas</span></div>
+      <div class="lib-tools hidden" id="playlist-tools">
+        <span class="playlist-cache-info" id="playlist-cache-info">sem cache</span>
+        <button type="button" class="mini-tool" id="playlist-refresh" title="Atualizar playlists da conta Google">↻ Atualizar</button>
+        <button type="button" class="mini-tool" id="playlist-clear-cache" title="Limpar cache local de playlists e faixas">Limpar cache</button>
+      </div>
       <div class="lib-search" id="lib-search">
         <form id="lib-search-form" class="lib-search-form" role="search">
           <input id="lib-q" type="search" placeholder="Buscar músicas…" autocomplete="off" aria-label="Buscar na biblioteca">
@@ -1269,7 +1357,10 @@
       <div class="panel-pane hidden" data-pane="queue">
         <div class="queue-head">
           <div class="queue-title"><b>A SEGUIR</b><span id="queue-sub">Fila de preparação · 0 faixas</span></div>
-          <button type="button" class="queue-clear" id="queue-clear" title="Limpar a fila A SEGUIR">LIMPAR</button>
+          <div class="queue-actions">
+            <button type="button" class="queue-clear" id="queue-m3u" title="Exportar fila A SEGUIR em M3U8">M3U8</button>
+            <button type="button" class="queue-clear" id="queue-clear" title="Limpar a fila A SEGUIR">LIMPAR</button>
+          </div>
         </div>
         <div id="queue-list-host" class="list-host">
           <ul id="queue-list" class="queue-list"></ul>
@@ -1302,7 +1393,7 @@
           <div class="deck-controls">
             <div class="time-row"><span id="elapsed-A">0:00</span><span class="time-sep">/</span><span id="duration-A">0:00</span></div>
             <div class="tempo">
-              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-A">+0.0%</span><button class="tempo-range" id="trange-A" type="button" title="Faixa do tempo — clique para alternar 8/16/50%">±8%</button><span class="bpm-chip" id="bpm-A">— BPM</span></span></label>
+              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-A">+0.0%</span><button class="tempo-range" id="trange-A" type="button" title="Faixa do tempo — clique para alternar 8/16/50%">±8%</button><span class="bpm-chip" id="bpm-A">— BPM</span><button class="analysis-retry hidden" id="analysis-retry-A" type="button" title="Análise falhou — tentar novamente" aria-label="Tentar análise novamente">↻</button></span></label>
               <input id="tempo-A" type="range" min="-1" max="1" step="0.001" value="0" aria-label="Tempo deck A">
             </div>
             <div class="transport">
@@ -1396,7 +1487,7 @@
           <div class="deck-controls">
             <div class="time-row"><span id="elapsed-B">0:00</span><span class="time-sep">/</span><span id="duration-B">0:00</span></div>
             <div class="tempo">
-              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-B">+0.0%</span><button class="tempo-range" id="trange-B" type="button" title="Faixa do tempo — clique para alternar 8/16/50%">±8%</button><span class="bpm-chip" id="bpm-B">— BPM</span></span></label>
+              <label>TEMPO <span class="tempo-meta"><span id="tempo-val-B">+0.0%</span><button class="tempo-range" id="trange-B" type="button" title="Faixa do tempo — clique para alternar 8/16/50%">±8%</button><span class="bpm-chip" id="bpm-B">— BPM</span><button class="analysis-retry hidden" id="analysis-retry-B" type="button" title="Análise falhou — tentar novamente" aria-label="Tentar análise novamente">↻</button></span></label>
               <input id="tempo-B" type="range" min="-1" max="1" step="0.001" value="0" aria-label="Tempo deck B">
             </div>
             <div class="transport">
@@ -1551,6 +1642,53 @@
     </div>
   </div>
 
+  <div class="modal-backdrop hidden" id="data-modal" role="dialog" aria-modal="true" aria-labelledby="data-modal-title">
+    <div class="modal data-modal">
+      <div class="modal-head">
+        <h3 id="data-modal-title">Dados locais &amp; Offline</h3>
+        <button type="button" class="modal-close" id="data-close" aria-label="Fechar">×</button>
+      </div>
+      <div class="data-section">
+        <h4>Backup local (JSON)</h4>
+        <p>Exporta e importa favoritos, recentes, fila A SEGUIR, sets, EQ, SAÍDAS e preferências. A importação valida o arquivo e mescla sem duplicar faixas por id.</p>
+        <div class="data-actions">
+          <button type="button" class="btn lat-primary" id="data-export-json">Exportar JSON</button>
+          <button type="button" class="btn" id="data-import-json">Importar JSON</button>
+          <input type="file" id="data-import-file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="data-section">
+        <h4>Playlists / M3U</h4>
+        <p>Arquivos M3U/M3U8 com links <code>https://music.youtube.com/watch?v=&lt;id&gt;</code> para abrir em players externos.</p>
+        <div class="data-actions">
+          <button type="button" class="btn" id="data-queue-m3u">Fila M3U</button>
+          <button type="button" class="btn" id="data-queue-m3u8">Fila M3U8</button>
+          <button type="button" class="btn" id="data-sets-m3u8">Exportar sets M3U8</button>
+        </div>
+        <ul class="offline-list" id="data-sets-list"></ul>
+      </div>
+      <div class="data-section">
+        <h4>Cache de URL</h4>
+        <p>URLs de áudio são re-resolvidas automaticamente quando expiram ou são recusadas pelo CDN (até 2 tentativas).</p>
+        <div class="data-actions">
+          <label>Validade (min) <input type="number" id="url-ttl-input" min="5" max="1440" step="5"></label>
+          <button type="button" class="btn" id="url-cache-clear">Limpar cache de URL</button>
+        </div>
+      </div>
+      <div class="data-section">
+        <h4>Áudio offline</h4>
+        <p id="offline-usage">Offline: 0 MB / 500 MB</p>
+        <div class="offline-bar"><i id="offline-bar-fill"></i></div>
+        <div class="data-actions">
+          <label>Limite (MB) <input type="number" id="offline-limit-input" min="1" max="20000" step="1"></label>
+          <button type="button" class="btn" id="offline-clear-all">Limpar tudo</button>
+        </div>
+        <ul class="offline-list" id="offline-list"></ul>
+      </div>
+      <p class="data-msg" id="data-msg" aria-live="polite"></p>
+    </div>
+  </div>
+
   <div class="modal-backdrop hidden" id="routing-modal" role="dialog" aria-modal="true" aria-labelledby="routing-title">
     <div class="modal routing-modal">
       <div class="modal-head">
@@ -1581,7 +1719,7 @@
   </div>
 </div>
 <div id="gun-cursor" class="hidden" aria-hidden="true">
-  <img src="/cursor-arrow.svg?v=2" alt="" draggable="false">
+  <img src="/cursor-arrow.svg?v=3" alt="" draggable="false">
 </div>
 
 <script>
@@ -1593,7 +1731,7 @@
   var TEMPO_RANGE = TEMPO_RANGES[0];
   var BEAT_JUMP_SIZES = [0.5, 1, 2, 4, 8, 16];
   var WAVE_WINDOW_SECONDS = 8;
-  var ANALYSIS_VERSION = 3;
+  var ANALYSIS_VERSION = 4;
   var ANALYSIS_RATE = 12000;
   var DETAIL_RATE = 200;
   var VISITOR_KEY = 'gun.visitor.v1';
@@ -1602,10 +1740,21 @@
   var QUEUE_KEY = 'gun.queue.v1';
   var SETS_KEY = 'gun.sets.v1';
   var OUTPUT_KEY = 'gun.output.v1';
-  var CACHE_TTL = 2 * 60 * 60 * 1000;
+  var PREFS_KEY = 'gun.prefs.v1';
+  var URL_TTL_KEY = 'gun.urlttl.v1';
+  var OFFLINE_LIMIT_KEY = 'gun.offline.limit.v1';
+  var OFFLINE_DB_NAME = 'gun.offline';
+  var OFFLINE_OPFS_INDEX_KEY = 'gun.offline.opfs.index.v1';
+  var OFFLINE_CHUNK = 262144;
+  var OFFLINE_DEFAULT_LIMIT_MB = 500;
+  var URL_TTL_DEFAULT_MIN = 120;
+  var GOOGLE_PL_CACHE_KEY = 'gun.googleplaylists.v1';
+  var GOOGLE_PL_DETAIL_PREFIX = 'gun.googleplaylist.v1.';
+  var GOOGLE_PL_TTL = 6 * 60 * 60 * 1000;
+  var CACHE_TTL = URL_TTL_DEFAULT_MIN * 60 * 1000;
   var LOOP_BEATS = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
   var PREFETCH_LIMIT = 1;
-  var TAB_FILTER = { songs: 'songs', artists: 'artists', albums: 'albums', eps: 'albums', playlists: 'playlists' };
+  var TAB_FILTER = { songs: 'songs', artists: 'artists', albums: 'albums', eps: 'eps', playlists: 'playlists' };
   var TAB_PLACEHOLDER = {
     songs: 'Buscar músicas…', artists: 'Buscar artistas…', albums: 'Buscar álbuns…',
     eps: 'Buscar EPs…', playlists: 'Buscar playlists…',
@@ -1635,6 +1784,50 @@
 
   function $(id) { return document.getElementById(id); }
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function readJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function writeJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+  }
+  function clampNum(v, lo, hi, fallback) {
+    var n = parseFloat(v);
+    if (!isFinite(n)) return fallback;
+    return Math.max(lo, Math.min(hi, n));
+  }
+  function fmtMB(bytes) {
+    var n = Number(bytes) || 0;
+    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB';
+    return (n / (1024 * 1024)).toFixed(n >= 100 * 1024 * 1024 ? 0 : 1) + ' MB';
+  }
+  function makeAbortError() {
+    try { return new DOMException('Aborted', 'AbortError'); }
+    catch (e) { var err = new Error('Aborted'); err.name = 'AbortError'; return err; }
+  }
+  function isAbortError(err) {
+    return !!err && (err.name === 'AbortError' || err.code === 20);
+  }
+  function throwIfAborted(signal) {
+    if (signal && signal.aborted) throw makeAbortError();
+  }
+  function abortableDelay(ms, signal) {
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) { reject(makeAbortError()); return; }
+      var timer = setTimeout(function () {
+        if (signal) signal.removeEventListener('abort', onAbort);
+        resolve();
+      }, ms);
+      function onAbort() {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', onAbort);
+        reject(makeAbortError());
+      }
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    });
+  }
   function fmt(sec) {
     if (!isFinite(sec) || sec < 0) return '0:00';
     var s = Math.floor(sec);
@@ -1649,8 +1842,15 @@
     cache: {},
     visitor: '',
     results: [],
+    searchCache: {},
+    searchMeta: null,
+    searchSeq: 0,
     activeDeck: 'A',
     prefetchToken: 0,
+    prefetchBusy: false,
+    prefetchTried: {},
+    prefs: { urlTtlMin: URL_TTL_DEFAULT_MIN, offlineLimitMB: OFFLINE_DEFAULT_LIMIT_MB },
+    analysisMetrics: [],
     mixer: { master: 0.8, faders: { A: 0.85, B: 0.85 }, cross: 0 },
     output: { masterSink: 'default', cueSink: 'default', cueLevel: 0.8, cueDelayMs: 0, split: false, devices: [], ready: false },
     eq: {
@@ -1660,7 +1860,6 @@
     },
     libraryTab: 'songs',
     query: '',
-    searchCache: {},
     browse: null,
     browseStack: [],
     sectionExpanded: {},
@@ -2165,6 +2364,23 @@
   function setStatus(msg) { $('status').textContent = msg; }
 
   /* ---------------- URL cache + resolve ---------------- */
+  function loadPrefs() {
+    var p = readJSON(PREFS_KEY, null) || {};
+    var ttl = readJSON(URL_TTL_KEY, null);
+    if (ttl == null && p.urlTtlMin != null) ttl = p.urlTtlMin;
+    var limit = readJSON(OFFLINE_LIMIT_KEY, null);
+    if (limit == null && p.offlineLimitMB != null) limit = p.offlineLimitMB;
+    state.prefs.urlTtlMin = clampNum(ttl, 5, 1440, URL_TTL_DEFAULT_MIN);
+    state.prefs.offlineLimitMB = clampNum(limit, 1, 20000, OFFLINE_DEFAULT_LIMIT_MB);
+  }
+  function savePrefs() {
+    writeJSON(PREFS_KEY, state.prefs);
+    writeJSON(URL_TTL_KEY, state.prefs.urlTtlMin);
+    writeJSON(OFFLINE_LIMIT_KEY, state.prefs.offlineLimitMB);
+  }
+  function urlTtlMs() {
+    return clampNum(state.prefs.urlTtlMin, 5, 1440, URL_TTL_DEFAULT_MIN) * 60 * 1000;
+  }
   function loadCache() {
     try {
       var raw = localStorage.getItem(CACHE_KEY);
@@ -2176,7 +2392,7 @@
       for (var i = 0; i < keys.length; i++) {
         var k = keys[i];
         var e = data[k];
-        if (e && typeof e.url === 'string' && now - e.ts < CACHE_TTL) out[k] = e;
+        if (e && typeof e.url === 'string' && now - e.ts < urlTtlMs()) out[k] = e;
       }
       state.cache = out;
       saveCache();
@@ -2201,10 +2417,11 @@
   function cachedUrl(id) {
     if (state.urls[id]) return state.urls[id];
     var e = state.cache[id];
-    if (e && Date.now() - e.ts < CACHE_TTL) {
+    if (e && Date.now() - e.ts < urlTtlMs()) {
       state.urls[id] = e.url;
       return e.url;
     }
+    if (e) delete state.cache[id];
     return '';
   }
   function updateCachePill() {
@@ -2217,16 +2434,24 @@
       else items[i].classList.remove('ready');
     }
   }
-  function resolveUrl(track, latRec) {
+  function resolveUrl(track, latRec, opts) {
+    opts = opts || {};
     var id = track.id;
-    var have = cachedUrl(id);
-    if (have) {
-      if (latRec) { latRec.meta.cached = true; latRec.meta.resolve_ms = 0; lat.mark(latRec, 'cache_hit'); }
-      return Promise.resolve(have);
+    if (opts.forceRefresh) {
+      delete state.urls[id];
+      delete state.cache[id];
+      saveCache();
+      updateCachePill();
+    } else {
+      var have = cachedUrl(id);
+      if (have) {
+        if (latRec) { latRec.meta.cached = true; latRec.meta.resolve_ms = 0; lat.mark(latRec, 'cache_hit'); }
+        return Promise.resolve(have);
+      }
     }
     if (latRec) latRec.meta.cached = false;
-    if (state.inflight[id]) {
-      if (latRec) { latRec.meta.inflight = true; lat.mark(latRec, 'inflight_wait'); }
+    if (!opts.forceRefresh && state.inflight[id]) {
+      if (latRec) { latRec.meta.inflight = true; latRec.meta.cached = false; latRec.meta.resolve_ms = 0; lat.mark(latRec, 'inflight_wait'); }
       return state.inflight[id].then(function (u) {
         if (latRec) lat.mark(latRec, 'url_ready');
         return u;
@@ -2234,17 +2459,32 @@
     }
     var resolveStart = performance.now();
     if (latRec) lat.mark(latRec, 'resolve_start');
-    var streamUrl = '/api/stream/' + encodeURIComponent(id);
-    if (state.visitor) streamUrl += '?v=' + encodeURIComponent(state.visitor);
-    var p = fetch(streamUrl).then(function (res) {
-      if (latRec) {
-        latRec.meta.resolve_http_status = res.status;
-        var st = res.headers && res.headers.get ? res.headers.get('server-timing') : '';
-        if (st) latRec.meta.resolve_server_timing = st;
-      }
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    }).then(function (data) {
+    function requestOnce(attempt) {
+      var streamUrl = '/api/stream/' + encodeURIComponent(id);
+      if (state.visitor) streamUrl += '?v=' + encodeURIComponent(state.visitor);
+      return fetch(streamUrl, { cache: 'no-store' }).then(function (res) {
+        if (latRec) {
+          latRec.meta.resolve_http_status = res.status;
+          var st = res.headers && res.headers.get ? res.headers.get('server-timing') : '';
+          if (st) latRec.meta.resolve_server_timing = st;
+        }
+        if (!res.ok) {
+          var httpErr = new Error('HTTP ' + res.status);
+          httpErr.status = res.status;
+          throw httpErr;
+        }
+        return res.json();
+      }).catch(function (err) {
+        if (attempt < 2 && !isAbortError(err) && (!err.status || err.status >= 500 || err.status === 429)) {
+          return abortableDelay(400 * Math.pow(2, attempt), null).then(function () {
+            if (latRec) latRec.meta.resolve_retries = attempt + 1;
+            return requestOnce(attempt + 1);
+          });
+        }
+        throw err;
+      });
+    }
+    var p = requestOnce(0).then(function (data) {
       if (!data || !data.url) throw new Error('URL de áudio ausente');
       if (typeof data.visitor === 'string' && data.visitor) {
         state.visitor = data.visitor;
@@ -2263,23 +2503,568 @@
       return data.url;
     });
     state.inflight[id] = p;
-    p.catch(function () {}).then(function () { delete state.inflight[id]; });
+    p.catch(function () {}).then(function () { if (state.inflight[id] === p) delete state.inflight[id]; });
     return p;
   }
   function prefetchResults(tracks) {
     var token = ++state.prefetchToken;
-    var queue = tracks.slice(0, PREFETCH_LIMIT);
+    var queue = (tracks || []).filter(Boolean).slice(0, PREFETCH_LIMIT);
     var i = 0;
+    var now = Date.now();
     function nextOne() {
       if (token !== state.prefetchToken || i >= queue.length) return;
       var t = queue[i++];
-      if (cachedUrl(t.id)) { nextOne(); return; }
+      if (!t || !t.id || cachedUrl(t.id) || state.inflight[t.id]) { nextOne(); return; }
+      state.prefetchTried[t.id] = now;
       resolveUrl(t).catch(function () {}).then(function () {
         if (token !== state.prefetchToken) return;
         nextOne();
       });
     }
     nextOne();
+  }
+  var idlePrefetchTimer = 0;
+  function prefetchNextQueue() {
+    if (state.prefetchBusy) return;
+    var now = Date.now();
+    var cand = null;
+    for (var i = 0; i < state.queue.length; i++) {
+      var t = state.queue[i];
+      if (!t || !t.id || cachedUrl(t.id) || state.inflight[t.id]) continue;
+      if (now - (state.prefetchTried[t.id] || 0) < 5 * 60 * 1000) continue;
+      if ((decks.A && decks.A.track && decks.A.track.id === t.id) || (decks.B && decks.B.track && decks.B.track.id === t.id)) continue;
+      cand = t;
+      break;
+    }
+    if (!cand) return;
+    state.prefetchTried[cand.id] = now;
+    state.prefetchBusy = true;
+    resolveUrl(cand).catch(function () {}).then(function () {
+      state.prefetchBusy = false;
+    });
+  }
+  function scheduleIdlePrefetch() {
+    clearTimeout(idlePrefetchTimer);
+    idlePrefetchTimer = setTimeout(function () {
+      var loading = (decks.A && decks.A.loading) || (decks.B && decks.B.loading);
+      if (loading) { scheduleIdlePrefetch(); return; }
+      prefetchNextQueue();
+    }, 1200);
+  }
+
+  /* ---------------- offline audio cache (IndexedDB / OPFS fallback) ---------------- */
+  var offline = { mode: 'idb', db: null, opfsDir: null, map: {}, usage: 0, downloads: {}, memory: null, initPromise: null };
+  var offlineReady = null;
+
+  function offlineLimitBytes() {
+    return clampNum(state.prefs.offlineLimitMB, 1, 20000, OFFLINE_DEFAULT_LIMIT_MB) * 1024 * 1024;
+  }
+  function waitOfflineReady() {
+    if (!offlineReady) offlineReady = initOffline();
+    return offlineReady;
+  }
+  function openOfflineDB() {
+    return new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error('IndexedDB indisponível')); return; }
+      var req = indexedDB.open(OFFLINE_DB_NAME, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs', { keyPath: 'id' });
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('IndexedDB indisponível')); };
+    });
+  }
+  function idbOfflineMetaAll(db) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var tx = db.transaction('meta', 'readonly');
+        var req = tx.objectStore('meta').getAll();
+        req.onsuccess = function () { resolve(Array.isArray(req.result) ? req.result : []); };
+        req.onerror = function () { reject(req.error); };
+      } catch (e) { reject(e); }
+    });
+  }
+  function idbOfflineGetBlob(db, id) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var tx = db.transaction('blobs', 'readonly');
+        var req = tx.objectStore('blobs').get(id);
+        req.onsuccess = function () { resolve(req.result && req.result.blob ? req.result.blob : null); };
+        req.onerror = function () { reject(req.error); };
+      } catch (e) { reject(e); }
+    });
+  }
+  function idbOfflinePut(db, meta, blob) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var tx = db.transaction(['meta', 'blobs'], 'readwrite');
+        tx.objectStore('meta').put(meta);
+        tx.objectStore('blobs').put({ id: meta.id, blob: blob });
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error || new Error('Falha ao gravar offline')); };
+        tx.onabort = function () { reject(tx.error || new Error('Gravação offline abortada')); };
+      } catch (e) { reject(e); }
+    });
+  }
+  function idbOfflinePutMeta(db, meta) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var tx = db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put(meta);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      } catch (e) { reject(e); }
+    });
+  }
+  function idbOfflineDelete(db, id) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var tx = db.transaction(['meta', 'blobs'], 'readwrite');
+        tx.objectStore('meta').delete(id);
+        tx.objectStore('blobs').delete(id);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      } catch (e) { reject(e); }
+    });
+  }
+  function idbOfflineClear(db) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var tx = db.transaction(['meta', 'blobs'], 'readwrite');
+        tx.objectStore('meta').clear();
+        tx.objectStore('blobs').clear();
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      } catch (e) { reject(e); }
+    });
+  }
+  function opfsIndexRead() {
+    var idx = readJSON(OFFLINE_OPFS_INDEX_KEY, {});
+    return idx && typeof idx === 'object' ? idx : {};
+  }
+  function opfsIndexWrite(idx) { writeJSON(OFFLINE_OPFS_INDEX_KEY, idx); }
+  async function openOfflineOPFS() {
+    if (!navigator.storage || !navigator.storage.getDirectory) throw new Error('OPFS indisponível');
+    var root = await navigator.storage.getDirectory();
+    return await root.getDirectoryHandle('gun-offline', { create: true });
+  }
+  async function opfsPut(dir, meta, blob) {
+    var fh = await dir.getFileHandle(meta.id + '.bin', { create: true });
+    var w = await fh.createWritable();
+    await w.write(blob);
+    await w.close();
+    var idx = opfsIndexRead();
+    idx[meta.id] = meta;
+    opfsIndexWrite(idx);
+  }
+  async function opfsGet(dir, id) {
+    try {
+      var fh = await dir.getFileHandle(id + '.bin');
+      return await fh.getFile();
+    } catch (e) { return null; }
+  }
+  async function opfsDelete(dir, id) {
+    try { await dir.removeEntry(id + '.bin'); } catch (e) {}
+    var idx = opfsIndexRead();
+    delete idx[id];
+    opfsIndexWrite(idx);
+  }
+  async function opfsClear(dir) {
+    try {
+      for await (var entry of dir.entries()) {
+        var name = entry && entry[0];
+        if (name && String(name).slice(-4) === '.bin') {
+          try { await dir.removeEntry(name); } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    opfsIndexWrite({});
+  }
+  function initOffline() {
+    if (offline.initPromise) return offline.initPromise;
+    offline.initPromise = openOfflineDB().then(function (db) {
+      offline.mode = 'idb';
+      offline.db = db;
+      return idbOfflineMetaAll(db).then(function (list) {
+        offline.map = {};
+        offline.usage = 0;
+        list.forEach(function (m) {
+          if (m && typeof m.id === 'string') {
+            offline.map[m.id] = m;
+            offline.usage += Number(m.size) || 0;
+          }
+        });
+      });
+    }).catch(function () {
+      return openOfflineOPFS().then(function (dir) {
+        offline.mode = 'opfs';
+        offline.opfsDir = dir;
+        var idx = opfsIndexRead();
+        offline.map = {};
+        offline.usage = 0;
+        Object.keys(idx).forEach(function (id) {
+          var m = idx[id];
+          if (m && typeof m.id === 'string') {
+            offline.map[id] = m;
+            offline.usage += Number(m.size) || 0;
+          }
+        });
+      }).catch(function () {
+        offline.mode = 'memory';
+        offline.memory = {};
+        offline.map = {};
+        offline.usage = 0;
+      });
+    }).then(function () {
+      syncOfflineUI();
+      return offline;
+    });
+    return offline.initPromise;
+  }
+  function offlineGetBlob(id) {
+    if (!offline.map[id]) return Promise.resolve(null);
+    if (offline.mode === 'idb' && offline.db) return idbOfflineGetBlob(offline.db, id).catch(function () { return null; });
+    if (offline.mode === 'opfs' && offline.opfsDir) return opfsGet(offline.opfsDir, id).catch(function () { return null; });
+    if (offline.mode === 'memory' && offline.memory) return Promise.resolve(offline.memory[id] || null);
+    return Promise.resolve(null);
+  }
+  function offlineBlobFor(id) {
+    if (!offline.map[id]) return Promise.resolve(null);
+    return offlineGetBlob(id).then(function (blob) {
+      if (!blob && offline.map[id]) {
+        var meta = offline.map[id];
+        delete offline.map[id];
+        offline.usage = Math.max(0, offline.usage - (Number(meta.size) || 0));
+        syncOfflineUI();
+      }
+      return blob;
+    });
+  }
+  function offlineMetaFor(track, blob) {
+    return {
+      id: track.id, title: track.title || '', artist: track.artist || '', album: track.album || '',
+      duration: track.duration || '', thumb: track.thumb || '', size: blob.size,
+      downloadedAt: Date.now(), lastUsed: Date.now()
+    };
+  }
+  function offlinePut(track, blob) {
+    var meta = offlineMetaFor(track, blob);
+    var p;
+    if (offline.mode === 'idb' && offline.db) p = idbOfflinePut(offline.db, meta, blob);
+    else if (offline.mode === 'opfs' && offline.opfsDir) p = opfsPut(offline.opfsDir, meta, blob);
+    else {
+      if (!offline.memory) offline.memory = {};
+      offline.memory[meta.id] = blob;
+      p = Promise.resolve();
+    }
+    return p.then(function () {
+      if (offline.map[meta.id]) offline.usage = Math.max(0, offline.usage - (Number(offline.map[meta.id].size) || 0));
+      offline.map[meta.id] = meta;
+      offline.usage += Number(meta.size) || 0;
+      syncOfflineUI();
+      return meta;
+    });
+  }
+  function offlineTouch(id) {
+    var meta = offline.map[id];
+    if (!meta) return;
+    meta.lastUsed = Date.now();
+    if (offline.mode === 'idb' && offline.db) idbOfflinePutMeta(offline.db, meta).catch(function () {});
+    else if (offline.mode === 'opfs') {
+      var idx = opfsIndexRead();
+      idx[id] = meta;
+      opfsIndexWrite(idx);
+    }
+  }
+  function offlineRemove(id) {
+    var meta = offline.map[id];
+    if (!meta) return Promise.resolve(false);
+    var p;
+    if (offline.mode === 'idb' && offline.db) p = idbOfflineDelete(offline.db, id);
+    else if (offline.mode === 'opfs' && offline.opfsDir) p = opfsDelete(offline.opfsDir, id);
+    else {
+      if (offline.memory) delete offline.memory[id];
+      p = Promise.resolve();
+    }
+    return p.catch(function () {}).then(function () {
+      delete offline.map[id];
+      offline.usage = Math.max(0, offline.usage - (Number(meta.size) || 0));
+      syncOfflineUI();
+      return true;
+    });
+  }
+  function offlineClearAll() {
+    var p;
+    if (offline.mode === 'idb' && offline.db) p = idbOfflineClear(offline.db);
+    else if (offline.mode === 'opfs' && offline.opfsDir) p = opfsClear(offline.opfsDir);
+    else {
+      offline.memory = {};
+      p = Promise.resolve();
+    }
+    return p.catch(function () {}).then(function () {
+      offline.map = {};
+      offline.usage = 0;
+      syncOfflineUI();
+    });
+  }
+  function offlineEvictFor(needBytes, exceptId) {
+    var limit = offlineLimitBytes();
+    if (needBytes > limit) {
+      return Promise.reject(new Error(
+        'Faixa (' + fmtMB(needBytes) + ') excede o limite offline (' + state.prefs.offlineLimitMB + ' MB). Aumente o limite em Dados/Offline.'
+      ));
+    }
+    var items = Object.keys(offline.map).filter(function (id) { return id !== exceptId; }).map(function (id) {
+      return offline.map[id];
+    }).sort(function (a, b) {
+      return (Number(a.lastUsed) || Number(a.downloadedAt) || 0) - (Number(b.lastUsed) || Number(b.downloadedAt) || 0);
+    });
+    var usage = offline.usage;
+    if (exceptId && offline.map[exceptId]) usage -= Number(offline.map[exceptId].size) || 0;
+    var victims = [];
+    for (var i = 0; i < items.length && usage + needBytes > limit; i++) {
+      victims.push(items[i].id);
+      usage -= Number(items[i].size) || 0;
+    }
+    if (usage + needBytes > limit) {
+      return Promise.reject(new Error('Espaço offline insuficiente para ' + fmtMB(needBytes) + '. Libere faixas ou aumente o limite.'));
+    }
+    return Promise.all(victims.map(offlineRemove)).then(function () { return victims; });
+  }
+  function isQuotaError(err) {
+    return !!err && (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      err.code === 22 || /quota/i.test(String(err.message || '')));
+  }
+  function downloadAudioRange(track, url, dl) {
+    var signal = dl.controller ? dl.controller.signal : undefined;
+    var currentUrl = url;
+    var parts = [];
+    var total = 0;
+    var received = 0;
+    var contentType = '';
+    var chunkRetries = 0;
+    function finalize() {
+      return { blob: new Blob(parts, { type: contentType || 'audio/mp4' }), contentType: contentType || 'audio/mp4' };
+    }
+    function fetchChunk(start) {
+      throwIfAborted(signal);
+      var end = start + OFFLINE_CHUNK - 1;
+      return fetch(proxySrc(track.id, currentUrl), {
+        headers: { Range: 'bytes=' + start + '-' + end },
+        cache: 'no-store',
+        signal: signal
+      }).then(function (res) {
+        if (!res.ok && res.status !== 206) {
+          var err = new Error('HTTP ' + res.status);
+          err.status = res.status;
+          throw err;
+        }
+        if (!contentType) contentType = res.headers.get('content-type') || '';
+        var cr = res.headers.get('content-range') || '';
+        var m = cr.match(/\/\s*(\d+)\s*$/);
+        var chunkTotal = m ? parseInt(m[1], 10) : 0;
+        return res.arrayBuffer().then(function (buf) {
+          return { u8: new Uint8Array(buf), status: res.status, total: chunkTotal, start: start, end: end };
+        });
+      }).catch(function (err) {
+        if (isAbortError(err)) throw err;
+        if (chunkRetries < 5 && (err && (err.status === 403 || err.status === 410 || err.status === 502 || !err.status))) {
+          chunkRetries++;
+          return abortableDelay(800 * Math.pow(2, Math.min(3, chunkRetries - 1)), signal).then(function () {
+            deleteCached(track.id);
+            return resolveUrl(track, null, { forceRefresh: true });
+          }).then(function (fresh) {
+            throwIfAborted(signal);
+            currentUrl = fresh;
+            return fetchChunk(start);
+          });
+        }
+        throw err;
+      });
+    }
+    function next(start) {
+      throwIfAborted(signal);
+      if (total && start >= total) return Promise.resolve(finalize());
+      return fetchChunk(start).then(function (r) {
+        throwIfAborted(signal);
+        if (!r.u8.length) throw new Error('Resposta vazia do proxy de áudio');
+        if (r.total) total = r.total;
+        parts.push(r.u8);
+        received += r.u8.length;
+        chunkRetries = 0;
+        dl.received = received;
+        dl.total = total;
+        dl.progress = total ? Math.min(100, Math.round(received * 100 / total)) : 0;
+        syncOfflineUI();
+        if (r.status === 200 && !total) return finalize();
+        if (total && received >= total) return finalize();
+        if (!total) {
+          var requested = r.end - r.start + 1;
+          if (r.u8.length >= requested) return next(received);
+          return finalize();
+        }
+        return next(received);
+      }, function (err) {
+        if (err && (err.status === 403 || err.status === 410)) {
+          throw new Error('CDN recusou o download (HTTP ' + err.status + ') após ' + chunkRetries + ' tentativas.');
+        }
+        throw err;
+      });
+    }
+    return next(0);
+  }
+  function startOfflineDownload(rawTrack) {
+    var t = normalizeTrack(rawTrack);
+    if (!t || !t.id) return;
+    if (offline.downloads[t.id]) return;
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var dl = { controller: controller, received: 0, total: 0, progress: 0, track: t };
+    offline.downloads[t.id] = dl;
+    syncOfflineUI();
+    setStatus('Baixando "' + t.title + '" para offline…');
+    resolveUrl(t, null).then(function (url) {
+      return downloadAudioRange(t, url, dl);
+    }).then(function (result) {
+      if (controller && controller.signal.aborted) throw makeAbortError();
+      var blob = result.blob;
+      var prev = offline.map[t.id];
+      var pre = prev ? offlineRemove(t.id) : Promise.resolve();
+      return pre.then(function () {
+        return offlineEvictFor(blob.size, t.id);
+      }).then(function () {
+        return offlinePut(t, blob);
+      }).catch(function (err) {
+        if (isQuotaError(err)) {
+          return offlineEvictFor(blob.size, t.id).then(function () {
+            return offlinePut(t, blob);
+          }).catch(function () {
+            throw new Error('Quota de armazenamento do navegador excedida ao salvar offline. Libere espaço ou limpe o cache offline.');
+          });
+        }
+        throw err;
+      });
+    }).then(function () {
+      delete offline.downloads[t.id];
+      syncOfflineUI();
+      var meta = offline.map[t.id];
+      setStatus('Disponível offline: "' + t.title + '"' + (meta ? ' (' + fmtMB(meta.size) + ')' : '') + '.');
+    }).catch(function (err) {
+      delete offline.downloads[t.id];
+      syncOfflineUI();
+      if (isAbortError(err)) {
+        setStatus('Download offline cancelado: "' + t.title + '".');
+        return;
+      }
+      setStatus('Falha ao baixar offline "' + t.title + '": ' + (err && err.message ? err.message : 'erro desconhecido'));
+    });
+  }
+  function toggleOfflineTrack(rawTrack) {
+    var t = normalizeTrack(rawTrack);
+    if (!t || !t.id) return;
+    if (offline.downloads[t.id]) {
+      var dl = offline.downloads[t.id];
+      if (dl.controller) { try { dl.controller.abort(); } catch (e) {} }
+      return;
+    }
+    if (offline.map[t.id]) {
+      offlineRemove(t.id).then(function () {
+        setStatus('Removido do offline: "' + t.title + '" (espaço liberado).');
+      });
+      return;
+    }
+    startOfflineDownload(t);
+  }
+  function updateOfflineButton(btn, id) {
+    var dl = offline.downloads[id];
+    var meta = offline.map[id];
+    btn.classList.toggle('on', !!meta && !dl);
+    btn.classList.toggle('downloading', !!dl);
+    btn.setAttribute('data-offline', dl ? 'downloading' : (meta ? 'ready' : 'none'));
+    if (dl) {
+      btn.textContent = dl.total ? Math.round(dl.progress) + '%' : '…';
+      btn.title = 'Baixando offline' + (dl.total ? ' (' + dl.progress + '%)' : '') + ' — clique para cancelar';
+    } else if (meta) {
+      btn.textContent = '✓';
+      btn.title = 'Disponível offline (' + fmtMB(meta.size) + ') — clique para remover';
+    } else {
+      btn.textContent = '⤓';
+      btn.title = 'Baixar para ouvir offline';
+    }
+  }
+  function syncOfflineUI() {
+    var btns = document.querySelectorAll('.offline-btn[data-id]');
+    for (var i = 0; i < btns.length; i++) {
+      updateOfflineButton(btns[i], btns[i].getAttribute('data-id'));
+    }
+    updateOfflineUsageUI();
+    renderOfflinePanel();
+  }
+  function updateOfflineUsageUI() {
+    var usageEl = $('offline-usage');
+    if (!usageEl) return;
+    var limit = offlineLimitBytes();
+    var count = Object.keys(offline.map).length;
+    usageEl.textContent = 'Offline: ' + fmtMB(offline.usage) + ' / ' + fmtMB(limit) + ' · ' + count + (count === 1 ? ' faixa' : ' faixas') +
+      (offline.mode === 'opfs' ? ' · OPFS' : (offline.mode === 'memory' ? ' · memória' : ''));
+    var bar = $('offline-bar-fill');
+    if (bar) bar.style.width = Math.min(100, limit > 0 ? (offline.usage * 100 / limit) : 0).toFixed(1) + '%';
+    var input = $('offline-limit-input');
+    if (input && document.activeElement !== input) input.value = String(state.prefs.offlineLimitMB);
+  }
+  function renderOfflinePanel() {
+    var list = $('offline-list');
+    if (!list) return;
+    var modal = $('data-modal');
+    if (modal && modal.classList.contains('hidden')) return;
+    list.innerHTML = '';
+    var metas = Object.keys(offline.map).map(function (id) { return offline.map[id]; }).sort(function (a, b) {
+      return (Number(b.lastUsed) || Number(b.downloadedAt) || 0) - (Number(a.lastUsed) || Number(a.downloadedAt) || 0);
+    });
+    if (!metas.length) {
+      var empty = document.createElement('li');
+      empty.className = 'lib-empty';
+      empty.textContent = 'Nenhuma faixa offline ainda. Use o botão ⤓ nas músicas.';
+      list.appendChild(empty);
+      return;
+    }
+    metas.forEach(function (m) {
+      var li = document.createElement('li');
+      li.className = 'offline-row';
+      var meta = document.createElement('div');
+      meta.className = 'offline-meta';
+      var b = document.createElement('b');
+      b.textContent = m.title || m.id;
+      var s = document.createElement('span');
+      s.textContent = (m.artist ? m.artist + ' · ' : '') + fmtMB(m.size);
+      meta.appendChild(b);
+      meta.appendChild(s);
+      li.appendChild(meta);
+      ['A', 'B'].forEach(function (deckId) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'load-btn ' + deckId.toLowerCase();
+        btn.textContent = deckId;
+        btn.title = 'Tocar do cache offline no deck ' + deckId;
+        btn.addEventListener('click', function () {
+          loadTrack(deckId, normalizeTrack(m), false, false);
+        });
+        li.appendChild(btn);
+      });
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'remove-queue';
+      rm.textContent = '×';
+      rm.title = 'Remover faixa offline';
+      rm.addEventListener('click', function () {
+        offlineRemove(m.id).then(function () {
+          setStatus('Removido do offline: "' + (m.title || m.id) + '".');
+        });
+      });
+      li.appendChild(rm);
+      list.appendChild(li);
+    });
   }
 
   /* ---------------- decks ---------------- */
@@ -2302,7 +3087,12 @@
       loading: false,
       reqId: 0,
       retried: 0,
+      urlRetries: 0,
       wantPlay: false,
+      usingOffline: false,
+      offlineBlob: null,
+      offlineBlobUrl: '',
+      currentAudioUrl: '',
       bank: 'cue',
       cues: [null, null, null, null, null, null, null, null],
       cuePoint: 0,
@@ -2383,18 +3173,35 @@
     audio.addEventListener('error', function () {
       if (!audio.src) return;
       var t = deck.track;
-      if (t && deck.retried < 1) {
-        deck.retried += 1;
-        if (deck.latLoad) lat.mark(deck.latLoad, 'retry');
+      if (!t) return;
+      if (deck.usingOffline) {
+        if (deck.latLoad && !deck.latLoad.finished) lat.finish(deck.latLoad, 'error', { error: 'offline_blob_error' });
+        if (deck.latPlay && !deck.latPlay.finished) lat.finish(deck.latPlay, 'error', { error: 'offline_blob_error' });
+        deck.loading = false;
+        setDeckState(deck, 'error', 'erro');
+        setStatus('Falha ao tocar cópia offline de "' + (deck.title || t.title) + '". Remova e baixe novamente ou recarregue online.');
+        return;
+      }
+      var reqAtError = deck.reqId;
+      if ((deck.urlRetries || 0) < 2) {
+        deck.urlRetries = (deck.urlRetries || 0) + 1;
+        var retryN = deck.urlRetries;
+        if (deck.latLoad) lat.mark(deck.latLoad, 'retry_' + retryN);
         deleteCached(t.id);
-        loadTrack(id, t, true, deck.wantPlay);
+        setStatus('URL de áudio expirada/recusada para "' + t.title + '" — resolvendo novamente (' + retryN + '/2)…');
+        setTimeout(function () {
+          if (reqAtError !== deck.reqId) return;
+          if (!deck.track || deck.track.id !== t.id) return;
+          loadTrack(id, t, true, deck.wantPlay, { forceRefresh: true });
+        }, 700 * Math.pow(2, retryN - 1));
         return;
       }
       if (deck.latLoad && !deck.latLoad.finished) lat.finish(deck.latLoad, 'error', { error: 'audio_error' });
       if (deck.latPlay && !deck.latPlay.finished) lat.finish(deck.latPlay, 'error', { error: 'audio_error' });
       deck.loading = false;
+      deck.wantPlay = false;
       setDeckState(deck, 'error', 'erro');
-      setStatus('Erro ao carregar "' + (deck.title || 'faixa') + '".');
+      setStatus('Não foi possível tocar "' + (deck.title || 'faixa') + '": URL recusada pelo CDN após 2 tentativas. Clique em A/B para tentar novamente.');
     });
     audio.addEventListener('play', function () {
       if (deck.pfl) startCue(deck);
@@ -2412,6 +3219,11 @@
       if (deck.cueAudio) deck.cueAudio.playbackRate = audio.playbackRate || 1;
     });
     $('play-' + id).addEventListener('click', function () { togglePlay(deck); });
+    var analysisRetry = $('analysis-retry-' + id);
+    if (analysisRetry) analysisRetry.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      retryAnalysis(deck);
+    });
     $('cue-' + id).addEventListener('click', function (ev) { cueAction(deck, ev); });
     $('pfl-' + id).addEventListener('click', function () { setPfl(deck, !deck.pfl); });
     $('sync-' + id).addEventListener('click', function () { toggleSync(deck); });
@@ -2506,8 +3318,12 @@
   }
 
   /* ---------------- real waveform + BPM analysis ---------------- */
+  var ANALYSIS_MAX_CONCURRENT = 2;
+  var ANALYSIS_PARTIAL_BYTES = 1536 * 1024;
   var analysisMem = {};
   var analysisJobs = {};
+  var analysisQueue = [];
+  var analysisActive = 0;
   var analysisDbPromise = null;
 
   function deckTempoRange(deck) { return deck && deck.tempoRange > 0 ? deck.tempoRange : TEMPO_RANGE; }
@@ -2555,9 +3371,16 @@
     if (an && an.bpm > 0) {
       var eff = an.bpm * deckRate(deck);
       el.textContent = eff.toFixed(1) + ' BPM' + (an.confidence < 0.25 ? ' ~' : '');
+    } else if (deck.analysisState === 'loading') {
+      el.textContent = 'Analisando…';
+    } else if (deck.analysisState === 'error') {
+      el.textContent = 'erro BPM';
     } else {
       el.textContent = '— BPM';
     }
+    el.title = deck.analysisState === 'error'
+      ? ('Falha na análise' + (deck.analysisError ? ': ' + deck.analysisError : ''))
+      : (deck.analysisState === 'loading' ? 'Analisando BPM e waveform…' : 'BPM detectado');
   }
 
   /* ---------------- beat sync: BPM + phase ---------------- */
@@ -2764,12 +3587,13 @@
     });
     return analysisDbPromise;
   }
+  function analysisKey(id) { return id + '@v' + ANALYSIS_VERSION; }
   function idbGetAnalysis(id) {
     return openAnalysisDB().then(function (db) {
       return new Promise(function (resolve, reject) {
         try {
           var tx = db.transaction('tracks', 'readonly');
-          var req = tx.objectStore('tracks').get(id);
+          var req = tx.objectStore('tracks').get(analysisKey(id));
           req.onsuccess = function () { resolve(req.result || null); };
           req.onerror = function () { reject(req.error); };
         } catch (e) { reject(e); }
@@ -2781,7 +3605,7 @@
       return new Promise(function (resolve, reject) {
         try {
           var tx = db.transaction('tracks', 'readwrite');
-          tx.objectStore('tracks').put(data, id);
+          tx.objectStore('tracks').put(data, analysisKey(id));
           tx.oncomplete = function () { resolve(); };
           tx.onerror = function () { reject(tx.error); };
         } catch (e) { reject(e); }
@@ -2790,53 +3614,156 @@
   }
   function validAnalysis(d) {
     return !!(d && d.version === ANALYSIS_VERSION && d.detailRate === DETAIL_RATE &&
+      d.complete !== false &&
       typeof d.bpm === 'number' && d.low && d.mid && d.high &&
       d.low.length && d.mid.length && d.high.length);
   }
 
-  function fetchFullAudio(url) {
+  function responseTotalBytes(res) {
+    var cr = (res.headers && res.headers.get('content-range')) || '';
+    var m = cr.match(/\/(\d+)\s*$/);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+  function fetchAudioRange(url, start, end, signal) {
+    return fetch(url, {
+      headers: { Range: 'bytes=' + start + '-' + end },
+      cache: 'no-store',
+      signal: signal || undefined
+    }).then(function (res) {
+      if (!res.ok && res.status !== 206) {
+        var err = new Error('HTTP ' + res.status);
+        err.status = res.status;
+        throw err;
+      }
+      return res;
+    });
+  }
+  function concatUint8Parts(parts, totalLen) {
+    var u8 = new Uint8Array(totalLen);
+    var off = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (!p) continue;
+      var len = Math.min(p.length, totalLen - off);
+      if (len > 0) { u8.set(len === p.length ? p : p.subarray(0, len), off); off += len; }
+    }
+    return off === totalLen ? u8.buffer : u8.slice(0, off).buffer;
+  }
+  function fetchAudioPrefix(url, maxBytes, signal) {
     var chunk = 262144;
-    return fetch(url, { headers: { Range: 'bytes=0-' + (chunk - 1) }, cache: 'no-store' }).then(function (res) {
-      if (!res.ok && res.status !== 206) throw new Error('HTTP ' + res.status);
-      var cr = res.headers.get('content-range') || '';
-      var m = cr.match(/\/(\d+)\s*$/);
-      var total = m ? parseInt(m[1], 10) : 0;
-      var firstStatus = res.status;
+    throwIfAborted(signal);
+    return fetchAudioRange(url, 0, chunk - 1, signal).then(function (res) {
+      var total = responseTotalBytes(res);
+      var full200 = res.status === 200;
       return res.arrayBuffer().then(function (first) {
-        if (firstStatus === 200 || !total) return first;
-        var parts = [new Uint8Array(first)];
+        var firstU8 = new Uint8Array(first);
+        if (full200 || !total || firstU8.length >= total) {
+          return {
+            buffer: firstU8.buffer.slice(firstU8.byteOffset, firstU8.byteOffset + firstU8.length),
+            total: total || firstU8.length, received: firstU8.length, complete: true, status200: full200
+          };
+        }
+        var limit = maxBytes && maxBytes > 0 ? Math.min(total, maxBytes) : total;
         var starts = [];
-        for (var s = chunk; s < total; s += chunk) starts.push(s);
+        for (var s = chunk; s < limit; s += chunk) starts.push(s);
+        if (!starts.length) {
+          return {
+            buffer: firstU8.buffer.slice(firstU8.byteOffset, firstU8.byteOffset + firstU8.length),
+            total: total, received: firstU8.length, complete: firstU8.length >= total, status200: false
+          };
+        }
+        var results = new Array(starts.length);
         var next = 0;
         function worker() {
           if (next >= starts.length) return Promise.resolve();
           var idx = next++;
           var start = starts[idx];
           var end = Math.min(total - 1, start + chunk - 1);
-          return fetch(url, { headers: { Range: 'bytes=' + start + '-' + end }, cache: 'no-store' }).then(function (r) {
-            if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status + ' chunk ' + idx);
+          return fetchAudioRange(url, start, end, signal).then(function (r) {
             return r.arrayBuffer();
-          }).then(function (body) {
-            parts[idx + 1] = new Uint8Array(body);
+          }).then(function (buf) {
+            throwIfAborted(signal);
+            results[idx] = new Uint8Array(buf);
             return worker();
           });
         }
         var workers = [];
-        var n = Math.min(6, starts.length);
-        for (var i = 0; i < n; i++) workers.push(worker());
+        var n = Math.min(3, starts.length);
+        for (var wi = 0; wi < n; wi++) workers.push(worker());
         return Promise.all(workers).then(function () {
-          var u8 = new Uint8Array(total);
-          var off = 0;
-          for (var j = 0; j < parts.length; j++) {
-            var p = parts[j];
-            if (!p) continue;
-            var len = Math.min(p.length, total - off);
-            if (len > 0) { u8.set(p.subarray(0, len), off); off += len; }
-          }
-          return off === total ? u8.buffer : u8.slice(0, off).buffer;
+          throwIfAborted(signal);
+          var parts = [firstU8].concat(results);
+          var recv = 0;
+          for (var j = 0; j < parts.length; j++) recv += parts[j] ? parts[j].length : 0;
+          return {
+            buffer: concatUint8Parts(parts, recv),
+            total: total, received: recv, complete: recv >= total || limit >= total, status200: false
+          };
         });
       });
     });
+  }
+  function fetchFullAudio(url, signal, prefix) {
+    throwIfAborted(signal);
+    if (prefix && prefix.complete) return Promise.resolve(prefix.buffer);
+    if (prefix && prefix.total && prefix.received < prefix.total) {
+      var chunk = 262144;
+      var total = prefix.total;
+      var starts = [];
+      for (var s = prefix.received; s < total; s += chunk) starts.push(s);
+      var results = new Array(starts.length);
+      var next = 0;
+      function worker() {
+        if (next >= starts.length) return Promise.resolve();
+        var idx = next++;
+        var start = starts[idx];
+        var end = Math.min(total - 1, start + chunk - 1);
+        return fetchAudioRange(url, start, end, signal).then(function (r) {
+          return r.arrayBuffer();
+        }).then(function (buf) {
+          throwIfAborted(signal);
+          results[idx] = new Uint8Array(buf);
+          return worker();
+        });
+      }
+      var workers = [];
+      var n = Math.min(3, starts.length);
+      for (var wi = 0; wi < n; wi++) workers.push(worker());
+      var prefixU8 = new Uint8Array(prefix.buffer);
+      return Promise.all(workers).then(function () {
+        throwIfAborted(signal);
+        var parts = [prefixU8].concat(results);
+        return concatUint8Parts(parts, total);
+      });
+    }
+    return fetchAudioPrefix(url, 0, signal).then(function (pref) {
+      if (pref.complete) return pref.buffer;
+      return fetchFullAudio(url, signal, pref);
+    });
+  }
+  function fetchUrlAudioWithRefresh(track, url, signal, job, mode) {
+    var attempt = 0;
+    function run(currentUrl) {
+      throwIfAborted(signal);
+      var proxy = proxySrc(track.id, currentUrl);
+      var p = mode === 'partial'
+        ? fetchAudioPrefix(proxy, ANALYSIS_PARTIAL_BYTES, signal)
+        : fetchFullAudio(proxy, signal, job ? job._prefix : null);
+      return p.catch(function (err) {
+        if (isAbortError(err) || attempt >= 2) throw err;
+        if (!(err && (err.status === 403 || err.status === 410 || err.status === 502 || !err.status))) throw err;
+        attempt++;
+        var delay = 500 * attempt;
+        return abortableDelay(delay, signal).then(function () {
+          deleteCached(track.id);
+          return resolveUrl(track, null, { forceRefresh: true }).then(function (fresh) {
+            throwIfAborted(signal);
+            return run(fresh);
+          });
+        });
+      });
+    }
+    return run(url);
   }
   function decodeAndDownmix(arrayBuffer) {
     var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -3035,10 +3962,13 @@
       try {
         var mono = d.mono, sr = d.sampleRate || 12000, dur = d.duration || (mono.length / sr);
         var peaks = computePeaks(mono, sr, dur);
-        var fast = analyzeBpm(mono, sr, 60);
-        self.postMessage({ type: 'partial', bpm: fast.bpm, firstBeat: fast.firstBeat, confidence: fast.confidence, detailRate: DETAIL_RATE, duration: dur, low: peaks.low, mid: peaks.mid, high: peaks.high });
-        var full = analyzeBpm(mono, sr, dur);
-        self.postMessage({ type: 'done', bpm: full.bpm, firstBeat: full.firstBeat, confidence: full.confidence });
+        if (d.mode === 'partial') {
+          var fast = analyzeBpm(mono, sr, Math.min(60, dur));
+          self.postMessage({ type: 'partial', bpm: fast.bpm, firstBeat: fast.firstBeat, confidence: fast.confidence, detailRate: DETAIL_RATE, duration: dur, low: peaks.low, mid: peaks.mid, high: peaks.high });
+          return;
+        }
+        var full = analyzeBpm(mono, sr, 0);
+        self.postMessage({ type: 'done', bpm: full.bpm, firstBeat: full.firstBeat, confidence: full.confidence, detailRate: DETAIL_RATE, duration: dur, low: peaks.low, mid: peaks.mid, high: peaks.high });
       } catch (e) {
         self.postMessage({ type: 'error', message: String(e && e.message || e) });
       }
@@ -3054,113 +3984,400 @@
     return w;
   }
 
-  function runAnalysis(track, url, emit) {
-    return idbGetAnalysis(track.id).catch(function () { return null; }).then(function (cached) {
+  function runWorkerStage(decoded, mode, signal) {
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) { reject(makeAbortError()); return; }
+      var worker;
+      try { worker = makeAnalysisWorker(); } catch (e) { reject(e); return; }
+      var settled = false;
+      function cleanup() {
+        try { worker.terminate(); } catch (e) {}
+        if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+      }
+      function onAbort() {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(makeAbortError());
+      }
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      var expected = mode === 'partial' ? 'partial' : 'done';
+      worker.onmessage = function (ev) {
+        var d = ev.data || {};
+        if (d.type === expected) {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve(d);
+        } else if (d.type === 'error') {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error(d.message || 'erro no analisador'));
+        }
+      };
+      worker.onerror = function (err) {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error(err && err.message ? err.message : 'erro no worker'));
+      };
+      try {
+        worker.postMessage({
+          type: 'analyze', mode: mode, mono: decoded.mono,
+          sampleRate: decoded.sampleRate, duration: decoded.duration
+        }, [decoded.mono.buffer]);
+      } catch (e) {
+        if (!settled) { settled = true; cleanup(); reject(e); }
+      }
+    });
+  }
+  function analyzeDecoded(decoded, mode, signal) {
+    return runWorkerStage(decoded, mode, signal).then(function (d) {
+      return {
+        bpm: d.bpm || 0,
+        firstBeat: d.firstBeat || 0,
+        confidence: d.confidence || 0,
+        detailRate: d.detailRate || DETAIL_RATE,
+        duration: d.duration || decoded.duration,
+        low: d.low || new Uint8Array(1),
+        mid: d.mid || new Uint8Array(1),
+        high: d.high || new Uint8Array(1)
+      };
+    });
+  }
+  function pumpAnalysisQueue() {
+    while (analysisActive < ANALYSIS_MAX_CONCURRENT && analysisQueue.length) {
+      var entry = analysisQueue.shift();
+      if (entry.cancelled) { try { entry.abortReject(); } catch (e) {} continue; }
+      if (entry.signal && entry.signal.aborted) { try { entry.abortReject(); } catch (e) {} continue; }
+      entry.run();
+    }
+  }
+  function withAnalysisSlot(signal, fn) {
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) { reject(makeAbortError()); return; }
+      var done = false;
+      var onAbort = null;
+      function cleanupSignal() {
+        if (signal && onAbort) signal.removeEventListener('abort', onAbort);
+      }
+      function doneResolve(v) {
+        if (done) return;
+        done = true;
+        cleanupSignal();
+        resolve(v);
+      }
+      function doneReject(e) {
+        if (done) return;
+        done = true;
+        cleanupSignal();
+        reject(e);
+      }
+      var entry = {
+        signal: signal,
+        cancelled: false,
+        abortReject: function () { doneReject(makeAbortError()); },
+        run: function () {
+          if (signal && signal.aborted) { doneReject(makeAbortError()); return; }
+          analysisActive++;
+          var released = false;
+          function release() {
+            if (released) return;
+            released = true;
+            analysisActive = Math.max(0, analysisActive - 1);
+            pumpAnalysisQueue();
+          }
+          Promise.resolve().then(fn).then(function (v) {
+            release();
+            doneResolve(v);
+          }, function (e) {
+            release();
+            doneReject(e);
+          });
+        }
+      };
+      onAbort = function () {
+        entry.cancelled = true;
+        doneReject(makeAbortError());
+      };
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+      analysisQueue.push(entry);
+      pumpAnalysisQueue();
+    });
+  }
+  function runAnalysisJob(job, track, url, offlineBlob, signal) {
+    var id = track.id;
+    function makeData(d, complete) {
+      return {
+        version: ANALYSIS_VERSION, id: id, duration: d.duration || 0,
+        bpm: d.bpm || 0, firstBeat: d.firstBeat || 0, confidence: d.confidence || 0,
+        detailRate: d.detailRate || DETAIL_RATE,
+        low: d.low || new Uint8Array(1), mid: d.mid || new Uint8Array(1), high: d.high || new Uint8Array(1),
+        complete: !!complete, ts: Date.now()
+      };
+    }
+    function finalize(data) {
+      throwIfAborted(signal);
+      data.complete = true;
+      analysisMem[id] = data;
+      idbPutAnalysis(id, data).catch(function () {});
+      job.emit(data, 'final');
+      return data;
+    }
+    throwIfAborted(signal);
+    if (analysisMem[id] && analysisMem[id].version === ANALYSIS_VERSION && analysisMem[id].complete) {
+      job.metric.source = 'cache';
+      job.emit(analysisMem[id], 'cache');
+      return Promise.resolve(analysisMem[id]);
+    }
+    return idbGetAnalysis(id).catch(function () { return null; }).then(function (cached) {
+      throwIfAborted(signal);
       if (validAnalysis(cached)) {
-        analysisMem[track.id] = cached;
-        emit(cached);
+        cached.complete = true;
+        analysisMem[id] = cached;
+        job.metric.source = 'cache';
+        job.emit(cached, 'cache');
         return cached;
       }
-      return fetchFullAudio(proxySrc(track.id, url)).then(decodeAndDownmix).then(function (decoded) {
-        return new Promise(function (resolve, reject) {
-          var worker;
-          try { worker = makeAnalysisWorker(); } catch (e) { reject(e); return; }
-          var partial = null, settled = false;
-          worker.onmessage = function (ev) {
-            var d = ev.data || {};
-            if (d.type === 'partial') {
-              partial = {
-                version: ANALYSIS_VERSION, id: track.id, duration: d.duration,
-                bpm: d.bpm, firstBeat: d.firstBeat, confidence: d.confidence,
-                detailRate: d.detailRate, low: d.low, mid: d.mid, high: d.high, ts: Date.now()
-              };
-              analysisMem[track.id] = partial;
-              emit(partial);
-            } else if (d.type === 'done') {
-              var finalData = {
-                version: ANALYSIS_VERSION, id: track.id,
-                duration: partial ? partial.duration : decoded.duration,
-                bpm: d.bpm > 0 ? d.bpm : (partial ? partial.bpm : 0),
-                firstBeat: d.firstBeat, confidence: d.confidence,
-                detailRate: DETAIL_RATE,
-                low: partial ? partial.low : new Uint8Array(1),
-                mid: partial ? partial.mid : new Uint8Array(1),
-                high: partial ? partial.high : new Uint8Array(1),
-                ts: Date.now()
-              };
-              settled = true;
-              analysisMem[track.id] = finalData;
-              idbPutAnalysis(track.id, finalData).catch(function () {});
-              emit(finalData);
-              try { worker.terminate(); } catch (e) {}
-              resolve(finalData);
-            } else if (d.type === 'error') {
-              if (settled) return;
-              settled = true;
-              try { worker.terminate(); } catch (e) {}
-              reject(new Error(d.message || 'erro no analisador'));
-            }
-          };
-          worker.onerror = function (err) {
-            if (settled) return;
-            settled = true;
-            try { worker.terminate(); } catch (e) {}
-            reject(new Error(err && err.message ? err.message : 'erro no worker'));
-          };
-          worker.postMessage({ type: 'analyze', mono: decoded.mono, sampleRate: decoded.sampleRate, duration: decoded.duration }, [decoded.mono.buffer]);
+      if (offlineBlob) {
+        return offlineBlob.arrayBuffer().then(function (buf) {
+          throwIfAborted(signal);
+          return withAnalysisSlot(signal, function () {
+            throwIfAborted(signal);
+            return decodeAndDownmix(buf).then(function (decoded) {
+              throwIfAborted(signal);
+              return analyzeDecoded(decoded, 'full', signal);
+            });
+          }).then(function (res) {
+            throwIfAborted(signal);
+            job.metric.source = 'cold';
+            return finalize(makeData(res, true));
+          });
         });
+      }
+      var existingPartial = analysisMem[id] && analysisMem[id].version === ANALYSIS_VERSION && analysisMem[id].complete === false
+        ? analysisMem[id] : null;
+      var partialPromise;
+      if (existingPartial) {
+        partialPromise = Promise.resolve({ data: existingPartial, prefix: null });
+      } else {
+        partialPromise = withAnalysisSlot(signal, function () {
+          throwIfAborted(signal);
+          return fetchUrlAudioWithRefresh(track, url, signal, job, 'partial').then(function (pref) {
+            throwIfAborted(signal);
+            job._prefix = pref;
+            return decodeAndDownmix(pref.buffer.slice(0)).then(function (decoded) {
+              throwIfAborted(signal);
+              return analyzeDecoded(decoded, 'partial', signal).then(function (res) {
+                throwIfAborted(signal);
+                var partial = makeData(res, false);
+                analysisMem[id] = partial;
+                job.metric.source = 'cold';
+                job.emit(partial, 'partial');
+                return { data: partial, prefix: pref };
+              });
+            }, function (decodeErr) {
+              if (isAbortError(decodeErr)) throw decodeErr;
+              return { data: null, prefix: pref, decodeFailed: true };
+            });
+          });
+        });
+      }
+      var partialData = null;
+      return partialPromise.then(function (result) {
+        throwIfAborted(signal);
+        partialData = result.data || existingPartial || null;
+        if (result.prefix) job._prefix = result.prefix;
+        return withAnalysisSlot(signal, function () {
+          throwIfAborted(signal);
+          return fetchUrlAudioWithRefresh(track, url, signal, job, 'full').then(function (buf) {
+            throwIfAborted(signal);
+            return decodeAndDownmix(buf).then(function (decoded) {
+              throwIfAborted(signal);
+              return analyzeDecoded(decoded, 'full', signal);
+            });
+          }).then(function (res) {
+            throwIfAborted(signal);
+            var finalData = makeData(res, true);
+            if (!(finalData.bpm > 0) && partialData && partialData.bpm > 0) finalData.bpm = partialData.bpm;
+            if ((!finalData.low || !finalData.low.length) && partialData) {
+              finalData.low = partialData.low;
+              finalData.mid = partialData.mid;
+              finalData.high = partialData.high;
+            }
+            return finalize(finalData);
+          });
+        });
+      }).catch(function (err) {
+        if (isAbortError(err)) throw err;
+        if (partialData && partialData.low && partialData.low.length) {
+          if (window.console && console.warn) console.warn('gUn análise: refinamento falhou; usando resultado parcial', err);
+          partialData.complete = true;
+          analysisMem[id] = partialData;
+          idbPutAnalysis(id, partialData).catch(function () {});
+          job.emit(partialData, 'final');
+          return partialData;
+        }
+        throw err;
       });
     });
   }
-  function getAnalysis(track, url, onUpdate) {
+  function getAnalysis(track, url, onUpdate, offlineBlob) {
     var id = track.id;
-    if (analysisMem[id] && !analysisJobs[id]) {
-      if (onUpdate) { try { onUpdate(analysisMem[id]); } catch (e) {} }
-      return Promise.resolve(analysisMem[id]);
+    var cachedMem = analysisMem[id] && analysisMem[id].version === ANALYSIS_VERSION ? analysisMem[id] : null;
+    if (cachedMem && cachedMem.complete && !analysisJobs[id]) {
+      state.analysisMetrics.push({
+        id: id, title: track.title || '', source: 'cache', msFirst: 0, msFinal: 0,
+        aborted: false, ts: Date.now()
+      });
+      if (state.analysisMetrics.length > 100) state.analysisMetrics.shift();
+      if (onUpdate) { try { onUpdate(cachedMem); } catch (e) {} }
+      return Promise.resolve(cachedMem);
     }
     var job = analysisJobs[id];
     if (!job) {
-      job = { listeners: [] };
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      job = {
+        id: id, track: track, listeners: [], controller: controller,
+        started: performance.now(), finished: false, aborted: false,
+        source: '', _prefix: null,
+        metric: { id: id, title: track.title || '', source: 'cold', msFirst: null, msFinal: null, aborted: false, ts: Date.now() }
+      };
+      state.analysisMetrics.push(job.metric);
+      if (state.analysisMetrics.length > 100) state.analysisMetrics.shift();
       analysisJobs[id] = job;
-      job.promise = runAnalysis(track, url, function (data) {
+      job.emit = function (data, stage) {
+        if (job.aborted) return;
+        var elapsed = Math.round((performance.now() - job.started) * 10) / 10;
+        if (job.metric.msFirst == null) {
+          job.metric.msFirst = elapsed;
+          job.metric.firstStage = stage;
+        }
+        if (data && data.complete) job.metric.msFinal = elapsed;
         var ls = job.listeners.slice();
-        for (var i = 0; i < ls.length; i++) { try { ls[i](data); } catch (e) {} }
-      }).then(function (res) { delete analysisJobs[id]; return res; }, function (err) { delete analysisJobs[id]; throw err; });
+        for (var i = 0; i < ls.length; i++) {
+          try { ls[i](data); } catch (e) {}
+        }
+      };
+      job.promise = runAnalysisJob(job, track, url, offlineBlob, controller ? controller.signal : null).then(function (res) {
+        job.finished = true;
+        var elapsed = Math.round((performance.now() - job.started) * 10) / 10;
+        if (job.metric.msFinal == null) job.metric.msFinal = elapsed;
+        if (analysisJobs[id] === job) delete analysisJobs[id];
+        return res;
+      }, function (err) {
+        job.finished = true;
+        if (isAbortError(err)) {
+          job.aborted = true;
+          job.metric.aborted = true;
+        }
+        if (analysisJobs[id] === job) delete analysisJobs[id];
+        throw err;
+      });
     }
     if (onUpdate) job.listeners.push(onUpdate);
-    if (analysisMem[id] && onUpdate) { try { onUpdate(analysisMem[id]); } catch (e) {} }
+    if (cachedMem && onUpdate) { try { onUpdate(cachedMem); } catch (e) {} }
     return job.promise;
   }
-  function ensureDeckAnalysis(deck, track, url) {
-    var id = track.id, req = deck.reqId;
-    deck.analysisFor = id;
-    deck.analysis = analysisMem[id] || null;
-    deck.analysisState = deck.analysis ? 'ready' : 'loading';
+  function detachDeckAnalysis(deck) {
+    if (!deck || !deck.analysisKey || !deck.analysisListener) return;
+    var job = analysisJobs[deck.analysisKey];
+    if (job) {
+      var idx = job.listeners.indexOf(deck.analysisListener);
+      if (idx >= 0) job.listeners.splice(idx, 1);
+      if (!job.listeners.length && !job.finished) {
+        job.aborted = true;
+        job.metric.aborted = true;
+        if (job.controller) { try { job.controller.abort(); } catch (e) {} }
+        job.finished = true;
+        if (analysisJobs[job.id] === job) delete analysisJobs[job.id];
+      }
+    }
+    deck.analysisKey = '';
+    deck.analysisListener = null;
+  }
+  function updateAnalysisRetry(deck) {
+    var btn = $('analysis-retry-' + deck.id);
+    if (!btn) return;
+    var show = deck.analysisState === 'error';
+    btn.classList.toggle('hidden', !show);
+    btn.title = show
+      ? 'Análise falhou' + (deck.analysisError ? ': ' + deck.analysisError : '') + ' — clique para tentar novamente'
+      : 'Análise da faixa';
+  }
+  function retryAnalysis(deck) {
+    if (!deck || !deck.track || deck.analysisState !== 'error') return;
+    var id = deck.track.id;
+    detachDeckAnalysis(deck);
+    var old = analysisJobs[id];
+    if (old) {
+      old.aborted = true;
+      old.metric.aborted = true;
+      if (old.controller) { try { old.controller.abort(); } catch (e) {} }
+      delete analysisJobs[id];
+    }
+    delete analysisMem[id];
+    deck.analysis = null;
+    deck.analysisState = 'loading';
+    deck.analysisError = '';
     updateBpmDisplay(deck);
-    if (deck.analysis) renderWave(deck, true);
-    getAnalysis(track, url, function (data) {
-      if (req !== deck.reqId || deck.analysisFor !== id) return;
-      deck.analysis = data;
-      deck.analysisState = 'ready';
-      updateBpmDisplay(deck);
-      if (deck.sync) syncDeckToMaster(deck, { align: false });
-      updateSyncedFollowers(deck);
-      renderWave(deck, true);
-    }).then(function (data) {
-      if (req !== deck.reqId || deck.analysisFor !== id) return;
-      deck.analysis = data;
-      deck.analysisState = 'ready';
-      updateBpmDisplay(deck);
-      if (deck.sync) syncDeckToMaster(deck, { align: false });
-      updateSyncedFollowers(deck);
-      renderWave(deck, true);
-    }).catch(function (err) {
-      if (req !== deck.reqId || deck.analysisFor !== id) return;
+    updateAnalysisRetry(deck);
+    renderWave(deck, true);
+    var src = deck.offlineBlob ? { offlineBlob: deck.offlineBlob } : (deck.currentAudioUrl || '');
+    if (!src) {
       deck.analysisState = 'error';
       updateBpmDisplay(deck);
+      updateAnalysisRetry(deck);
+      setStatus('Análise indisponível: sem URL de áudio para "' + deck.track.title + '".');
+      return;
+    }
+    setStatus('Analisando "' + deck.track.title + '" novamente…');
+    ensureDeckAnalysis(deck, deck.track, src);
+  }
+  function ensureDeckAnalysis(deck, track, urlOrSource) {
+    var id = track.id, req = deck.reqId;
+    var offlineBlob = (urlOrSource && typeof urlOrSource === 'object') ? urlOrSource.offlineBlob : null;
+    var url = typeof urlOrSource === 'string' ? urlOrSource : '';
+    detachDeckAnalysis(deck);
+    deck.analysisFor = id;
+    var mem = analysisMem[id] && analysisMem[id].version === ANALYSIS_VERSION ? analysisMem[id] : null;
+    deck.analysis = mem || null;
+    deck.analysisState = mem && mem.complete ? 'ready' : 'loading';
+    deck.analysisError = '';
+    updateBpmDisplay(deck);
+    updateAnalysisRetry(deck);
+    if (deck.analysis) renderWave(deck, true);
+    var listener = function (data) {
+      if (req !== deck.reqId || deck.analysisFor !== id) return;
+      if (!data || data.version !== ANALYSIS_VERSION) return;
+      deck.analysis = data;
+      deck.analysisState = 'ready';
+      deck.analysisError = '';
+      updateBpmDisplay(deck);
+      updateAnalysisRetry(deck);
+      if (deck.sync) syncDeckToMaster(deck, { align: false });
+      updateSyncedFollowers(deck);
       renderWave(deck, true);
-      if (window.console && console.warn) console.warn('gUn análise:', err);
-    });
+    };
+    deck.analysisKey = id;
+    deck.analysisListener = listener;
+    var p = getAnalysis(track, url, listener, offlineBlob);
+    if (p && p.then) {
+      p.then(function (data) {
+        if (req !== deck.reqId || deck.analysisFor !== id) return;
+        listener(data);
+      }).catch(function (err) {
+        if (req !== deck.reqId || deck.analysisFor !== id) return;
+        if (isAbortError(err)) return;
+        deck.analysisState = 'error';
+        deck.analysisError = err && err.message ? err.message : 'falha na análise';
+        updateBpmDisplay(deck);
+        updateAnalysisRetry(deck);
+        renderWave(deck, true);
+        if (window.console && console.warn) console.warn('gUn análise:', err);
+      });
+    }
   }
 
   function waveWindowSeconds(dur) {
@@ -3439,13 +4656,20 @@
     renderWave(deck, true);
   }
 
-  function loadTrack(id, track, isRetry, autoPlay) {
+  function loadTrack(id, track, isRetry, autoPlay, opts) {
+    opts = opts || {};
     resumeAudio();
     var deck = decks[id];
     var audio = deck.audio;
     var req = ++deck.reqId;
+    detachDeckAnalysis(deck);
+    var oldOfflineUrl = deck.offlineBlobUrl || '';
+    deck.offlineBlobUrl = '';
+    deck.offlineBlob = null;
+    deck.usingOffline = false;
     if (!isRetry) {
       deck.retried = 0;
+      deck.urlRetries = 0;
       deck.wantPlay = !!autoPlay;
       if (deck.latLoad && !deck.latLoad.finished) lat.finish(deck.latLoad, 'superseded');
       deck.latLoad = lat.begin('load', {
@@ -3472,7 +4696,10 @@
     deck.analysis = null;
     deck.analysisFor = '';
     deck.analysisState = 'loading';
+    deck.analysisError = '';
+    deck.currentAudioUrl = '';
     updateBpmDisplay(deck);
+    updateAnalysisRetry(deck);
     audio.pause();
     audio.removeAttribute('src');
     audio.load();
@@ -3481,6 +4708,9 @@
       deck.cueAudio.removeAttribute('src');
       deck.cueAudio.load();
       deck.cueAudio.volume = cueGraph ? 1 : clamp(state.output.cueLevel, 0, 1);
+    }
+    if (oldOfflineUrl) {
+      try { URL.revokeObjectURL(oldOfflineUrl); } catch (e) {}
     }
     $('elapsed-' + id).textContent = '0:00';
     $('duration-' + id).textContent = '0:00';
@@ -3502,11 +4732,14 @@
     renderPads(deck);
     renderWave(deck, true);
     setStatus('Carregando "' + track.title + '" no deck ' + id + '…');
-    resolveUrl(track, latLoad).then(function (url) {
+
+    function applySource(src, isOffline, url) {
       if (req !== deck.reqId) return;
-      lat.mark(latLoad, 'url_ready');
+      if (url) lat.mark(latLoad, 'url_ready');
+      deck.usingOffline = !!isOffline;
+      deck.currentAudioUrl = url || '';
       audio.preload = 'metadata';
-      audio.src = proxySrc(track.id, url);
+      audio.src = src;
       lat.mark(latLoad, 'src_set');
       applyDeckTempo(deck);
       if (deck.cueAudio) {
@@ -3518,12 +4751,13 @@
       }
       applyVolumes();
       audio.load();
-      ensureDeckAnalysis(deck, track, url);
+      ensureDeckAnalysis(deck, track, isOffline ? { offlineBlob: deck.offlineBlob } : url);
       if (!deck.wantPlay) {
         deck.loading = false;
         updateDeckUI(deck);
         renderWave(deck, true);
-        setStatus('Deck ' + id + ' carregado com "' + track.title + '" — pressione ▶ ou CUE para tocar.');
+        setStatus('Deck ' + id + ' carregado com "' + track.title + '"' + (isOffline ? ' (offline)' : '') + ' — pressione ▶ ou CUE para tocar.');
+        scheduleIdlePrefetch();
         return;
       }
       var autoPlayRec = lat.startPlay(deck, 'autoplay');
@@ -3535,7 +4769,8 @@
         deck.loading = false;
         updateDeckUI(deck);
         renderWave(deck, true);
-        setStatus('Deck ' + id + ' tocando "' + track.title + '".');
+        setStatus('Deck ' + id + ' tocando "' + track.title + '"' + (isOffline ? ' (offline)' : '') + '.');
+        scheduleIdlePrefetch();
       }).catch(function (err) {
         if (req !== deck.reqId) return;
         if (err && err.name === 'AbortError') return;
@@ -3543,11 +4778,33 @@
         deck.loading = false;
         deck.wantPlay = false;
         updateDeckUI(deck);
+        scheduleIdlePrefetch();
         if (err && err.name === 'NotAllowedError') {
           setStatus('Deck ' + id + ' pronto — clique em ▶ para tocar.');
         } else {
           setStatus('Não foi possível tocar "' + track.title + '": ' + (err && err.message ? err.message : 'erro de áudio'));
         }
+      });
+    }
+
+    waitOfflineReady().then(function () {
+      if (req !== deck.reqId) return null;
+      return offlineBlobFor(track.id);
+    }).then(function (blob) {
+      if (req !== deck.reqId) return;
+      if (blob) {
+        var blobUrl = URL.createObjectURL(blob);
+        deck.offlineBlobUrl = blobUrl;
+        deck.offlineBlob = blob;
+        deck.currentAudioUrl = '';
+        deck.usingOffline = true;
+        offlineTouch(track.id);
+        applySource(blobUrl, true, '');
+        return;
+      }
+      return resolveUrl(track, latLoad, { forceRefresh: !!opts.forceRefresh }).then(function (url) {
+        if (req !== deck.reqId) return;
+        applySource(proxySrc(track.id, url), false, url);
       });
     }).catch(function (err) {
       if (req !== deck.reqId) return;
@@ -3555,6 +4812,7 @@
       deck.loading = false;
       setDeckState(deck, 'error', 'erro');
       $('play-' + id).textContent = '▶';
+      scheduleIdlePrefetch();
       setStatus('Não foi possível carregar "' + track.title + '": ' + (err && err.message ? err.message : 'falha na resolução'));
     });
   }
@@ -4707,6 +5965,7 @@
   }
   function saveQueue() {
     try { localStorage.setItem(QUEUE_KEY, JSON.stringify(state.queue)); } catch (e) {}
+    scheduleIdlePrefetch();
   }
   function loadSets() {
     try {
@@ -4882,6 +6141,15 @@
         setActiveNav('nav-controls');
         setStatus('Set "' + set.name + '" carregado em A SEGUIR (' + state.queue.length + (state.queue.length === 1 ? ' faixa' : ' faixas') + ').');
       });
+      var exp = document.createElement('button');
+      exp.type = 'button';
+      exp.className = 'set-export';
+      exp.title = 'Exportar set em M3U8';
+      exp.textContent = '⤓';
+      exp.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        exportTracksM3U(set.tracks, 'gun-set-' + set.name, 'm3u8');
+      });
       var del = document.createElement('button');
       del.type = 'button';
       del.className = 'set-del';
@@ -4892,6 +6160,7 @@
         openSetModal('delete', idx);
       });
       row.appendChild(btn);
+      row.appendChild(exp);
       row.appendChild(del);
       host.appendChild(row);
     });
@@ -5213,6 +6482,48 @@
     li.textContent = msg;
     host.appendChild(li);
   }
+  function showEmptyAction(msg, actionLabel, actionFn) {
+    var host = $('results');
+    host.className = '';
+    host.innerHTML = '';
+    var li = document.createElement('li');
+    li.className = 'lib-empty';
+    li.textContent = msg;
+    if (actionLabel && actionFn) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn browse-empty-action';
+      btn.textContent = actionLabel;
+      btn.addEventListener('click', actionFn);
+      li.appendChild(document.createElement('br'));
+      li.appendChild(btn);
+    }
+    host.appendChild(li);
+  }
+  function setListFooter(list, opts) {
+    var old = list.querySelector('.list-footer-item');
+    if (old) old.remove();
+    if (!opts) return;
+    var li = document.createElement('li');
+    li.className = 'list-footer-item';
+    if (opts.hasNext) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'load-more-btn';
+      btn.textContent = opts.loading ? 'Carregando…' : 'Carregar mais';
+      btn.disabled = !!opts.loading;
+      btn.addEventListener('click', opts.onMore || function () {});
+      li.appendChild(btn);
+    } else if (opts.showEnd) {
+      var end = document.createElement('span');
+      end.className = 'list-end';
+      end.textContent = '— fim —';
+      li.appendChild(end);
+    } else {
+      return;
+    }
+    list.appendChild(li);
+  }
   function showLibraryPrompt() {
     $('result-count').textContent = '0 faixas';
     var list = $('results');
@@ -5264,6 +6575,17 @@
   function makeLoadButtons(track, opts) {
     var load = document.createElement('div');
     load.className = 'r-load';
+    var tOff = normalizeTrack(track);
+    var off = document.createElement('button');
+    off.type = 'button';
+    off.className = 'load-btn offline-btn';
+    if (tOff) off.setAttribute('data-id', tOff.id);
+    off.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      toggleOfflineTrack(track);
+    });
+    if (tOff) updateOfflineButton(off, tOff.id); else off.textContent = '⤓';
+    load.appendChild(off);
     load.appendChild(makeFavButton(track));
     ['A', 'B'].forEach(function (deckId) {
       var b = document.createElement('button');
@@ -5344,10 +6666,10 @@
   }
   function collectionCard(item) {
     var li = document.createElement('li');
-    li.className = 'result card clickable kind-' + item.kind;
+    li.className = 'result card clickable kind-' + item.kind + (item.special ? ' special' : '');
     li.setAttribute('data-id', item.id);
     li.setAttribute('data-kind', item.kind);
-    li.title = item.kind === 'artist' ? 'Abrir artista' : (item.kind === 'album' ? 'Abrir álbum' : 'Abrir playlist');
+    li.title = item.special ? 'Playlist especial do YouTube Music (não exposta pela Data API)' : (item.kind === 'artist' ? 'Abrir artista' : (item.kind === 'album' ? 'Abrir álbum' : 'Abrir playlist'));
 
     var img = document.createElement('img');
     img.src = thumbSrc(item.thumb) || fallbackThumb(item.id);
@@ -5373,23 +6695,42 @@
     sub.textContent = item.subtitle || '';
     var badge = document.createElement('span');
     badge.className = 'r-badge ' + (item.subtype || '').toLowerCase();
-    badge.textContent = badgeLabel(item);
+    badge.textContent = item.special ? 'ESPECIAL' : badgeLabel(item);
     body.appendChild(title);
     body.appendChild(sub);
     body.appendChild(badge);
 
     li.appendChild(img);
     li.appendChild(body);
-    li.addEventListener('click', function () { openBrowse(item); });
+    li.addEventListener('click', function () {
+      if (item.special) {
+        var note = item.specialNote || 'Playlist especial do YouTube Music (Músicas curtidas/mixes) não é exposta pela YouTube Data API.';
+        setStatus(note);
+        return;
+      }
+      openBrowse(item);
+    });
     return li;
   }
-  function renderSearchItems(items) {
+  function itemDedupKey(item) {
+    return String(item && item.kind || '') + ':' + String(item && item.id || '');
+  }
+  function filterTabItems(tab, items) {
+    var out = Array.isArray(items) ? items : [];
+    if (tab === 'eps') {
+      out = out.filter(function (it) { return ((it && it.subtype) || '').toLowerCase() === 'ep'; });
+    }
+    return out;
+  }
+  function renderSearchItems(items, opts) {
+    opts = opts || {};
     state.results = items;
     var list = $('results');
+    var prevScroll = opts.preserveScroll ? list.scrollTop : 0;
     list.innerHTML = '';
-    list.scrollTop = 0;
     if (!items.length) {
-      showEmpty('Nenhum resultado encontrado.');
+      list.className = '';
+      showEmpty(opts.emptyMsg || 'Nenhum resultado encontrado.');
       $('result-count').textContent = '0 itens';
       updateCachePill();
       return;
@@ -5413,47 +6754,120 @@
         list.appendChild(collectionCard(item));
       }
     });
-    $('result-count').textContent = items.length + (items.length === 1 ? ' item' : ' itens');
-    updateCachePill();
-    if (songTracks.length) prefetchResults(songTracks);
-  }
-  function applyItemsForTab(tab, items) {
-    var out = items;
-    if (tab === 'eps') {
-      out = items.filter(function (it) {
-        return (it.subtype || '').toLowerCase() === 'ep';
+    if (opts.hasNext !== undefined) {
+      setListFooter(list, {
+        hasNext: !!opts.hasNext, loading: !!opts.loading,
+        onMore: opts.onMore, showEnd: opts.showEnd !== false
       });
     }
-    renderSearchItems(out);
+    $('result-count').textContent = items.length + (items.length === 1 ? ' item' : ' itens');
+    updateCachePill();
+    if (prevScroll) list.scrollTop = prevScroll;
+    if (!opts.noPrefetch && songTracks.length) prefetchResults(songTracks);
   }
-  function fetchTabSearch(tab, q) {
+  function fetchLibraryPage(filter, q, ct) {
+    var url = '/api/library/' + encodeURIComponent(filter) + '/' + encodeURIComponent(q) + '?paged=1';
+    if (ct) url += '&ct=' + encodeURIComponent(ct);
+    return fetch(url, { cache: 'no-store' }).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+        if (Array.isArray(data)) return { items: data, next: '' };
+        if (!data || !Array.isArray(data.items)) throw new Error('Resposta inválida');
+        return { items: data.items, next: data.next || '' };
+      });
+    });
+  }
+  function searchStatusText(tab, count) {
+    var noun = tab === 'songs' ? ' — escolha A ou B para carregar.' : ' — clique para abrir.';
+    return count
+      ? count + ' itens em ' + TAB_PLACEHOLDER[tab].replace('Buscar ', '').replace('…', '') + noun
+      : 'Nenhum resultado para a busca.';
+  }
+  function fetchTabSearch(tab, q, opts) {
+    opts = opts || {};
     var filter = TAB_FILTER[tab];
-    var apiQ = tab === 'eps' && !/\bep$/i.test(q) ? q + ' ep' : q;
-    var key = (tab === 'eps' ? 'eps' : filter) + '|' + q.toLowerCase();
-    if (state.searchCache[key]) {
-      applyItemsForTab(tab, state.searchCache[key]);
+    var key = tab + '|' + q.toLowerCase();
+    function showLoaded(entry, preserveScroll, loading, keepMeta) {
+      if (!keepMeta || !state.searchMeta || state.searchMeta.key !== key) {
+        state.searchMeta = { tab: tab, q: q, key: key, items: entry.items, next: entry.next || '', loadingMore: !!loading };
+      } else {
+        state.searchMeta.items = entry.items;
+        state.searchMeta.next = entry.next || '';
+        state.searchMeta.loadingMore = !!loading;
+      }
+      renderSearchItems(entry.items, {
+        hasNext: !!entry.next, loading: !!loading, preserveScroll: !!preserveScroll,
+        noPrefetch: !!preserveScroll, showEnd: true,
+        onMore: function () { fetchTabSearch(tab, q, { loadMore: true }); }
+      });
+    }
+    if (opts.loadMore) {
+      var meta = state.searchMeta;
+      var cacheEntry = state.searchCache[key];
+      if (!meta || meta.key !== key || !cacheEntry || !cacheEntry.next || meta.loadingMore) return;
+      meta.loadingMore = true;
+      showLoaded(cacheEntry, true, true, true);
+      var token = cacheEntry.next;
+      fetchLibraryPage(filter, q, token).then(function (page) {
+        var entry = state.searchCache[key];
+        if (!entry) return;
+        var fresh = filterTabItems(tab, page.items);
+        var combined = entry.items.slice();
+        var seen = {};
+        combined.forEach(function (it) { seen[itemDedupKey(it)] = true; });
+        fresh.forEach(function (it) {
+          var k = itemDedupKey(it);
+          if (seen[k]) return;
+          seen[k] = true;
+          combined.push(it);
+        });
+        entry.items = combined;
+        entry.next = page.next === token ? '' : (page.next || '');
+        state.searchCache[key] = entry;
+        if (state.libraryTab !== tab || state.query !== q || state.searchMeta !== meta) return;
+        meta.loadingMore = false;
+        meta.items = entry.items;
+        meta.next = entry.next;
+        showLoaded(entry, true, false, true);
+        setStatus(searchStatusText(tab, combined.length));
+      }).catch(function (err) {
+        var entry = state.searchCache[key];
+        if (!entry) return;
+        if (state.libraryTab !== tab || state.query !== q || state.searchMeta !== meta) return;
+        meta.loadingMore = false;
+        showLoaded(entry, true, false, true);
+        setStatus('Falha ao carregar mais: ' + (err && err.message ? err.message : err));
+      });
       return;
     }
+    if (opts.force) delete state.searchCache[key];
+    if (state.searchCache[key]) {
+      showLoaded(state.searchCache[key], false, false);
+      setStatus(searchStatusText(tab, state.searchCache[key].items.length));
+      return;
+    }
+    var seq = ++state.searchSeq;
+    state.searchMeta = null;
     $('results').className = '';
     $('results').innerHTML = '';
     $('result-count').textContent = 'buscando…';
     setStatus('Buscando ' + TAB_PLACEHOLDER[tab].replace('Buscar ', '').replace('…', '') + ' para "' + q + '"…');
-    fetch('/api/library/' + filter + '/' + encodeURIComponent(apiQ)).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    }).then(function (items) {
-      if (!Array.isArray(items)) items = [];
-      state.searchCache[key] = items;
-      if (state.libraryTab !== tab || state.query !== q) return;
-      applyItemsForTab(tab, items);
-      var count = document.querySelectorAll('#results .result').length;
-      var noun = tab === 'songs' ? ' — escolha A ou B para carregar.' : ' — clique para abrir.';
-      setStatus(count ? count + ' itens em ' + TAB_PLACEHOLDER[tab].replace('Buscar ', '').replace('…', '') + noun : 'Nenhum resultado para "' + q + '".');
+    fetchLibraryPage(filter, q, '').then(function (page) {
+      var items = filterTabItems(tab, page.items);
+      var entry = { items: items, next: page.next || '' };
+      state.searchCache[key] = entry;
+      if (state.libraryTab !== tab || state.query !== q || seq !== state.searchSeq) return;
+      showLoaded(entry, false, false);
+      setStatus(items.length ? searchStatusText(tab, items.length) : 'Nenhum resultado para "' + q + '".');
     }).catch(function (err) {
-      if (state.libraryTab !== tab || state.query !== q) return;
+      if (state.libraryTab !== tab || state.query !== q || seq !== state.searchSeq) return;
       $('result-count').textContent = '0 itens';
-      showEmpty('Falha na busca: ' + err.message);
-      setStatus('Falha na busca: ' + err.message);
+      showEmptyAction('Falha na busca: ' + (err && err.message ? err.message : err), 'Tentar novamente', function () {
+        fetchTabSearch(tab, q, { force: true });
+      });
+      setStatus('Falha na busca: ' + (err && err.message ? err.message : err));
     });
   }
   var KIND_LABEL = { artist: 'ARTISTA', album: 'ÁLBUM', playlist: 'PLAYLIST' };
@@ -5531,20 +6945,46 @@
     }
     if (page && (page.kind === 'album' || page.kind === 'playlist')) {
       var allTracks = (page.tracks || []).map(normalizeTrack).filter(Boolean);
+      var actions = document.createElement('div');
+      actions.className = 'browse-actions';
       if (allTracks.length) {
-        var actions = document.createElement('div');
-        actions.className = 'browse-actions';
         var addAll = document.createElement('button');
         addAll.type = 'button';
         addAll.className = 'browse-add-all';
         addAll.textContent = '＋ Incluir todas em A SEGUIR';
         addAll.title = 'Adicionar todas as ' + allTracks.length + ' faixas a A SEGUIR';
         addAll.addEventListener('click', function () {
-          enqueueTracks(allTracks, page.title || '');
+          var livePage = (state.browse && state.browse.page && state.browse.id === page.id) ? state.browse.page : page;
+          var list = (livePage.tracks || []).map(normalizeTrack).filter(Boolean);
+          enqueueTracks(list, page.title || '');
         });
         actions.appendChild(addAll);
-        meta.appendChild(actions);
+        if (page.kind === 'playlist') {
+          ['m3u', 'm3u8'].forEach(function (ext) {
+            var exp = document.createElement('button');
+            exp.type = 'button';
+            exp.className = 'browse-add-all';
+            exp.textContent = 'Exportar ' + ext.toUpperCase();
+            exp.title = 'Exportar playlist em ' + ext.toUpperCase() + ' para player externo';
+            exp.addEventListener('click', function () {
+              var livePage = (state.browse && state.browse.page && state.browse.id === page.id) ? state.browse.page : page;
+              var list = (livePage.tracks || []).map(normalizeTrack).filter(Boolean);
+              exportTracksM3U(list, 'gun-playlist-' + (page.title || page.id || 'playlist'), ext);
+            });
+            actions.appendChild(exp);
+          });
+        }
       }
+      if (page.source === 'google') {
+        var refresh = document.createElement('button');
+        refresh.type = 'button';
+        refresh.className = 'browse-add-all';
+        refresh.textContent = '↻ Atualizar playlist';
+        refresh.title = 'Buscar esta playlist novamente na YouTube Data API';
+        refresh.addEventListener('click', function () { refreshGooglePlaylist(state.browse); });
+        actions.appendChild(refresh);
+      }
+      if (actions.childNodes.length) meta.appendChild(actions);
     }
     main.appendChild(img);
     main.appendChild(meta);
@@ -5575,7 +7015,7 @@
     });
     return out;
   }
-  function buildBrowseSection(sec, si) {
+  function buildBrowseSection(sec, si, page) {
     var items = sec.items || [];
     var limit = sec.kind === 'songs' ? 10 : 12;
     var expanded = !!state.sectionExpanded[si];
@@ -5602,7 +7042,7 @@
       toggle.textContent = expanded ? 'Ver menos' : 'Ver todas (' + items.length + ')';
       toggle.addEventListener('click', function () {
         state.sectionExpanded[si] = !expanded;
-        var fresh = buildBrowseSection(sec, si);
+        var fresh = buildBrowseSection(sec, si, page);
         if (li.parentNode) li.parentNode.replaceChild(fresh, li);
       });
       head.appendChild(toggle);
@@ -5624,7 +7064,165 @@
       }
       li.appendChild(grid);
     }
+    if (sec.next) {
+      var more = document.createElement('div');
+      more.className = 'sec-more';
+      var moreBtn = document.createElement('button');
+      moreBtn.type = 'button';
+      moreBtn.className = 'sec-more-btn';
+      moreBtn.disabled = !!sec._loading;
+      moreBtn.textContent = sec._loading ? 'Carregando…' : 'Carregar mais';
+      moreBtn.addEventListener('click', function () {
+        loadMoreBrowseSection(page, sec, si, li);
+      });
+      more.appendChild(moreBtn);
+      li.appendChild(more);
+    }
     return li;
+  }
+  function fetchBrowseContinuation(kind, id, ct, ik) {
+    var url = '/api/browse/' + encodeURIComponent(kind) + '/' + encodeURIComponent(id) +
+      '?ct=' + encodeURIComponent(ct);
+    if (ik) url += '&ik=' + encodeURIComponent(ik);
+    return fetch(url, { cache: 'no-store' }).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+        if (!data) throw new Error('Resposta inválida');
+        return data;
+      });
+    });
+  }
+  function loadMoreBrowseSection(page, sec, si, li) {
+    if (!page || !sec || sec._loading || !sec.next) return;
+    sec._loading = true;
+    var token = sec.next;
+    var btn = li.querySelector('.sec-more button');
+    if (btn) { btn.disabled = true; btn.textContent = 'Carregando…'; }
+    fetchBrowseContinuation(page.kind || 'artist', page.id, token, sec.kind || '').then(function (data) {
+      sec._loading = false;
+      var items = Array.isArray(data.items) ? data.items : [];
+      var list = sec.items || (sec.items = []);
+      var seen = {};
+      list.forEach(function (it) { if (it && it.id) seen[it.id] = true; });
+      var added = 0;
+      items.forEach(function (it) {
+        if (!it || !it.id || seen[it.id]) return;
+        seen[it.id] = true;
+        list.push(it);
+        added++;
+      });
+      sec.next = data.next === token ? '' : (data.next || '');
+      if (added) state.sectionExpanded[si] = true;
+      if (li.parentNode) {
+        var fresh = buildBrowseSection(sec, si, page);
+        li.parentNode.replaceChild(fresh, li);
+      }
+      if (state.browse && state.browse.page === page) {
+        updateCachePill();
+        setStatus(added ? (page.title || '') + ' — ' + added + ' itens carregados.' : 'Nenhum item novo nesta seção.');
+      }
+    }).catch(function (err) {
+      sec._loading = false;
+      if (li.parentNode) {
+        var fresh = buildBrowseSection(sec, si, page);
+        li.parentNode.replaceChild(fresh, li);
+      }
+      setStatus('Falha ao carregar mais: ' + (err && err.message ? err.message : err));
+    });
+  }
+  function browseFooterOnMore(page, list) {
+    if (page.tracksNext) loadMoreBrowseTracks(page, list);
+    else loadMoreBrowseSections(page, list);
+  }
+  function setBrowseTracksFooter(list, page) {
+    setListFooter(list, {
+      hasNext: !!(page.tracksNext || page.nextSections),
+      loading: !!(page._tracksLoading || page._sectionsLoading),
+      showEnd: true,
+      onMore: function () { browseFooterOnMore(page, list); }
+    });
+  }
+  function loadMoreBrowseTracks(page, list) {
+    if (!page || page._tracksLoading || !page.tracksNext) return;
+    page._tracksLoading = true;
+    var token = page.tracksNext;
+    setBrowseTracksFooter(list, page);
+    var ik = page.kind === 'artist' ? 'songs' : 'tracks';
+    fetchBrowseContinuation(page.kind, page.id, token, ik).then(function (data) {
+      page._tracksLoading = false;
+      var fresh = Array.isArray(data.items) ? data.items : [];
+      var tracks = page.tracks || (page.tracks = []);
+      var seen = {};
+      tracks.forEach(function (t) { if (t && t.id) seen[t.id] = true; });
+      var added = [];
+      fresh.forEach(function (t) {
+        if (!t || !t.id || seen[t.id]) return;
+        seen[t.id] = true;
+        tracks.push(t);
+        added.push(t);
+      });
+      page.tracksNext = data.next === token ? '' : (data.next || '');
+      if (state.browse && state.browse.page === page) {
+        var oldFooter = list.querySelector('.list-footer-item');
+        if (oldFooter) oldFooter.remove();
+        var base = tracks.length - added.length;
+        added.forEach(function (t, i) {
+          list.appendChild(songRow(normalizeTrack(t), { index: base + i + 1 }));
+        });
+        setBrowseTracksFooter(list, page);
+        $('result-count').textContent = tracks.length + (tracks.length === 1 ? ' faixa' : ' faixas');
+        updateCachePill();
+        setStatus(added.length ? (page.title || '') + ' — ' + tracks.length + ' faixas.' : 'Nenhuma faixa nova.');
+      }
+    }).catch(function (err) {
+      page._tracksLoading = false;
+      if (state.browse && state.browse.page === page) setBrowseTracksFooter(list, page);
+      setStatus('Falha ao carregar mais: ' + (err && err.message ? err.message : err));
+    });
+  }
+  function loadMoreBrowseSections(page, list) {
+    if (!page || page._sectionsLoading || !page.nextSections) return;
+    page._sectionsLoading = true;
+    var token = page.nextSections;
+    setListFooter(list, {
+      hasNext: true, loading: true, showEnd: false,
+      onMore: function () { loadMoreBrowseSections(page, list); }
+    });
+    fetchBrowseContinuation(page.kind, page.id, token, '').then(function (data) {
+      page._sectionsLoading = false;
+      var fresh = Array.isArray(data.sections) ? data.sections : [];
+      var existing = page.sections || (page.sections = []);
+      var added = [];
+      fresh.forEach(function (sec) {
+        if (!sec || !sec.items || !sec.items.length) return;
+        var sig = (sec.title || '') + '|' + sec.items.map(function (i) { return i.id; }).join(',');
+        var dup = existing.some(function (s) {
+          return ((s.title || '') + '|' + (s.items || []).map(function (i) { return i.id; }).join(',')) === sig;
+        });
+        if (!dup) { existing.push(sec); added.push(sec); }
+      });
+      page.nextSections = data.next === token ? '' : (data.next || '');
+      if (state.browse && state.browse.page === page) {
+        var oldFooter = list.querySelector('.list-footer-item');
+        if (oldFooter) oldFooter.remove();
+        var base = existing.length - added.length;
+        added.forEach(function (sec, i) {
+          list.appendChild(buildBrowseSection(sec, base + i, page));
+        });
+        setBrowseTracksFooter(list, page);
+        $('result-count').textContent = existing.length + (existing.length === 1 ? ' seção' : ' seções');
+        updateCachePill();
+        setStatus(added.length ? (page.title || '') + ' — ' + added.length + ' seção(ões) carregada(s).' : 'Nenhuma seção nova.');
+      }
+    }).catch(function (err) {
+      page._sectionsLoading = false;
+      if (state.browse && state.browse.page === page) {
+        setBrowseTracksFooter(list, page);
+      }
+      setStatus('Falha ao carregar seções: ' + (err && err.message ? err.message : err));
+    });
   }
   function renderBrowse(page) {
     showBrowseHeader({ kind: page.kind, title: page.title, subtitle: page.subtitle, thumb: page.thumb }, page);
@@ -5643,9 +7241,15 @@
           var n = Math.min(PREFETCH_LIMIT, (sec.items || []).length);
           for (var p = 0; p < n; p++) prefetchTracks.push(normalizeTrack(sec.items[p]));
         }
-        list.appendChild(buildBrowseSection(sec, si));
+        list.appendChild(buildBrowseSection(sec, si, page));
       });
       $('result-count').textContent = sections.length + (sections.length === 1 ? ' seção' : ' seções');
+      if (page.nextSections) {
+        setListFooter(list, {
+          hasNext: true, showEnd: false,
+          onMore: function () { loadMoreBrowseSections(page, list); }
+        });
+      }
       updateCachePill();
       if (prefetchTracks.length) prefetchResults(prefetchTracks);
       setStatus((page.title || '') + ' — ' + sections.length + ' seções, ' + totalItems + ' itens.');
@@ -5664,10 +7268,37 @@
       normalized.push(nt);
       list.appendChild(songRow(nt, { index: idx + 1 }));
     });
+    setBrowseTracksFooter(list, page);
     $('result-count').textContent = tracks.length + (tracks.length === 1 ? ' faixa' : ' faixas');
     updateCachePill();
     prefetchResults(normalized.slice(0, PREFETCH_LIMIT));
     setStatus(page.title + ' — ' + tracks.length + ' faixas.');
+  }
+  function refreshGooglePlaylist(browseState) {
+    if (!browseState) return;
+    var id = browseState.id;
+    var item = browseState.item || { kind: 'playlist', id: id, title: id };
+    setStatus('Atualizando playlist "' + (item.title || id) + '" na YouTube Data API…');
+    fetch('/api/account/playlists/' + encodeURIComponent(id), { cache: 'no-store' }).then(function (res) {
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
+        if (!res.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+        if (!data) throw new Error('Resposta inválida');
+        return data;
+      });
+    }).then(function (page) {
+      page.source = 'google';
+      saveGooglePlaylistDetail(id, page);
+      if (state.browse && state.browse.id === id) {
+        state.browse.page = page;
+        state.browse.loading = false;
+        renderBrowse(page);
+        setStatus('Playlist "' + (page.title || item.title || id) + '" atualizada (' + (page.tracks || []).length + ' faixas).');
+      }
+    }).catch(function (err) {
+      setStatus('Falha ao atualizar playlist: ' + (err && err.message ? err.message : err));
+    });
   }
   function openBrowse(item, opts) {
     opts = opts || {};
@@ -5675,10 +7306,30 @@
     state.sectionExpanded = {};
     state.browse = { loading: true, kind: item.kind, id: item.id, item: item };
     enterBrowseView();
+    updatePlaylistTools();
     showBrowseHeader(item, null);
     showEmpty(item.kind === 'artist' ? 'Abrindo artista…' : (item.kind === 'album' ? 'Abrindo álbum…' : 'Abrindo playlist…'));
     $('result-count').textContent = '…';
     setStatus('Abrindo "' + item.title + '"…');
+    if (item.source === 'google' && !opts.forceRefresh) {
+      var cached = readGooglePlaylistDetail(item.id, false);
+      if (cached) {
+        cached.source = 'google';
+        state.browse = { loading: false, kind: 'playlist', id: item.id, item: item, page: cached };
+        renderBrowse(cached);
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        var stale = readGooglePlaylistDetail(item.id, true);
+        if (stale) {
+          stale.source = 'google';
+          state.browse = { loading: false, kind: 'playlist', id: item.id, item: item, page: stale };
+          renderBrowse(stale);
+          setStatus('Sem conexão — mostrando playlist "' + (stale.title || item.title) + '" em cache.');
+          return;
+        }
+      }
+    }
     var endpoint = item.source === 'google'
       ? '/api/account/playlists/' + encodeURIComponent(item.id)
       : '/api/browse/' + item.kind + '/' + encodeURIComponent(item.id);
@@ -5692,13 +7343,29 @@
       });
     }).then(function (page) {
       if (!state.browse || state.browse.id !== item.id || state.browse.kind !== item.kind) return;
+      if (item.source === 'google') {
+        page.source = 'google';
+        saveGooglePlaylistDetail(item.id, page);
+      }
       state.browse = { loading: false, kind: page.kind, id: page.id, item: item, page: page };
       renderBrowse(page);
     }).catch(function (err) {
       if (!state.browse || state.browse.id !== item.id || state.browse.kind !== item.kind) return;
+      if (item.source === 'google') {
+        var stalePage = readGooglePlaylistDetail(item.id, true);
+        if (stalePage) {
+          stalePage.source = 'google';
+          state.browse = { loading: false, kind: 'playlist', id: item.id, item: item, page: stalePage };
+          renderBrowse(stalePage);
+          setStatus('Falha ao atualizar playlist — mostrando cache local: ' + (err.message || err));
+          return;
+        }
+      }
       $('result-count').textContent = '0 faixas';
-      showEmpty('Falha ao abrir: ' + err.message);
-      setStatus('Falha ao abrir "' + item.title + '": ' + err.message);
+      showEmptyAction('Falha ao abrir: ' + (err.message || err), 'Tentar novamente', function () {
+        openBrowse(item, { forceRefresh: true });
+      });
+      setStatus('Falha ao abrir "' + item.title + '": ' + (err.message || err));
     });
   }
   function closeBrowse() {
@@ -5708,6 +7375,7 @@
         state.browse = prev;
         state.sectionExpanded = {};
         renderBrowse(prev.page);
+        updatePlaylistTools();
         return;
       }
     }
@@ -5718,6 +7386,7 @@
     setActiveNav('nav-controls');
     switchPanel('library');
     hideBrowseHead();
+    updatePlaylistTools();
     if (isLocalTab()) { renderLocal(); return; }
     if (state.query) { fetchTabSearch(state.libraryTab, state.query); return; }
     if (state.libraryTab === 'playlists' && accountState.status && accountState.status.connected) { renderAccountPlaylists(); return; }
@@ -5725,6 +7394,8 @@
   }
   function renderLocal() {
     hideBrowseHead();
+    state.searchMeta = null;
+    updatePlaylistTools();
     $('results').className = '';
     var tab = state.libraryTab;
     var list = tab === 'recent' ? state.recent : state.favorites;
@@ -5759,6 +7430,7 @@
     state.browse = null;
     state.browseStack = [];
     state.sectionExpanded = {};
+    state.searchMeta = null;
     exitBrowseView();
     hideBrowseHead();
     if (!wasLocal && (tab === 'recent' || tab === 'favorites')) {
@@ -5770,6 +7442,7 @@
     }
     $('q').placeholder = TAB_PLACEHOLDER[tab];
     if ($('lib-q')) $('lib-q').placeholder = TAB_PLACEHOLDER[tab];
+    updatePlaylistTools();
     var hint = $('library-hint');
     if (tab === 'recent') hint.innerHTML = 'Ordenadas pela última vez que carregaram no gUn. Duplo clique carrega no deck ativo sem tocar.';
     else if (tab === 'favorites') hint.innerHTML = 'Estrelas salvas neste navegador. Clique na estrela para remover.';
@@ -5795,9 +7468,11 @@
     if ($('q')) $('q').value = q;
     if ($('lib-q')) $('lib-q').value = q;
     if (state.browse) { state.browse = null; state.browseStack = []; state.sectionExpanded = {}; }
+    state.searchMeta = null;
     exitBrowseView();
     switchPanel('library');
     hideBrowseHead();
+    updatePlaylistTools();
     if (!q) {
       state.query = '';
       if (isLocalTab()) renderLocal();
@@ -5898,7 +7573,7 @@
   }
 
   /* ---------------- account / Google OAuth ---------------- */
-  var accountState = { supported: true, busy: false, status: null, message: '', pollTimer: 0, wasPending: false };
+  var accountState = { supported: true, busy: false, status: null, message: '', pollTimer: 0, wasPending: false, playlistsLoading: false };
 
   function accountFetch(suffix, options) {
     options = options || {};
@@ -5996,6 +7671,7 @@
     accountState.status = st;
     accountState.message = '';
     renderAccountUI();
+    updatePlaylistTools();
     if (st && st.pending) {
       accountState.wasPending = true;
       scheduleAccountPoll();
@@ -6080,14 +7756,143 @@
     });
   }
 
-  function renderAccountPlaylists() {
+  function readCachedGooglePlaylists() {
+    var obj = readJSON(GOOGLE_PL_CACHE_KEY, null);
+    if (!obj || typeof obj.ts !== 'number' || !Array.isArray(obj.items)) return null;
+    return obj;
+  }
+  function saveCachedGooglePlaylists(items) {
+    writeJSON(GOOGLE_PL_CACHE_KEY, { ts: Date.now(), items: items });
+  }
+  function readGooglePlaylistDetail(id, allowStale) {
+    var obj = readJSON(GOOGLE_PL_DETAIL_PREFIX + encodeURIComponent(id), null);
+    if (!obj || typeof obj.ts !== 'number' || !obj.page) return null;
+    if (!allowStale && Date.now() - obj.ts >= GOOGLE_PL_TTL) return null;
+    return obj.page;
+  }
+  function saveGooglePlaylistDetail(id, page) {
+    writeJSON(GOOGLE_PL_DETAIL_PREFIX + encodeURIComponent(id), { ts: Date.now(), page: page });
+  }
+  function clearGooglePlaylistCache() {
+    try {
+      localStorage.removeItem(GOOGLE_PL_CACHE_KEY);
+      var doomed = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(GOOGLE_PL_DETAIL_PREFIX) === 0) doomed.push(k);
+      }
+      doomed.forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+    updatePlaylistTools();
+  }
+  function playlistIsSpecial(item) {
+    if (!item) return false;
+    if (item.special) return true;
+    var t = String(item.title || '').trim().toLowerCase();
+    if (/^(músicas curtidas|musicas curtidas|liked music|liked videos|curtidas|vídeos curtidos|videos curtidos)$/.test(t)) return true;
+    if (/^(mix|mistura|rádio|radio|supermix|my supermix|meu supermix)\b/.test(t)) return true;
+    if (/^(LL|LM)/.test(String(item.id || ''))) return true;
+    return false;
+  }
+  function updatePlaylistTools() {
+    var tools = $('playlist-tools');
+    if (!tools) return;
     var st = accountState.status;
+    var q = $('q') ? String($('q').value || '').trim() : '';
+    var show = state.libraryTab === 'playlists' && !!(st && st.connected) && !state.browse && !q;
+    tools.classList.toggle('hidden', !show);
+    if (!show) return;
+    var info = $('playlist-cache-info');
+    if (info) {
+      var cache = readCachedGooglePlaylists();
+      if (cache) {
+        var fresh = Date.now() - cache.ts < GOOGLE_PL_TTL;
+        info.textContent = 'cache ' + relativeTime(cache.ts) + (fresh ? ' (válido)' : ' (expirado)');
+      } else {
+        info.textContent = 'sem cache';
+      }
+    }
+    var refreshBtn = $('playlist-refresh');
+    if (refreshBtn) refreshBtn.disabled = !!accountState.playlistsLoading;
+  }
+  function renderPlaylistItems(items, opts) {
+    opts = opts || {};
+    var list = $('results');
+    list.innerHTML = '';
+    list.scrollTop = 0;
+    list.className = 'grid';
+    if (!items.length) {
+      showEmptyAction(
+        'Nenhuma playlist normal encontrada na conta Google. Músicas curtidas, mixes e rádios do YouTube Music não são expostas pela YouTube Data API.',
+        'Atualizar', function () { renderAccountPlaylists(true); }
+      );
+      $('result-count').textContent = '0 playlists';
+      updateCachePill();
+      setStatus('Nenhuma playlist normal na conta Google.');
+      return;
+    }
+    var banner = document.createElement('li');
+    banner.className = 'lib-banner' + (opts.warning ? ' warn' : '');
+    if (opts.warning) {
+      var warn = document.createElement('b');
+      warn.textContent = 'Aviso: ';
+      banner.appendChild(warn);
+      banner.appendChild(document.createTextNode(opts.warning + ' '));
+    }
+    banner.appendChild(document.createTextNode('Músicas curtidas, mixes e rádios do YouTube Music não são expostas pela YouTube Data API; apenas playlists normais aparecem aqui.'));
+    list.appendChild(banner);
+    var normalized = [];
+    items.forEach(function (item) {
+      if (!item || !item.id) return;
+      var it = Object.assign({}, item);
+      it.source = 'google';
+      if (playlistIsSpecial(it)) {
+        it.special = true;
+        it.specialNote = it.specialNote || 'Playlist especial do YouTube Music (Músicas curtidas/mixes) não é exposta pela YouTube Data API v3.';
+      }
+      normalized.push(it);
+      list.appendChild(collectionCard(it));
+    });
+    state.results = normalized;
+    $('result-count').textContent = normalized.length + (normalized.length === 1 ? ' playlist' : ' playlists');
+    updateCachePill();
+    if (opts.warning) setStatus(opts.warning);
+    else setStatus('Minhas playlists: ' + normalized.length + ' da conta Google' + (opts.cached ? ' (cache local)' : '') + ' — clique para abrir.');
+  }
+  function renderAccountPlaylists(force) {
+    var st = accountState.status;
+    updatePlaylistTools();
     if (!(st && st.connected)) {
       showEmpty('Entre com Google (ícone de conta no topo) para carregar suas playlists do YouTube Music.');
       $('result-count').textContent = '0 playlists';
       updateCachePill();
       return;
     }
+    var cache = readCachedGooglePlaylists();
+    var fresh = cache && (Date.now() - cache.ts < GOOGLE_PL_TTL);
+    var offline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+    if (!force && fresh) {
+      renderPlaylistItems(cache.items, { cached: true, ts: cache.ts });
+      return;
+    }
+    if (offline) {
+      if (cache) {
+        renderPlaylistItems(cache.items, {
+          cached: true, ts: cache.ts,
+          warning: 'Sem conexão — mostrando playlists em cache (' + relativeTime(cache.ts) + ').'
+        });
+        return;
+      }
+      showEmptyAction('Sem conexão e sem cache de playlists. Conecte-se e tente novamente.', 'Tentar novamente', function () {
+        renderAccountPlaylists(true);
+      });
+      $('result-count').textContent = '0 playlists';
+      setStatus('Sem conexão com a internet.');
+      updateCachePill();
+      return;
+    }
+    accountState.playlistsLoading = true;
+    updatePlaylistTools();
     showEmpty('Carregando suas playlists do YouTube Music…');
     $('result-count').textContent = '…';
     setStatus('Carregando playlists da conta Google…');
@@ -6096,36 +7901,33 @@
         var data = null;
         try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = null; }
         if (!res.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + res.status));
+        if (!Array.isArray(data)) throw new Error('Resposta inválida');
         return data;
       });
     }).then(function (items) {
-      if (!Array.isArray(items)) items = [];
-      if (state.libraryTab !== 'playlists' || $('q').value.trim() || state.browse) return;
-      var list = $('results');
-      list.innerHTML = '';
-      list.scrollTop = 0;
-      if (!items.length) {
-        showEmpty('Nenhuma playlist encontrada na sua conta Google.');
-        $('result-count').textContent = '0 playlists';
-        updateCachePill();
-        setStatus('Nenhuma playlist na conta Google.');
-        return;
-      }
-      list.className = 'grid';
-      items.forEach(function (item) {
-        item.source = 'google';
-        list.appendChild(collectionCard(item));
-      });
-      state.results = items;
-      $('result-count').textContent = items.length + (items.length === 1 ? ' playlist' : ' playlists');
-      updateCachePill();
-      setStatus('Minhas playlists: ' + items.length + ' da conta Google — clique para abrir.');
+      accountState.playlistsLoading = false;
+      saveCachedGooglePlaylists(items);
+      updatePlaylistTools();
+      if (state.libraryTab !== 'playlists' || ($('q') && $('q').value.trim()) || state.browse) return;
+      renderPlaylistItems(items, { cached: false, ts: Date.now() });
     }).catch(function (err) {
-      if (state.libraryTab !== 'playlists' || $('q').value.trim() || state.browse) return;
-      showEmpty('Falha ao carregar playlists: ' + (err && err.message ? err.message : 'erro'));
-      $('result-count').textContent = '0 playlists';
-      setStatus('Falha ao carregar playlists: ' + (err && err.message ? err.message : 'erro'));
-      updateCachePill();
+      accountState.playlistsLoading = false;
+      updatePlaylistTools();
+      if (state.libraryTab !== 'playlists' || ($('q') && $('q').value.trim()) || state.browse) return;
+      var msg = err && err.message ? err.message : 'erro';
+      if (cache) {
+        renderPlaylistItems(cache.items, {
+          cached: true, ts: cache.ts,
+          warning: 'Falha ao atualizar (' + msg + ') — mostrando cache de ' + relativeTime(cache.ts) + '.'
+        });
+      } else {
+        showEmptyAction('Falha ao carregar playlists: ' + msg, 'Tentar novamente', function () {
+          renderAccountPlaylists(true);
+        });
+        $('result-count').textContent = '0 playlists';
+        setStatus('Falha ao carregar playlists: ' + msg);
+        updateCachePill();
+      }
     });
   }
 
@@ -6148,10 +7950,508 @@
     if (loginBtn) loginBtn.addEventListener('click', startAccountLogin);
     var logoutBtn = $('account-logout');
     if (logoutBtn) logoutBtn.addEventListener('click', logoutGoogleAccount);
+    var refreshPl = $('playlist-refresh');
+    if (refreshPl) refreshPl.addEventListener('click', function () {
+      renderAccountPlaylists(true);
+    });
+    var clearPl = $('playlist-clear-cache');
+    if (clearPl) clearPl.addEventListener('click', function () {
+      clearGooglePlaylistCache();
+      setStatus('Cache local de playlists e faixas da conta Google limpo.');
+    });
+    window.addEventListener('offline', function () {
+      updatePlaylistTools();
+      if (state.libraryTab === 'playlists' && !state.browse && !($('q') && $('q').value.trim()) &&
+          accountState.status && accountState.status.connected) {
+        renderAccountPlaylists();
+      }
+    });
+    window.addEventListener('online', function () { updatePlaylistTools(); });
     refreshAccountStatus();
   }
 
+  /* ---------------- data export/import, M3U, offline settings modal ---------------- */
+  function safeFileName(name) {
+    return String(name || 'gun').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'gun';
+  }
+  function downloadTextFile(filename, text, mime) {
+    var blob = new Blob([text], { type: mime || 'application/octet-stream' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+      if (a.parentNode) a.parentNode.removeChild(a);
+    }, 1000);
+  }
+  function m3uLines(tracks, lines) {
+    (tracks || []).forEach(function (raw) {
+      var t = normalizeTrack(raw);
+      if (!t || !t.id) return;
+      var label = (t.artist ? t.artist + ' - ' : '') + (t.title || t.id);
+      lines.push('#EXTINF:-1,' + label.replace(/[\r\n]+/g, ' '));
+      lines.push('https://music.youtube.com/watch?v=' + encodeURIComponent(t.id));
+    });
+    return lines;
+  }
+  function toM3U(tracks) {
+    return m3uLines(tracks, ['#EXTM3U']).join('\r\n') + '\r\n';
+  }
+  function exportTracksM3U(tracks, baseName, ext) {
+    var lines = m3uLines(tracks, ['#EXTM3U']);
+    if (lines.length <= 1) {
+      setStatus('Nada para exportar em M3U/M3U8.');
+      setDataMsg('Nada para exportar: lista vazia.', 'err');
+      return;
+    }
+    ext = (ext || 'm3u').toLowerCase() === 'm3u8' ? 'm3u8' : 'm3u';
+    var content = lines.join('\r\n') + '\r\n';
+    downloadTextFile(safeFileName(baseName) + '.' + ext, content, 'audio/x-mpegurl;charset=utf-8');
+    setStatus('Exportado ' + ext.toUpperCase() + ' com ' + (lines.length - 1) / 2 + ' faixas.');
+    setDataMsg('Arquivo ' + ext.toUpperCase() + ' gerado.', 'ok');
+  }
+  function exportAllSetsM3U8() {
+    var lines = ['#EXTM3U'];
+    state.sets.forEach(function (set) {
+      lines.push('#GUN-SET:' + String(set.name || 'Set').replace(/[\r\n]+/g, ' '));
+      m3uLines(set.tracks, lines);
+    });
+    if (lines.length <= 1) {
+      setStatus('Nenhum set para exportar.');
+      setDataMsg('Nenhum set salvo para exportar.', 'err');
+      return;
+    }
+    downloadTextFile('gun-sets.m3u8', lines.join('\r\n') + '\r\n', 'audio/x-mpegurl;charset=utf-8');
+    setDataMsg('Sets exportados em M3U8 (' + state.sets.length + ').', 'ok');
+    setStatus('Sets exportados em M3U8.');
+  }
+  function exportTrackCopy(t) {
+    var out = normalizeTrack(t);
+    if (!out) return null;
+    if (t && typeof t.playedAt === 'number') out.playedAt = t.playedAt;
+    if (t && typeof t.favAt === 'number') out.favAt = t.favAt;
+    return out;
+  }
+  function collectLocalExport() {
+    return {
+      app: 'gUn', kind: 'gun-local-export', version: 1,
+      exportedAt: new Date().toISOString(),
+      data: {
+        favorites: state.favorites.map(exportTrackCopy).filter(Boolean),
+        recent: state.recent.map(exportTrackCopy).filter(Boolean),
+        queue: state.queue.map(exportTrackCopy).filter(Boolean),
+        sets: state.sets.map(function (s) {
+          return { name: s.name, tracks: (s.tracks || []).map(exportTrackCopy).filter(Boolean) };
+        }),
+        eq: {
+          A: Object.assign({}, state.eq.A),
+          B: Object.assign({}, state.eq.B),
+          master: Object.assign({}, state.eq.master)
+        },
+        output: {
+          masterSink: state.output.masterSink,
+          cueSink: state.output.cueSink,
+          cueLevel: state.output.cueLevel,
+          cueDelayMs: state.output.cueDelayMs,
+          split: !!state.output.split
+        },
+        prefs: {
+          urlTtlMin: state.prefs.urlTtlMin,
+          offlineLimitMB: state.prefs.offlineLimitMB
+        }
+      }
+    };
+  }
+  function exportLocalJSON() {
+    var payload = collectLocalExport();
+    var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    downloadTextFile('gun-dados-' + stamp + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+    setDataMsg('Backup JSON exportado (favoritos, recentes, fila, sets, EQ/SAÍDAS e preferências).', 'ok');
+    setStatus('Backup JSON exportado.');
+  }
+  function importValidateError(msg) { throw new Error(msg); }
+  function validateImportTracks(arr, label, maxLen) {
+    if (arr === undefined) return [];
+    if (!Array.isArray(arr)) importValidateError('Estrutura inválida: "' + label + '" deve ser uma lista.');
+    var out = [];
+    var seen = {};
+    arr.forEach(function (raw, i) {
+      if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id.trim()) {
+        importValidateError('Item inválido em "' + label + '" (posição ' + (i + 1) + '): id ausente.');
+      }
+      var t = normalizeTrack(raw);
+      if (!t || !t.id) importValidateError('Item inválido em "' + label + '" (posição ' + (i + 1) + ').');
+      if (typeof raw.playedAt === 'number' && isFinite(raw.playedAt)) t.playedAt = raw.playedAt;
+      if (typeof raw.favAt === 'number' && isFinite(raw.favAt)) t.favAt = raw.favAt;
+      if (seen[t.id]) return;
+      seen[t.id] = true;
+      out.push(t);
+    });
+    return out.slice(0, maxLen);
+  }
+  function parseImportData(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) importValidateError('Arquivo JSON inválido: esperado um objeto.');
+    if (obj.app && obj.app !== 'gUn') importValidateError('Arquivo não é um backup do gUn (app "' + obj.app + '").');
+    var data = obj.data;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) importValidateError('Arquivo JSON inválido: campo "data" ausente ou inválido.');
+    var out = {};
+    out.favorites = validateImportTracks(data.favorites, 'favorites', 100);
+    out.recent = validateImportTracks(data.recent, 'recent', 50);
+    out.queue = validateImportTracks(data.queue, 'queue', 100);
+    if (data.sets !== undefined && !Array.isArray(data.sets)) importValidateError('Estrutura inválida: "sets" deve ser uma lista.');
+    out.sets = (data.sets || []).map(function (s, i) {
+      if (!s || typeof s !== 'object' || typeof s.name !== 'string' || !s.name.trim()) {
+        importValidateError('Set inválido em "sets" (posição ' + (i + 1) + '): nome ausente.');
+      }
+      return {
+        name: s.name.trim().slice(0, 80),
+        tracks: validateImportTracks(s.tracks || [], 'sets[' + i + '].tracks', 100)
+      };
+    }).slice(0, 30);
+    if (data.eq !== undefined) {
+      if (!data.eq || typeof data.eq !== 'object' || Array.isArray(data.eq)) importValidateError('Estrutura inválida: "eq" deve ser um objeto.');
+      out.eq = {};
+      ['A', 'B'].forEach(function (g) {
+        var src = data.eq[g];
+        if (src === undefined) return;
+        if (!src || typeof src !== 'object' || Array.isArray(src)) importValidateError('EQ inválido para o deck ' + g + '.');
+        out.eq[g] = {};
+        EQ_DECK_BANDS.forEach(function (b) {
+          var v = src[b.key];
+          if (v === undefined) return;
+          if (typeof v !== 'number' || !isFinite(v)) importValidateError('Valor de EQ inválido: ' + g + '.' + b.key + '.');
+          out.eq[g][b.key] = clamp(v, -12, 12);
+        });
+      });
+      if (data.eq.master !== undefined) {
+        var m = data.eq.master;
+        if (!m || typeof m !== 'object' || Array.isArray(m)) importValidateError('EQ master inválido.');
+        out.eq.master = {};
+        EQ_MASTER_BANDS.forEach(function (b) {
+          var v = m[b.key];
+          if (v === undefined) return;
+          if (typeof v !== 'number' || !isFinite(v)) importValidateError('Valor de EQ inválido: master.' + b.key + '.');
+          out.eq.master[b.key] = clamp(v, -12, 12);
+        });
+      }
+    }
+    if (data.output !== undefined) {
+      var o = data.output;
+      if (!o || typeof o !== 'object' || Array.isArray(o)) importValidateError('Estrutura inválida: "output" deve ser um objeto.');
+      out.output = {};
+      ['masterSink', 'cueSink'].forEach(function (k) {
+        if (o[k] === undefined) return;
+        if (typeof o[k] !== 'string') importValidateError('Saída inválida: ' + k + '.');
+        out.output[k] = o[k];
+      });
+      if (o.cueLevel !== undefined) {
+        if (typeof o.cueLevel !== 'number' || !isFinite(o.cueLevel)) importValidateError('cueLevel inválido.');
+        out.output.cueLevel = clamp(o.cueLevel, 0, 1);
+      }
+      if (o.cueDelayMs !== undefined) {
+        if (typeof o.cueDelayMs !== 'number' || !isFinite(o.cueDelayMs)) importValidateError('cueDelayMs inválido.');
+        out.output.cueDelayMs = clamp(o.cueDelayMs, -150, 150);
+      }
+      if (o.split !== undefined) {
+        if (typeof o.split !== 'boolean') importValidateError('split inválido.');
+        out.output.split = o.split;
+      }
+    }
+    if (data.prefs !== undefined) {
+      var p = data.prefs;
+      if (!p || typeof p !== 'object' || Array.isArray(p)) importValidateError('Estrutura inválida: "prefs" deve ser um objeto.');
+      out.prefs = {};
+      if (p.urlTtlMin !== undefined) {
+        if (typeof p.urlTtlMin !== 'number' || !isFinite(p.urlTtlMin)) importValidateError('urlTtlMin inválido.');
+        out.prefs.urlTtlMin = clamp(p.urlTtlMin, 5, 1440);
+      }
+      if (p.offlineLimitMB !== undefined) {
+        if (typeof p.offlineLimitMB !== 'number' || !isFinite(p.offlineLimitMB)) importValidateError('offlineLimitMB inválido.');
+        out.prefs.offlineLimitMB = clamp(p.offlineLimitMB, 1, 20000);
+      }
+    }
+    return out;
+  }
+  function applyImportData(data) {
+    var counts = { favorites: 0, recent: 0, queue: 0, sets: 0, setsMerged: 0, eq: false, output: false, prefs: false };
+    if (data.favorites && data.favorites.length) {
+      data.favorites.forEach(function (t) {
+        if (state.favorites.some(function (x) { return x.id === t.id; })) return;
+        state.favorites.push(t);
+        counts.favorites++;
+      });
+      if (state.favorites.length > 100) state.favorites.length = 100;
+      saveList(FAV_KEY, state.favorites);
+    }
+    if (data.recent && data.recent.length) {
+      var byId = {};
+      state.recent.forEach(function (t) { byId[t.id] = t; });
+      data.recent.forEach(function (t) {
+        if (!byId[t.id]) {
+          byId[t.id] = t;
+          counts.recent++;
+        } else if ((t.playedAt || 0) > (byId[t.id].playedAt || 0)) {
+          byId[t.id] = t;
+        }
+      });
+      state.recent = Object.keys(byId).map(function (k) { return byId[k]; }).sort(function (a, b) {
+        return (b.playedAt || 0) - (a.playedAt || 0);
+      }).slice(0, 50);
+      saveList(HISTORY_KEY, state.recent);
+    }
+    if (data.queue && data.queue.length) {
+      data.queue.forEach(function (t) {
+        if (state.queue.some(function (x) { return x.id === t.id; })) return;
+        state.queue.push(t);
+        counts.queue++;
+      });
+      if (state.queue.length > 100) state.queue.length = 100;
+      saveQueue();
+      renderQueue();
+    }
+    if (data.sets && data.sets.length) {
+      data.sets.forEach(function (s) {
+        var ex = null;
+        for (var i = 0; i < state.sets.length; i++) if (state.sets[i].name === s.name) { ex = state.sets[i]; break; }
+        if (!ex) {
+          state.sets.push({ name: s.name, tracks: s.tracks.map(function (t) { return Object.assign({}, t); }) });
+          counts.sets++;
+        } else {
+          s.tracks.forEach(function (t) {
+            if (ex.tracks.some(function (x) { return x.id === t.id; })) return;
+            ex.tracks.push(t);
+          });
+          counts.setsMerged++;
+        }
+      });
+      if (state.sets.length > 30) state.sets.length = 30;
+      saveSets();
+      renderSetsSidebar();
+    }
+    if (data.eq) {
+      ['A', 'B'].forEach(function (g) {
+        if (!data.eq[g]) return;
+        EQ_DECK_BANDS.forEach(function (b) {
+          if (data.eq[g][b.key] !== undefined) state.eq[g][b.key] = data.eq[g][b.key];
+        });
+      });
+      if (data.eq.master) {
+        EQ_MASTER_BANDS.forEach(function (b) {
+          if (data.eq.master[b.key] !== undefined) state.eq.master[b.key] = data.eq.master[b.key];
+        });
+      }
+      saveEq();
+      if (typeof buildEqUI === 'function') buildEqUI();
+      if (typeof applyEq === 'function') applyEq();
+      counts.eq = true;
+    }
+    if (data.output) {
+      if (data.output.masterSink !== undefined) state.output.masterSink = data.output.masterSink;
+      if (data.output.cueSink !== undefined) state.output.cueSink = data.output.cueSink;
+      if (data.output.cueLevel !== undefined) state.output.cueLevel = data.output.cueLevel;
+      if (data.output.cueDelayMs !== undefined) state.output.cueDelayMs = data.output.cueDelayMs;
+      if (data.output.split !== undefined) state.output.split = data.output.split;
+      saveOutputPrefs();
+      if (typeof populateOutputSelects === 'function') populateOutputSelects();
+      if (typeof updateCueLevelUI === 'function') updateCueLevelUI();
+      if (typeof applyCueLevel === 'function') applyCueLevel();
+      if (typeof applyCueDelay === 'function') applyCueDelay();
+      if (typeof applySplitRouting === 'function') applySplitRouting();
+      if (typeof applyOutputRouting === 'function') applyOutputRouting();
+      counts.output = true;
+    }
+    if (data.prefs) {
+      if (data.prefs.urlTtlMin !== undefined) state.prefs.urlTtlMin = data.prefs.urlTtlMin;
+      if (data.prefs.offlineLimitMB !== undefined) state.prefs.offlineLimitMB = data.prefs.offlineLimitMB;
+      savePrefs();
+      loadCache();
+      updateCachePill();
+      updateOfflineUsageUI();
+      if (offline.usage > offlineLimitBytes()) {
+        offlineEvictFor(0, '').catch(function () {}).then(function () { syncOfflineUI(); });
+      }
+      counts.prefs = true;
+    }
+    updateDeckFav('A');
+    updateDeckFav('B');
+    if (state.libraryTab === 'favorites' || state.libraryTab === 'recent') renderLocal();
+    renderDataSetsList();
+    syncOfflineUI();
+    return counts;
+  }
+  function importSummary(counts) {
+    var parts = [];
+    parts.push(counts.favorites + ' favoritos novos');
+    parts.push(counts.recent + ' recentes novos');
+    parts.push(counts.queue + ' na fila');
+    parts.push(counts.sets + ' sets novos' + (counts.setsMerged ? ' + ' + counts.setsMerged + ' mesclados' : ''));
+    if (counts.eq) parts.push('EQ aplicado');
+    if (counts.output) parts.push('saídas aplicadas');
+    if (counts.prefs) parts.push('preferências aplicadas');
+    return parts.join(' · ');
+  }
+  function readImportFileText(file) {
+    if (file && typeof file.text === 'function') return file.text();
+    return new Promise(function (resolve, reject) {
+      try {
+        var fr = new FileReader();
+        fr.onload = function () { resolve(String(fr.result || '')); };
+        fr.onerror = function () { reject(fr.error || new Error('Falha ao ler arquivo')); };
+        fr.readAsText(file);
+      } catch (e) { reject(e); }
+    });
+  }
+  function handleImportFile(file) {
+    if (!file) return;
+    readImportFileText(file).then(function (txt) {
+      var obj;
+      try { obj = JSON.parse(txt); }
+      catch (e) { throw new Error('JSON inválido: ' + (e && e.message ? e.message : e)); }
+      var data = parseImportData(obj);
+      var counts = applyImportData(data);
+      var summary = importSummary(counts);
+      setDataMsg('Importado: ' + summary + '.', 'ok');
+      setStatus('Importação concluída: ' + summary + '.');
+    }).catch(function (err) {
+      var msg = err && err.message ? err.message : String(err);
+      setDataMsg('Importação falhou: ' + msg, 'err');
+      setStatus('Importação falhou: ' + msg + '. Estado atual preservado.');
+    });
+  }
+  function setDataMsg(text, cls) {
+    var el = $('data-msg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'data-msg' + (cls ? ' ' + cls : '');
+  }
+  function renderDataSetsList() {
+    var list = $('data-sets-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!state.sets.length) {
+      var empty = document.createElement('li');
+      empty.className = 'lib-empty';
+      empty.textContent = 'Nenhum set salvo.';
+      list.appendChild(empty);
+      return;
+    }
+    state.sets.forEach(function (set) {
+      var li = document.createElement('li');
+      li.className = 'offline-row';
+      var meta = document.createElement('div');
+      meta.className = 'offline-meta';
+      var b = document.createElement('b');
+      b.textContent = set.name;
+      var s = document.createElement('span');
+      s.textContent = set.tracks.length + (set.tracks.length === 1 ? ' faixa' : ' faixas');
+      meta.appendChild(b);
+      meta.appendChild(s);
+      li.appendChild(meta);
+      ['m3u', 'm3u8'].forEach(function (ext) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mini-tool';
+        btn.textContent = ext.toUpperCase();
+        btn.title = 'Exportar set em ' + ext.toUpperCase();
+        btn.addEventListener('click', function () {
+          exportTracksM3U(set.tracks, 'gun-set-' + set.name, ext);
+        });
+        li.appendChild(btn);
+      });
+      list.appendChild(li);
+    });
+  }
+  function openDataModal() {
+    var modal = $('data-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    setDataMsg('', '');
+    var ttl = $('url-ttl-input');
+    if (ttl) ttl.value = String(state.prefs.urlTtlMin);
+    var limit = $('offline-limit-input');
+    if (limit) limit.value = String(state.prefs.offlineLimitMB);
+    renderDataSetsList();
+    updateOfflineUsageUI();
+    renderOfflinePanel();
+  }
+  function closeDataModal() {
+    var modal = $('data-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+  function bindData() {
+    var modal = $('data-modal');
+    if (modal) {
+      var closeBtn = $('data-close');
+      if (closeBtn) closeBtn.addEventListener('click', closeDataModal);
+      modal.addEventListener('click', function (ev) { if (ev.target === modal) closeDataModal(); });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !modal.classList.contains('hidden')) closeDataModal();
+      });
+    }
+    ['data-open', 'data-btn'].forEach(function (id) {
+      var btn = $(id);
+      if (btn) btn.addEventListener('click', openDataModal);
+    });
+    var exp = $('data-export-json');
+    if (exp) exp.addEventListener('click', exportLocalJSON);
+    var imp = $('data-import-json');
+    var fileInput = $('data-import-file');
+    if (imp && fileInput) imp.addEventListener('click', function () { fileInput.click(); });
+    if (fileInput) fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      fileInput.value = '';
+      if (file) handleImportFile(file);
+    });
+    var qm3u = $('data-queue-m3u');
+    if (qm3u) qm3u.addEventListener('click', function () { exportTracksM3U(state.queue, 'gun-fila', 'm3u'); });
+    var qm3u8 = $('data-queue-m3u8');
+    if (qm3u8) qm3u8.addEventListener('click', function () { exportTracksM3U(state.queue, 'gun-fila', 'm3u8'); });
+    var qbtnTop = $('queue-m3u');
+    if (qbtnTop) qbtnTop.addEventListener('click', function () { exportTracksM3U(state.queue, 'gun-fila', 'm3u8'); });
+    var setsBtn = $('data-sets-m3u8');
+    if (setsBtn) setsBtn.addEventListener('click', exportAllSetsM3U8);
+    var ttlInput = $('url-ttl-input');
+    if (ttlInput) ttlInput.addEventListener('change', function () {
+      state.prefs.urlTtlMin = clampNum(this.value, 5, 1440, URL_TTL_DEFAULT_MIN);
+      this.value = String(state.prefs.urlTtlMin);
+      savePrefs();
+      loadCache();
+      updateCachePill();
+      setDataMsg('Validade do cache de URL: ' + state.prefs.urlTtlMin + ' min.', 'ok');
+    });
+    var clearUrl = $('url-cache-clear');
+    if (clearUrl) clearUrl.addEventListener('click', function () {
+      state.cache = {};
+      state.urls = {};
+      saveCache();
+      updateCachePill();
+      setDataMsg('Cache de URL limpo.', 'ok');
+    });
+    var limitInput = $('offline-limit-input');
+    if (limitInput) limitInput.addEventListener('change', function () {
+      state.prefs.offlineLimitMB = clampNum(this.value, 1, 20000, OFFLINE_DEFAULT_LIMIT_MB);
+      this.value = String(state.prefs.offlineLimitMB);
+      savePrefs();
+      updateOfflineUsageUI();
+      if (offline.usage > offlineLimitBytes()) {
+        offlineEvictFor(0, '').catch(function () {}).then(function () { syncOfflineUI(); });
+      }
+      setDataMsg('Limite offline: ' + state.prefs.offlineLimitMB + ' MB.', 'ok');
+    });
+    var clearOffline = $('offline-clear-all');
+    if (clearOffline) clearOffline.addEventListener('click', function () {
+      offlineClearAll().then(function () {
+        setDataMsg('Cache offline limpo (espaço liberado).', 'ok');
+        setStatus('Cache offline limpo.');
+      });
+    });
+  }
+
   /* ---------------- boot ---------------- */
+  loadPrefs();
   loadCache();
   try { state.visitor = localStorage.getItem(VISITOR_KEY) || ''; } catch (e) { state.visitor = ''; }
   loadEq();
@@ -6177,12 +8477,15 @@
   updateSyncUI();
   bindShell();
   bindAccount();
+  bindData();
+  waitOfflineReady();
   applyVolumes();
   updateCachePill();
   switchPanel('library');
   setTab('songs');
   renderQueue();
   updateMiniBar();
+  scheduleIdlePrefetch();
 
   document.addEventListener('keydown', function (ev) {
     var tag = ev.target && ev.target.tagName;
@@ -6232,6 +8535,16 @@
     refreshOutputDevices: refreshOutputDevices,
     autoCalibratePfl: autoCalibratePfl,
     playCueTest: playCueTest
+  };
+  window.gunAnalysis = {
+    metrics: function () { return state.analysisMetrics.slice(); },
+    clear: function () { state.analysisMetrics = []; }
+  };
+  window.gunOffline = {
+    state: function () { return offline; },
+    toggle: toggleOfflineTrack,
+    remove: offlineRemove,
+    clear: offlineClearAll
   };
   window.gunLatency = {
     report: function () { return lat.report(); },
