@@ -11,6 +11,9 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      GUN_CERT_PFX_BASE64: ${{ secrets.GUN_CERT_PFX_BASE64 }}
+      GUN_CERT_PASSWORD: ${{ secrets.GUN_CERT_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,7 +34,7 @@ jobs:
           choco install innosetup -y --no-progress
           dotnet tool install --global wix
       - name: Optional code-signing certificate
-        if: ${{ secrets.GUN_CERT_PFX_BASE64 != '' }}
+        if: ${{ env.GUN_CERT_PFX_BASE64 != '' }}
         shell: pwsh
         run: |
           $path = Join-Path $env:RUNNER_TEMP "gun-codesign.pfx"

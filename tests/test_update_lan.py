@@ -40,7 +40,7 @@ def test_version_is_newer():
 
 
 def test_current_version_reads_env_or_repo():
-    assert backend.current_version() == "1.4.0"
+    assert backend.current_version() == (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
 
 def test_check_for_update_fetches_and_caches(monkeypatch, tmp_path):
