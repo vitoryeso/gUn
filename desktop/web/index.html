@@ -467,7 +467,7 @@
   .vslider {
     -webkit-appearance: none; appearance: none;
     writing-mode: vertical-lr; direction: rtl;
-    width: 30px; flex: 1.4; min-height: 140px; max-height: 290px; background: transparent; cursor: pointer;
+    width: 24px; flex: 1.4; min-height: 140px; max-height: 290px; background: transparent; cursor: pointer;
   }
   /* Trilho em 100% da largura com a linha desenhada no centro (mesmo eixo do thumb);
      no WebKit vertical-lr o trilho estreito ficava colado à esquerda. */
@@ -477,6 +477,7 @@
   }
   .vslider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 24px; height: 14px; border-radius: 5px;
+    box-sizing: border-box; margin: 0;
     background: linear-gradient(180deg, #f4f5fa, #b8bfd4); border: 1px solid #0b0c13;
     box-shadow: 0 2px 8px rgba(0,0,0,.6);
   }
@@ -577,7 +578,7 @@
   }
   .eq-slider {
     -webkit-appearance: none; appearance: none; writing-mode: vertical-lr; direction: rtl;
-    width: 22px; height: 100%; min-height: 60px; background: transparent; cursor: pointer; position: relative; z-index: 1;
+    width: 18px; height: 100%; min-height: 60px; background: transparent; cursor: pointer; position: relative; z-index: 1;
   }
   .eq-slider::-webkit-slider-runnable-track {
     width: 100%; border-radius: 0;
@@ -585,6 +586,7 @@
   }
   .eq-slider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 18px; height: 11px; border-radius: 4px;
+    box-sizing: border-box; margin: 0;
     background: linear-gradient(180deg, #f4f5fa, #b8bfd4); border: 1px solid #0b0c13;
     box-shadow: 0 2px 6px rgba(0,0,0,.6);
   }
@@ -931,14 +933,14 @@
   .mixer-eq .eq-freq { font-size: 7.5px; }
   .mixer-eq .eq-val { font-size: 7.5px; min-width: 16px; }
   .mixer-eq .eq-slider-wrap { height: 48px; min-height: 0; flex: none; }
-  .mixer-eq .eq-slider { height: 48px; min-height: 0; width: 18px; }
+  .mixer-eq .eq-slider { height: 48px; min-height: 0; width: 16px; }
   .mixer-eq .eq-slider::-webkit-slider-thumb { width: 16px; height: 9px; border-radius: 2px; background: var(--accent); border: 0; box-shadow: none; }
   .mixer-eq .eq-group-b .eq-slider::-webkit-slider-thumb { background: var(--accent-b); }
   .mixer-channels { flex: 1; min-height: 0; gap: 4px; }
   .channel { gap: 4px; }
   .ch-label { font-size: 9.5px; }
   .level { width: 6px; min-height: 44px; flex: 1; max-height: none; }
-  .vslider { flex: 1; min-height: 60px; max-height: none; width: 24px; }
+  .vslider { flex: 1; min-height: 60px; max-height: none; width: 20px; }
   .vslider::-webkit-slider-thumb { width: 20px; height: 11px; border-radius: 3px; background: #e5e5e7; border: 1px solid #09090b; box-shadow: none; }
   .ch-val { font-size: 9.5px; }
   .xfader-block { padding-top: 4px; flex: none; }
@@ -1009,7 +1011,7 @@
   .rack-eq .eq-freq { font-size: 8.5px; }
   .rack-eq .eq-val { font-size: 8.5px; min-width: 20px; }
   .rack-eq .eq-slider-wrap { height: 60px; min-height: 0; flex: none; }
-  .rack-eq .eq-slider { height: 60px; min-height: 0; width: 20px; }
+  .rack-eq .eq-slider { height: 60px; min-height: 0; width: 18px; }
   .rack-eq .eq-slider::-webkit-slider-thumb { width: 18px; height: 10px; border-radius: 2px; }
   .rack-outputs .out-block { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 14px; border: 0; padding: 0; height: 100%; align-content: start; }
   .rack-outputs .out-head { grid-column: 1 / -1; margin-bottom: 1px; }
@@ -1413,7 +1415,7 @@
   body.mode-phone .topbar {
     height: auto; padding: 6px 8px 7px; gap: 5px 6px;
     display: flex; flex-wrap: wrap; align-items: center;
-    position: sticky; top: 0; z-index: 60;
+    position: sticky; top: 0; z-index: 80;
     background: rgba(5, 5, 6, 0.96); backdrop-filter: blur(12px);
   }
   body.mode-phone .top-left { order: 1; flex: none; }
@@ -1494,7 +1496,7 @@
     border-left: 0; border-top: 1px solid var(--line); border-radius: 0;
   }
   body.mode-phone[data-sheet="library"] .library.panel {
-    position: fixed; left: 0; right: 0; top: 70px; bottom: 50px; z-index: 75;
+    position: fixed; left: 0; right: 0; top: var(--gun-topbar-h, 70px); bottom: 50px; z-index: 75;
     height: auto; max-height: none; padding: 0; order: 0;
     background: #050505; border-top: 1px solid var(--line-2);
     border-radius: 16px 16px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.72);
@@ -1536,7 +1538,7 @@
   body.mode-gunbar .side { display: none !important; }
   body.mode-gunbar .topbar {
     height: 44px; min-height: 0; max-height: 44px; padding: 0 7px; gap: 5px;
-    display: flex; align-items: center;
+    display: flex; align-items: center; position: relative; z-index: 80;
     background: #050505; border-bottom: 1px solid var(--line);
   }
   body.mode-gunbar .top-left { order: 1; flex: none; }
@@ -1615,7 +1617,7 @@
   body.mode-gunbar .channel { gap: 3px; }
   body.mode-gunbar .ch-label { font-size: 8px; }
   body.mode-gunbar .level { min-height: 24px; width: 5px; }
-  body.mode-gunbar .vslider { min-height: 44px; width: 20px; }
+  body.mode-gunbar .vslider { min-height: 44px; width: 16px; }
   body.mode-gunbar .vslider::-webkit-slider-thumb { width: 16px; height: 9px; }
   body.mode-gunbar .ch-val { font-size: 8px; }
   body.mode-gunbar .xfader-block { padding-top: 1px; }
@@ -1644,7 +1646,7 @@
   body.mode-gunbar .rack-eq .eq-reset, body.mode-gunbar .out-enable, body.mode-gunbar .out-help { font-size: 6.5px; height: 13px; padding: 0 4px; }
   body.mode-gunbar .rack-eq .eq-freq, body.mode-gunbar .rack-eq .eq-val { font-size: 6.5px; min-width: 12px; }
   body.mode-gunbar .rack-eq .eq-slider-wrap, body.mode-gunbar .rack-eq .eq-slider { height: 24px; }
-  body.mode-gunbar .rack-eq .eq-slider { width: 16px; }
+  body.mode-gunbar .rack-eq .eq-slider { width: 14px; }
   body.mode-gunbar .rack-eq .eq-slider::-webkit-slider-thumb { width: 14px; height: 8px; }
   body.mode-gunbar .fx-hint { font-size: 6.5px; }
   body.mode-gunbar .fx-row { gap: 2px; }
@@ -8797,6 +8799,9 @@
     li.setAttribute('data-id', item.id);
     li.setAttribute('data-kind', item.kind);
     li.title = item.special ? 'Playlist especial do YouTube Music (não exposta pela Data API)' : (item.kind === 'artist' ? 'Abrir artista' : (item.kind === 'album' ? 'Abrir álbum' : 'Abrir playlist'));
+    li.tabIndex = 0;
+    li.setAttribute('role', 'button');
+    li.setAttribute('aria-label', (item.kind === 'artist' ? 'Abrir artista ' : (item.kind === 'album' ? 'Abrir álbum ' : 'Abrir playlist ')) + (item.title || ''));
 
     var img = document.createElement('img');
     img.src = thumbSrc(item.thumb) || fallbackThumb(item.id);
@@ -8836,6 +8841,12 @@
         return;
       }
       openBrowse(item);
+    });
+    li.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        li.click();
+      }
     });
     return li;
   }
@@ -10630,9 +10641,13 @@
   checkUpdateBanner();
 
   document.addEventListener('keydown', function (ev) {
-    var tag = ev.target && ev.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    var tgt = ev.target;
+    var tag = tgt && tgt.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (tgt && tgt.isContentEditable)) return;
+    if (ev.defaultPrevented) return;
+    if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
     if (ev.code === 'Space') {
+      if (tgt && tgt.closest && tgt.closest('button, a, [role="button"], summary, label')) return;
       ev.preventDefault();
       togglePlay(decks[state.activeDeck]);
       return;
@@ -10669,6 +10684,51 @@
       else toggleLoop(deck, LOOP_BEATS[idx]);
     }
   });
+
+  /* Acessibilidade dos modais: foco preso no modal aberto e foco inicial no primeiro controle. */
+  (function () {
+    function activeModal() {
+      return document.querySelector('.modal-backdrop:not(.hidden)');
+    }
+    function focusables(root) {
+      var nodes = root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+      var out = [];
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (!el.disabled && el.getClientRects().length) out.push(el);
+      }
+      return out;
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Tab') return;
+      var modal = activeModal();
+      if (!modal) return;
+      var f = focusables(modal);
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1], cur = document.activeElement;
+      if (!modal.contains(cur)) { ev.preventDefault(); (ev.shiftKey ? last : first).focus(); return; }
+      if (ev.shiftKey && cur === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && cur === last) { ev.preventDefault(); first.focus(); }
+    }, true);
+    var observer = typeof MutationObserver !== 'undefined' ? new MutationObserver(function (muts) {
+      for (var i = 0; i < muts.length; i++) {
+        var el = muts[i].target;
+        if (!el.classList || !el.classList.contains('modal-backdrop') || el.classList.contains('hidden')) continue;
+        (function (m) {
+          setTimeout(function () {
+            if (!m.classList.contains('hidden') && !m.contains(document.activeElement)) {
+              var f = focusables(m);
+              if (f.length) { try { f[0].focus(); } catch (e) {} }
+            }
+          }, 0);
+        })(el);
+      }
+    }) : null;
+    if (observer) {
+      var modals = document.querySelectorAll('.modal-backdrop');
+      for (var j = 0; j < modals.length; j++) observer.observe(modals[j], { attributes: true, attributeFilter: ['class'] });
+    }
+  })();
 
   document.addEventListener('pointerdown', resumeAudio, true);
   document.addEventListener('keydown', resumeAudio, true);
@@ -10793,7 +10853,7 @@
         return;
       }
       if (!moved && deck.track) {
-        togglePlay(id);
+        togglePlay(deck);
       }
     }
     wrap.addEventListener('pointerup', endDrag);
@@ -10803,7 +10863,7 @@
       if (ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault();
         setActiveDeck(id);
-        if (deck.track) togglePlay(id);
+        if (deck.track) togglePlay(deck);
       }
     });
 
@@ -11355,6 +11415,11 @@
       body.classList.toggle('mode-phone', phone);
       if (mode === 'desktop') closeSheet();
       syncDock();
+    }
+    var topbarEl = document.querySelector('.topbar');
+    if (topbarEl) {
+      var tbH = Math.round(topbarEl.getBoundingClientRect().height);
+      if (tbH > 0) document.documentElement.style.setProperty('--gun-topbar-h', tbH + 'px');
     }
   }
 

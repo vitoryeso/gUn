@@ -198,6 +198,7 @@ DEFAULT_FILTER_PARAMS = "EgWKAQIIAWoMEA4QChADEAQQCRAF"
 
 HTTP_TIMEOUT = 25
 PROXY_TIMEOUT = 30
+MAX_AUDIO_CHUNK = 1024 * 1024
 
 GITHUB_REPO = "vitoryeso/gUn"
 UPDATE_MANIFEST_URL = "https://github.com/%s/releases/latest/download/latest.json" % GITHUB_REPO
@@ -2540,10 +2541,10 @@ def resolve(video_id, known_visitor=None):
 def stream_audio(handler, url, range_header):
     """Proxy an allowed googlevideo URL as a pass-through stream.
 
-    Forwards the browser's Range (no artificial chunk cap) and writes upstream
-    chunks as they arrive. This keeps Chromium's <audio> to a single range
-    request per seek instead of a burst of 256 KiB requests that triggered
-    googlevideo's 403 rate-limit at >1 MiB.
+    Writes upstream chunks as they arrive, but always forwards a *closed*
+    Range capped at MAX_AUDIO_CHUNK: googlevideo rejects open-ended ranges
+    (``bytes=N-``) and huge ranges with 403 on some URLs. Chromium then
+    requests the next 1 MiB chunk only as it needs it.
     """
     if not allowed_url(url):
         handler._send(400, b"invalid audio url", "text/plain; charset=utf-8")
@@ -2553,7 +2554,9 @@ def stream_audio(handler, url, range_header):
     parsed_range = parse_range(range_header)
     if parsed_range is not None:
         start, end = parsed_range
-        headers["range"] = "bytes=%d-%d" % (start, end) if end is not None else "bytes=%d-" % start
+        if end is None or end - start + 1 > MAX_AUDIO_CHUNK:
+            end = start + MAX_AUDIO_CHUNK - 1
+        headers["range"] = "bytes=%d-%d" % (start, end)
     try:
         resp = requests.get(url, headers=headers, timeout=PROXY_TIMEOUT, stream=True)
     except requests.RequestException:
