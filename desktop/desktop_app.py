@@ -94,7 +94,7 @@ def main(argv=None):
         url,
         width=1600,
         height=1000,
-        min_size=(1100, 720),
+        min_size=(280, 260),
         background_color="#07090f",
     )
     try:
