@@ -13,12 +13,14 @@ import json
 import os
 import re
 import shutil
+import socket
 import sys
 import secrets
 import tempfile
 import threading
 import time
 import traceback
+import unicodedata
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -32,15 +34,155 @@ BROWSE_URL = MUSIC_ORIGIN + "/youtubei/v1/browse?prettyPrint=false"
 PLAYER_URL = MUSIC_ORIGIN + "/youtubei/v1/player?prettyPrint=false"
 HOME_URL = MUSIC_ORIGIN + "/"
 
+SEARCH_CLIENT_VERSION_FALLBACK = "1.20241125.01.00"
+VISIONOS_CLIENT_VERSION_FALLBACK = "1.02"
+INNERTUBE_VERSION_TTL = 6 * 60 * 60
+INNERTUBE_DISCOVERY_URLS = (MUSIC_ORIGIN + "/", "https://www.youtube.com/")
+
 SEARCH_CLIENT = {
     "clientName": "WEB_REMIX",
-    "clientVersion": "1.20241125.01.00",
+    "clientVersion": SEARCH_CLIENT_VERSION_FALLBACK,
     "hl": "pt-BR",
     "gl": "BR",
 }
 SEARCH_CONTEXT = {"client": SEARCH_CLIENT}
 
+_innertube_version_lock = threading.Lock()
+_innertube_version_cache = {"web": "", "visionos": "", "ts": 0.0, "source": ""}
+
+
+def _innertube_cache_path():
+    return os.path.join(_oauth_data_dir(), "innertube_client.json")
+
+
+def _read_innertube_cache_file():
+    try:
+        with open(_innertube_cache_path(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError, TypeError):
+        pass
+    return {}
+
+
+def _write_innertube_cache_file(web_version, source):
+    path = _innertube_cache_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            json.dump({"web_version": web_version, "source": source, "ts": time.time()}, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _extract_ytcfg_version(html):
+    if not html:
+        return ""
+    for pattern in (
+        r'"INNERTUBE_CLIENT_VERSION"\s*:\s*"([^"]+)"',
+        r'INNERTUBE_CLIENT_VERSION\\?"\s*:\s*\\?"([^"\\]+)',
+        r'"INNERTUBE_CONTEXT_CLIENT_VERSION"\s*:\s*"([^"]+)"',
+    ):
+        m = re.search(pattern, html)
+        if m and m.group(1):
+            return m.group(1)
+    return ""
+
+
+def _discover_web_client_version():
+    """Discover the current WEB_REMIX clientVersion from music.youtube.com ytcfg.
+
+    Env GUN_INNERTUBE_CLIENT_VERSION wins. Otherwise cache for INNERTUBE_VERSION_TTL
+    (memory + file), falling back to a stale cached value or the compile-time constant.
+    """
+    env = os.environ.get("GUN_INNERTUBE_CLIENT_VERSION", "").strip()
+    if env:
+        return env
+    now = time.time()
+    cache_file = _read_innertube_cache_file()
+    file_version = str(cache_file.get("web_version") or "")
+    if file_version and not file_version.startswith("1."):
+        file_version = ""
+    file_ts = 0.0
+    try:
+        file_ts = float(cache_file.get("ts") or 0)
+    except (TypeError, ValueError):
+        file_ts = 0.0
+    with _innertube_version_lock:
+        cached = _innertube_version_cache.get("web") or file_version
+        if cached and not cached.startswith("1."):
+            cached = ""
+        ts = max(float(_innertube_version_cache.get("ts") or 0), file_ts)
+        if cached and now - ts < INNERTUBE_VERSION_TTL:
+            _innertube_version_cache["web"] = cached
+            return cached
+        previous = cached or SEARCH_CLIENT_VERSION_FALLBACK
+        discovered = ""
+        for url in INNERTUBE_DISCOVERY_URLS:
+            try:
+                resp = requests.get(
+                    url,
+                    headers={"user-agent": UA_CHROME, "accept-language": "pt-BR,pt;q=0.9"},
+                    timeout=10,
+                )
+                if resp.status_code == 200:
+                    candidate = _extract_ytcfg_version(resp.text)
+                    if candidate.startswith("1."):
+                        discovered = candidate
+                        break
+            except requests.RequestException:
+                continue
+        if discovered:
+            if discovered != previous:
+                sys.stderr.write(
+                    "[gUn] InnerTube clientVersion mudou: %s -> %s (ytcfg)\n" % (previous, discovered)
+                )
+                sys.stderr.flush()
+            _innertube_version_cache.update({"web": discovered, "ts": now, "source": "ytcfg"})
+            _write_innertube_cache_file(discovered, "ytcfg")
+            return discovered
+        fallback = cached or SEARCH_CLIENT_VERSION_FALLBACK
+        _innertube_version_cache.update({"web": fallback, "ts": now, "source": "fallback"})
+        return fallback
+
+
+def web_client_version():
+    env = os.environ.get("GUN_INNERTUBE_CLIENT_VERSION", "").strip()
+    if env:
+        with _innertube_version_lock:
+            previous = _innertube_version_cache.get("web") or ""
+            if previous and previous != env:
+                sys.stderr.write("[gUn] InnerTube clientVersion mudou: %s -> %s (env)\n" % (previous, env))
+                sys.stderr.flush()
+            _innertube_version_cache["web"] = env
+            _innertube_version_cache["source"] = "env"
+        return env
+    return _discover_web_client_version()
+
+
+def visionos_client_version():
+    env = os.environ.get("GUN_INNERTUBE_VISIONOS_VERSION", "").strip()
+    if env:
+        return env
+    env = os.environ.get("GUN_INNERTUBE_CLIENT_VERSION", "").strip()
+    if env:
+        return env
+    return VISIONOS_CLIENT_VERSION_FALLBACK
+
+
+def search_context():
+    client = dict(SEARCH_CLIENT)
+    client["clientVersion"] = web_client_version()
+    return {"client": client}
+
 UA_DESKTOP = "Mozilla/5.0"
+UA_CHROME = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
 UA_SAFARI = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 "
     "(KHTML, like Gecko) Version/26.0 Safari/605.1.15"
@@ -49,6 +191,7 @@ UA_SAFARI = (
 FILTER_PARAMS = {
     "artists": "EgWKAQIgAWoMEA4QChADEAQQCRAF",
     "albums": "EgWKAQIYAWoMEA4QChADEAQQCRAF",
+    "eps": "EgWKAQIYAWoMEA4QChADEAQQCRAF",
     "playlists": "EgWKAQIoAWoMEA4QChADEAQQCRAF",
 }
 DEFAULT_FILTER_PARAMS = "EgWKAQIIAWoMEA4QChADEAQQCRAF"
@@ -56,6 +199,168 @@ DEFAULT_FILTER_PARAMS = "EgWKAQIIAWoMEA4QChADEAQQCRAF"
 HTTP_TIMEOUT = 25
 PROXY_TIMEOUT = 30
 MAX_PROXY_CHUNK = 262144
+
+GITHUB_REPO = "vitoryeso/gUn"
+UPDATE_API_URL = "https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO
+UPDATE_RELEASES_URL = "https://github.com/%s/releases/latest" % GITHUB_REPO
+UPDATE_CACHE_TTL = 6 * 60 * 60
+UPDATE_FETCH_TIMEOUT = 4
+_SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$")
+_update_lock = threading.Lock()
+_update_memory = {}
+
+
+def parse_semver(version):
+    match = _SEMVER_RE.match(str(version or "").strip())
+    if not match:
+        return None
+    return tuple(int(part) for part in match.groups())
+
+
+def version_is_newer(latest, current):
+    latest_tuple = parse_semver(latest)
+    current_tuple = parse_semver(current)
+    return bool(latest_tuple and current_tuple and latest_tuple > current_tuple)
+
+
+def current_version():
+    env_version = os.environ.get("GUN_VERSION", "").strip()
+    if parse_semver(env_version):
+        return env_version.lstrip("vV")
+    candidates = []
+    bundle = getattr(sys, "_MEIPASS", None)
+    if bundle:
+        candidates.append(Path(bundle) / "VERSION")
+    here = Path(__file__).resolve().parent
+    candidates.extend([here / "VERSION", here.parent / "VERSION"])
+    for path in candidates:
+        try:
+            raw = path.read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if parse_semver(raw):
+            return raw.lstrip("vV")
+    return "0.0.0"
+
+
+def update_cache_path():
+    override = os.environ.get("GUN_UPDATE_CACHE", "").strip()
+    if override:
+        return Path(override)
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    else:
+        base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base) / "gUn" / "update_cache.json"
+
+
+def _read_update_cache(path):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("fetched_at"), (int, float)):
+        return None
+    latest = str(data.get("latest") or "").lstrip("vV")
+    if not parse_semver(latest):
+        return None
+    return {
+        "fetched_at": float(data["fetched_at"]),
+        "latest": latest,
+        "url": str(data.get("url") or UPDATE_RELEASES_URL),
+    }
+
+
+def _write_update_cache(path, data):
+    try:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _fetch_latest_release():
+    try:
+        resp = requests.get(
+            UPDATE_API_URL,
+            headers={"Accept": "application/vnd.github+json", "User-Agent": "gUn/" + current_version()},
+            timeout=UPDATE_FETCH_TIMEOUT,
+        )
+    except requests.RequestException:
+        return None
+    if resp.status_code != 200:
+        return None
+    try:
+        data = resp.json()
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    latest = str(data.get("tag_name") or "").strip().lstrip("vV")
+    if not parse_semver(latest):
+        return None
+    url = str(data.get("html_url") or "").strip()
+    if not url.startswith("https://"):
+        url = UPDATE_RELEASES_URL
+    return {"latest": latest, "url": url}
+
+
+def check_for_update(fetcher=None, cache_path=None, now=None):
+    current = current_version()
+    result = {"current": current, "latest": current, "url": UPDATE_RELEASES_URL, "behind": False}
+    if os.environ.get("GUN_UPDATE_CHECK", "").strip() == "0":
+        return result
+    cache_file = Path(cache_path) if cache_path is not None else update_cache_path()
+    now = time.time() if now is None else float(now)
+    key = str(cache_file)
+    cached = None
+    with _update_lock:
+        mem = _update_memory.get(key)
+        if mem and 0 <= now - mem["fetched_at"] < UPDATE_CACHE_TTL:
+            cached = mem
+    if cached is None:
+        disk = _read_update_cache(cache_file)
+        if disk and 0 <= now - disk["fetched_at"] < UPDATE_CACHE_TTL:
+            cached = disk
+            with _update_lock:
+                _update_memory[key] = disk
+    if cached is None:
+        fetch = fetcher or _fetch_latest_release
+        try:
+            fresh = fetch()
+        except Exception:
+            fresh = None
+        if isinstance(fresh, dict) and parse_semver(fresh.get("latest")):
+            cached = {
+                "fetched_at": now,
+                "latest": str(fresh["latest"]).lstrip("vV"),
+                "url": str(fresh.get("url") or UPDATE_RELEASES_URL),
+            }
+            with _update_lock:
+                _update_memory[key] = cached
+            _write_update_cache(cache_file, cached)
+        else:
+            cached = _read_update_cache(cache_file)
+    if cached:
+        result["latest"] = cached["latest"]
+        result["url"] = cached["url"]
+        result["behind"] = version_is_newer(cached["latest"], current)
+    return result
+
+
+def lan_urls(port):
+    ips = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127."):
+                ips.add(ip)
+    except OSError:
+        pass
+    return ["http://%s:%d/" % (ip, port) for ip in sorted(ips)]
 
 
 def system_cursor_size():
@@ -174,10 +479,14 @@ def _post_innertube(url, payload, cookie="", timeout=HTTP_TIMEOUT):
     return requests.post(url, json=payload, headers=headers, timeout=timeout)
 
 
-def _search_payload(query, params=None):
-    payload = {"context": SEARCH_CONTEXT, "query": query}
-    if params is not None:
-        payload["params"] = params
+def _search_payload(query, params=None, continuation=None):
+    payload = {"context": search_context()}
+    if continuation:
+        payload["continuation"] = continuation
+    else:
+        payload["query"] = query
+        if params is not None:
+            payload["params"] = params
     return payload
 
 
@@ -330,7 +639,7 @@ def parse_song_item(item):
 def parse_collection_item(item, filter_name):
     if filter_name == "artists":
         kind = "artist"
-    elif filter_name == "albums":
+    elif filter_name in ("albums", "eps"):
         kind = "album"
     else:
         kind = "playlist"
@@ -356,13 +665,92 @@ def parse_collection_item(item, filter_name):
     }
 
 
-def parse_library_raw(raw, filter_name):
-    try:
-        root = json.loads(raw)
-    except (ValueError, TypeError):
-        return []
+def _continuation_token(node):
+    if not isinstance(node, dict):
+        return ""
+    conts = node.get("continuations")
+    if isinstance(conts, list):
+        for c in conts:
+            if not isinstance(c, dict):
+                continue
+            for key in ("nextContinuationData", "nextRadioContinuationData"):
+                tok = string_field(c.get(key), "continuation")
+                if tok:
+                    return tok
+            tok = string_field(c.get("continuationCommand"), "token")
+            if tok:
+                return tok
+            tok = string_field(c, "continuation")
+            if tok:
+                return tok
+    tok = string_field(node.get("continuationCommand"), "token")
+    if tok:
+        return tok
+    return ""
+
+
+def _shelf_raw_items(sections):
     out = []
-    for item in first_shelf_items(root):
+    token = ""
+    for section in sections or []:
+        if not isinstance(section, dict):
+            continue
+        shelf = section.get("musicShelfRenderer")
+        if isinstance(shelf, dict):
+            for item in _shelf_items(shelf):
+                out.append(item)
+            if not token:
+                token = _continuation_token(shelf)
+    return out, token
+
+
+def _search_raw_page(root):
+    tabs = dig(root, ["contents", "tabbedSearchResultsRenderer", "tabs"])
+    if not isinstance(tabs, list) or len(tabs) == 0:
+        return [], ""
+    sections = dig(tabs[0], ["tabRenderer", "content", "sectionListRenderer", "contents"])
+    return _shelf_raw_items(sections if isinstance(sections, list) else [])
+
+
+def _search_continuation_raw(root):
+    cc = _dict(root.get("continuationContents"))
+    raw = []
+    token = ""
+    for key in ("musicShelfContinuation", "musicPlaylistShelfContinuation"):
+        cont = cc.get(key)
+        if isinstance(cont, dict):
+            raw.extend(_shelf_items(cont))
+            if not token:
+                token = _continuation_token(cont)
+    sl = cc.get("sectionListContinuation")
+    if isinstance(sl, dict):
+        its, tok = _shelf_raw_items(sl.get("contents"))
+        raw.extend(its)
+        if not token:
+            token = tok or _continuation_token(sl)
+    if not raw:
+        for key, cont in cc.items():
+            if isinstance(cont, dict) and isinstance(cont.get("contents"), list):
+                raw.extend(cont["contents"])
+                if not token:
+                    token = _continuation_token(cont)
+                break
+    return raw, token
+
+
+def _request_search_raw(query, params, continuation=None):
+    resp = _post_innertube(SEARCH_URL, _search_payload(query, params, continuation))
+    if resp.status_code != 200:
+        raise ValueError("YouTube Music search HTTP %s" % resp.status_code)
+    try:
+        return json.loads(resp.text)
+    except (ValueError, TypeError):
+        return {}
+
+
+def _parse_library_items(raw_items, filter_name):
+    out = []
+    for item in raw_items:
         inner = item.get("musicResponsiveListItemRenderer") if isinstance(item, dict) else None
         if not isinstance(inner, dict):
             continue
@@ -372,14 +760,116 @@ def parse_library_raw(raw, filter_name):
     return out
 
 
+def _norm_words(text):
+    s = unicodedata.normalize("NFKD", str(text or ""))
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    return re.findall(r"[a-z0-9]+", s.lower())
+
+
+EP_NOISE_RE = re.compile(
+    r"\b(karaoke|karok[eê]|in the style of|made famous|originally performed|tribute|tributo|"
+    r"backing|playback|instrumental|performancia|perform[aâ]ncia|covers?)\b",
+    re.I,
+)
+
+
+def _filter_ep_items(raw_items, query):
+    q_words = [w for w in _norm_words(query) if w != "ep"]
+    if not q_words:
+        q_words = _norm_words(query)
+    candidates = []
+    seen = set()
+    for item in raw_items:
+        inner = item.get("musicResponsiveListItemRenderer") if isinstance(item, dict) else None
+        if not isinstance(inner, dict):
+            continue
+        parsed = parse_collection_item(inner, "albums")
+        if parsed is None:
+            continue
+        if (parsed.get("subtype") or "").strip().lower() != "ep":
+            continue
+        full = flex_text(inner, 1)
+        ps = split_parts(full)
+        artist = part_or(ps, 1) if len(ps) > 1 else ""
+        title = parsed["title"]
+        hay = set(_norm_words(title + " " + full))
+        if q_words and not all(w in hay for w in q_words):
+            continue
+        if EP_NOISE_RE.search(title + " " + full):
+            continue
+        artist_words = _norm_words(artist)
+        title_words = _norm_words(title)
+        if q_words and artist_words == q_words:
+            score = 3
+        elif q_words and all(w in artist_words for w in q_words):
+            score = 2
+        elif q_words and all(w in title_words for w in q_words):
+            score = 1
+        else:
+            score = 0
+        key = parsed.get("id")
+        if key in seen:
+            continue
+        seen.add(key)
+        candidates.append((score, parsed))
+    if not candidates:
+        return []
+    best = max(s for s, _ in candidates)
+    if best >= 2:
+        return [p for s, p in candidates if s == best]
+    return [p for s, p in candidates if s >= 1]
+
+
+def _dedup_items(items):
+    out = []
+    seen = set()
+    for it in items:
+        key = (it.get("kind"), it.get("id"))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(it)
+    return out
+
+
+def parse_library_raw(raw, filter_name):
+    try:
+        root = json.loads(raw)
+    except (ValueError, TypeError):
+        return []
+    raw_items, _token = _search_raw_page(root)
+    if filter_name == "eps":
+        return _dedup_items(_filter_ep_items(raw_items, ""))
+    return _parse_library_items(raw_items, filter_name)
+
+
+def search_library_page(q, filter_name, continuation=None):
+    params = filter_params(filter_name)
+    request_q = q
+    if filter_name == "eps" and not re.search(r"\bep\b", q or "", re.I):
+        request_q = (q or "") + " ep"
+    root = _request_search_raw(request_q, params, continuation)
+    if continuation:
+        raw_items, next_token = _search_continuation_raw(root)
+    else:
+        raw_items, next_token = _search_raw_page(root)
+    if filter_name != "eps":
+        return {"items": _parse_library_items(raw_items, filter_name), "next": next_token or ""}
+    items = _filter_ep_items(raw_items, q)
+    loops = 0
+    while not items and next_token and loops < 3:
+        root = _request_search_raw(request_q, params, next_token)
+        raw_items, next_token = _search_continuation_raw(root)
+        items = _filter_ep_items(raw_items, q)
+        loops += 1
+    return {"items": _dedup_items(items), "next": next_token or ""}
+
+
 def search_library(q, filter_name):
     try:
-        resp = _post_innertube(SEARCH_URL, _search_payload(q, filter_params(filter_name)))
-    except requests.RequestException:
+        return search_library_page(q, filter_name).get("items", [])
+    except (requests.RequestException, ValueError):
         return []
-    if resp.status_code != 200:
-        return []
-    return parse_library_raw(resp.text, filter_name)
 
 
 # ---- browse pages (artist / album / playlist) ----
@@ -443,8 +933,34 @@ def _shelf_items(shelf):
     return items if isinstance(items, list) else []
 
 
-def collect_browse_tracks(sections, kind, album_artist):
+def _deep_continuation_token(node, depth=0):
+    if depth > 5:
+        return ""
+    tok = _continuation_token(node) if isinstance(node, dict) else ""
+    if tok:
+        return tok
+    if isinstance(node, dict):
+        for key in (
+            "musicCarouselShelfRenderer", "musicShelfRenderer", "musicPlaylistShelfRenderer",
+            "gridRenderer", "sectionListContinuation", "musicShelfContinuation",
+            "musicPlaylistShelfContinuation", "musicCarouselShelfContinuation", "gridContinuation",
+            "contents", "items",
+        ):
+            if key in node:
+                tok = _deep_continuation_token(node[key], depth + 1)
+                if tok:
+                    return tok
+    elif isinstance(node, list):
+        for item in node[:8]:
+            tok = _deep_continuation_token(item, depth + 1)
+            if tok:
+                return tok
+    return ""
+
+
+def collect_browse_tracks_page(sections, kind, album_artist):
     out = []
+    token = ""
     for section in sections:
         if not isinstance(section, dict):
             continue
@@ -457,7 +973,13 @@ def collect_browse_tracks(sections, kind, album_artist):
                         t = parse_browse_track(inner, kind, album_artist)
                         if t is not None:
                             out.append(t)
-    return out
+                if not token:
+                    token = _continuation_token(shelf)
+    return out, token
+
+
+def collect_browse_tracks(sections, kind, album_artist):
+    return collect_browse_tracks_page(sections, kind, album_artist)[0]
 
 
 def find_description_shelf(sections):
@@ -600,7 +1122,11 @@ def parse_carousel_section(section):
                     items.append(it)
     if len(items) == 0 or k == "":
         return None
-    return {"title": title, "kind": plural_kind(k), "items": items}
+    out = {"title": title, "kind": plural_kind(k), "items": items}
+    tok = _continuation_token(carousel) or _continuation_token(section)
+    if tok:
+        out["next"] = tok
+    return out
 
 
 def shelf_song_items(sections):
@@ -618,7 +1144,7 @@ def shelf_song_items(sections):
 
 
 def fetch_browse_raw(browse_id, params):
-    payload = {"context": SEARCH_CONTEXT, "browseId": browse_id, "params": params}
+    payload = {"context": search_context(), "browseId": browse_id, "params": params}
     try:
         resp = _post_innertube(BROWSE_URL, payload)
     except requests.RequestException:
@@ -626,45 +1152,72 @@ def fetch_browse_raw(browse_id, params):
     return resp.text if resp.status_code == 200 else ""
 
 
-def fetch_top_songs_items(playlist_id):
+def _browse_shelves_from_root(root):
+    shelves = []
+    if not isinstance(root, dict):
+        return shelves
+    direct = root.get("contents")
+    if isinstance(direct, dict):
+        for key in ("musicPlaylistShelfRenderer", "musicShelfRenderer"):
+            shelf = direct.get(key)
+            if isinstance(shelf, dict):
+                shelves.append(shelf)
+    for renderer in ("twoColumnBrowseResultsRenderer", "singleColumnBrowseResultsRenderer"):
+        tabs = dig(root, ["contents", renderer, "tabs"])
+        if isinstance(tabs, list) and tabs:
+            secs = dig(tabs[0], ["tabRenderer", "content", "sectionListRenderer", "contents"])
+            for section in secs if isinstance(secs, list) else []:
+                if isinstance(section, dict):
+                    for key in ("musicPlaylistShelfRenderer", "musicShelfRenderer"):
+                        shelf = section.get(key)
+                        if isinstance(shelf, dict):
+                            shelves.append(shelf)
+        secondary = dig(root, ["contents", renderer, "secondaryContents", "sectionListRenderer", "contents"])
+        for section in secondary if isinstance(secondary, list) else []:
+            if isinstance(section, dict):
+                for key in ("musicPlaylistShelfRenderer", "musicShelfRenderer"):
+                    shelf = section.get(key)
+                    if isinstance(shelf, dict):
+                        shelves.append(shelf)
+    return shelves
+
+
+def fetch_top_songs_page(playlist_id):
     try:
         root = json.loads(fetch_browse_raw(playlist_id, ""))
     except (ValueError, TypeError):
-        return []
-    secs = dig(root, [
-        "contents", "twoColumnBrowseResultsRenderer", "secondaryContents",
-        "sectionListRenderer", "contents",
-    ])
-    if not isinstance(secs, list):
-        return []
+        return {"items": [], "next": ""}
     out = []
-    for section in secs:
-        if not isinstance(section, dict):
-            continue
-        for key in ("musicPlaylistShelfRenderer", "musicShelfRenderer"):
-            shelf = section.get(key)
-            if isinstance(shelf, dict):
-                for item in _shelf_items(shelf):
-                    inner = item.get("musicResponsiveListItemRenderer") if isinstance(item, dict) else None
-                    if isinstance(inner, dict):
-                        it = parse_top_song_item(inner)
-                        if it is not None:
-                            out.append(it)
-    return out
+    next_token = ""
+    for shelf in _browse_shelves_from_root(root):
+        for item in _shelf_items(shelf):
+            inner = item.get("musicResponsiveListItemRenderer") if isinstance(item, dict) else None
+            if isinstance(inner, dict):
+                it = parse_top_song_item(inner)
+                if it is not None:
+                    out.append(it)
+        if not next_token:
+            next_token = _continuation_token(shelf)
+    return {"items": _dedup_items(out), "next": next_token or ""}
 
 
-def parse_discography_raw(raw, default_kind):
+def fetch_top_songs_items(playlist_id):
+    return fetch_top_songs_page(playlist_id)["items"]
+
+
+def parse_discography_page(raw, default_kind):
     try:
         root = json.loads(raw)
     except (ValueError, TypeError):
-        return []
+        return {"items": [], "next": ""}
     tabs = dig(root, ["contents", "singleColumnBrowseResultsRenderer", "tabs"])
     if not isinstance(tabs, list) or len(tabs) == 0:
-        return []
+        return {"items": [], "next": ""}
     sections = dig(tabs[0], ["tabRenderer", "content", "sectionListRenderer", "contents"])
     if not isinstance(sections, list):
-        return []
+        return {"items": [], "next": ""}
     out = []
+    next_token = ""
     for section in sections:
         if not isinstance(section, dict):
             continue
@@ -678,6 +1231,8 @@ def parse_discography_raw(raw, default_kind):
                         it = parse_two_row_item(inner, default_kind)
                         if it is not None:
                             out.append(it)
+            if not next_token:
+                next_token = _continuation_token(grid)
         shelf = section.get("musicShelfRenderer")
         if isinstance(shelf, dict):
             for item in _shelf_items(shelf):
@@ -686,29 +1241,52 @@ def parse_discography_raw(raw, default_kind):
                     it = parse_two_row_item(inner, default_kind)
                     if it is not None:
                         out.append(it)
-    return out
+            if not next_token:
+                next_token = _continuation_token(shelf)
+    if not next_token:
+        sl = dig(tabs[0], ["tabRenderer", "content", "sectionListRenderer"])
+        if isinstance(sl, dict):
+            next_token = _continuation_token(sl)
+    return {"items": _dedup_items(out), "next": next_token or ""}
+
+
+def parse_discography_raw(raw, default_kind):
+    return parse_discography_page(raw, default_kind)["items"]
 
 
 def artist_sections(root, sections, artist_id):
     out = []
     pid = shelf_playlist_id(sections)
+    top_next = ""
     if pid is not None:
-        fetched = fetch_top_songs_items(pid)
-        top_items = fetched if len(fetched) > 0 else shelf_song_items(sections)
+        fetched = fetch_top_songs_page(pid)
+        top_items = fetched["items"] if len(fetched["items"]) > 0 else shelf_song_items(sections)
+        top_next = fetched["next"] if len(fetched["items"]) > 0 else ""
     else:
         top_items = shelf_song_items(sections)
     if len(top_items) > 0:
-        out.append({"title": "Top músicas", "kind": "songs", "items": top_items})
-    alb_items = parse_discography_raw(
+        sec = {"title": "Top músicas", "kind": "songs", "items": top_items}
+        if top_next:
+            sec["next"] = top_next
+        out.append(sec)
+    alb_page = parse_discography_page(
         fetch_browse_raw("MPAD" + artist_id, "ggMIegYIARoCAQI%3D"), "album"
     )
-    single_items = parse_discography_raw(
+    single_page = parse_discography_page(
         fetch_browse_raw("MPAD" + artist_id, "ggMIegYIAhoCAQI%3D"), "album"
     )
+    alb_items = alb_page["items"]
+    single_items = single_page["items"]
     if len(alb_items) > 0:
-        out.append({"title": "Álbuns", "kind": "albums", "items": alb_items})
+        sec = {"title": "Álbuns", "kind": "albums", "items": alb_items}
+        if alb_page["next"]:
+            sec["next"] = alb_page["next"]
+        out.append(sec)
     if len(single_items) > 0:
-        out.append({"title": "Singles e EPs", "kind": "albums", "items": single_items})
+        sec = {"title": "Singles e EPs", "kind": "albums", "items": single_items}
+        if single_page["next"]:
+            sec["next"] = single_page["next"]
+        out.append(sec)
     has_disc = len(alb_items) > 0 or len(single_items) > 0
     for section in sections:
         bs = parse_carousel_section(section)
@@ -723,6 +1301,7 @@ def parse_browse_raw(raw, kind, page_id):
     empty = {
         "kind": kind, "id": page_id, "title": "", "subtitle": "", "thumb": "",
         "description": "", "meta": "", "tracks": [], "sections": [],
+        "tracksNext": "", "nextSections": "",
     }
     try:
         root = json.loads(raw) if raw else None
@@ -763,8 +1342,24 @@ def parse_browse_raw(raw, kind, page_id):
         dtext = runs_text(ds.get("description")) if isinstance(ds.get("description"), dict) else ""
         desc_s = dtext if kind == "artist" else ""
     sections = tabs_sections(root) if kind == "artist" else secondary_sections(root)
-    tracks = collect_browse_tracks(sections, kind, album_artist)
+    tracks, tracks_next = collect_browse_tracks_page(sections, kind, album_artist)
     extra = artist_sections(root, sections_raw, page_id) if kind == "artist" else []
+    next_sections = ""
+    if kind == "artist":
+        for renderer in ("twoColumnBrowseResultsRenderer", "singleColumnBrowseResultsRenderer"):
+            tabs = dig(root, ["contents", renderer, "tabs"])
+            if isinstance(tabs, list) and tabs:
+                sl = dig(tabs[0], ["tabRenderer", "content", "sectionListRenderer"])
+                if isinstance(sl, dict):
+                    next_sections = _continuation_token(sl)
+                    break
+    else:
+        for renderer in ("twoColumnBrowseResultsRenderer", "singleColumnBrowseResultsRenderer"):
+            sl = dig(root, ["contents", renderer, "secondaryContents", "sectionListRenderer"])
+            if isinstance(sl, dict):
+                next_sections = _continuation_token(sl)
+                if next_sections:
+                    break
     return {
         "kind": kind,
         "id": page_id,
@@ -775,11 +1370,13 @@ def parse_browse_raw(raw, kind, page_id):
         "meta": meta_s,
         "tracks": tracks,
         "sections": extra,
+        "tracksNext": tracks_next or "",
+        "nextSections": next_sections or "",
     }
 
 
 def browse(kind, page_id):
-    payload = {"context": SEARCH_CONTEXT, "browseId": page_id}
+    payload = {"context": search_context(), "browseId": page_id}
     try:
         resp = _post_innertube(BROWSE_URL, payload)
     except requests.RequestException:
@@ -787,6 +1384,145 @@ def browse(kind, page_id):
     if resp.status_code != 200:
         return parse_browse_raw("", kind, page_id)
     return parse_browse_raw(resp.text, kind, page_id)
+
+
+def _collect_continuation_renderers(node, out, depth=0):
+    if depth > 7:
+        return
+    if isinstance(node, dict):
+        inner = node.get("musicResponsiveListItemRenderer")
+        if isinstance(inner, dict):
+            out.append(("responsive", inner))
+            return
+        inner = node.get("musicTwoRowItemRenderer")
+        if isinstance(inner, dict):
+            out.append(("two_row", inner))
+            return
+        for key in ("contents", "items"):
+            if isinstance(node.get(key), (list, dict)):
+                _collect_continuation_renderers(node[key], out, depth + 1)
+        cc = node.get("continuationContents")
+        if isinstance(cc, dict):
+            _collect_continuation_renderers(cc, out, depth + 1)
+    elif isinstance(node, list):
+        for item in node:
+            _collect_continuation_renderers(item, out, depth + 1)
+
+
+def _continuation_sections(root):
+    out = []
+    cc = _dict(root.get("continuationContents"))
+    containers = []
+    sl = cc.get("sectionListContinuation")
+    if isinstance(sl, dict):
+        containers.extend(_list(sl.get("contents")))
+    if isinstance(cc.get("contents"), list):
+        containers.extend(cc["contents"])
+    for section in containers:
+        if not isinstance(section, dict):
+            continue
+        carousel = parse_carousel_section(section)
+        if carousel is not None:
+            out.append(carousel)
+            continue
+        for key in ("musicShelfRenderer", "musicPlaylistShelfRenderer"):
+            shelf = section.get(key)
+            if not isinstance(shelf, dict):
+                continue
+            items = []
+            for item in _shelf_items(shelf):
+                inner = item.get("musicTwoRowItemRenderer") if isinstance(item, dict) else None
+                if isinstance(inner, dict):
+                    it = parse_two_row_item(inner, "")
+                    if it is not None:
+                        items.append(it)
+            if items:
+                sec = {
+                    "title": runs_text(shelf.get("title")),
+                    "kind": plural_kind(items[0]["kind"]),
+                    "items": items,
+                }
+                tok = _continuation_token(shelf)
+                if tok:
+                    sec["next"] = tok
+                out.append(sec)
+    return out
+
+
+def _continuation_next_token(root):
+    cc = _dict(root.get("continuationContents"))
+    if cc:
+        for cont in cc.values():
+            if isinstance(cont, dict):
+                tok = _continuation_token(cont) or _deep_continuation_token(cont.get("contents"), 1)
+                if tok:
+                    return tok
+    return _continuation_token(root)
+
+
+def _browse_item_kind(item_kind, page_kind):
+    raw = (item_kind or "").strip().lower()
+    if raw in ("song", "songs"):
+        return "song"
+    if raw in ("album", "albums"):
+        return "album"
+    if raw in ("artist", "artists"):
+        return "artist"
+    if raw in ("playlist", "playlists"):
+        return "playlist"
+    if raw in ("track", "tracks"):
+        return "track"
+    if page_kind == "artist":
+        return "song"
+    return "track"
+
+
+def parse_browse_continuation(root, kind, item_kind=None):
+    ik = _browse_item_kind(item_kind, kind)
+    renderers = []
+    cc = _dict(root.get("continuationContents"))
+    if cc:
+        _collect_continuation_renderers(cc, renderers)
+    else:
+        _collect_continuation_renderers(root, renderers)
+    items = []
+    seen = set()
+    for rtype, inner in renderers:
+        parsed = None
+        if rtype == "responsive":
+            if ik == "song":
+                parsed = parse_top_song_item(inner)
+            else:
+                parsed = parse_browse_track(inner, kind if kind in ("playlist", "album", "artist") else "playlist", "")
+        else:
+            default_kind = ik if ik in ("album", "artist", "playlist") else ""
+            parsed = parse_two_row_item(inner, default_kind)
+        if parsed is None:
+            continue
+        key = parsed.get("id")
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(parsed)
+    sections = _continuation_sections(root)
+    return {"items": items, "sections": sections, "next": _continuation_next_token(root)}
+
+
+def browse_continuation(kind, token, item_kind=None):
+    payload = {"context": search_context(), "continuation": token}
+    try:
+        resp = _post_innertube(BROWSE_URL, payload)
+    except requests.RequestException:
+        return {"items": [], "sections": [], "next": ""}
+    if resp.status_code != 200:
+        return {"items": [], "sections": [], "next": ""}
+    try:
+        root = json.loads(resp.text)
+    except (ValueError, TypeError):
+        return {"items": [], "sections": [], "next": ""}
+    if not isinstance(root, dict):
+        return {"items": [], "sections": [], "next": ""}
+    return parse_browse_continuation(root, kind, item_kind)
 
 
 # ---------------------------------------------------------------------------
@@ -1336,6 +2072,30 @@ def _iso8601_duration_text(text):
     return "%d:%02d" % (minutes, seconds)
 
 
+SPECIAL_PLAYLIST_TITLES = {
+    "músicas curtidas",
+    "musicas curtidas",
+    "liked music",
+    "liked videos",
+    "curtidas",
+    "videos curtidos",
+    "vídeos curtidos",
+}
+
+
+def special_playlist_note(playlist_id, title=""):
+    pid = str(playlist_id or "").strip()
+    norm = str(title or "").strip().lower()
+    if pid.upper().startswith(("LL", "LM")) or norm in SPECIAL_PLAYLIST_TITLES or re.match(
+        r"^(mix|mistura|r[aá]dio|radio|supermix|my supermix|meu supermix)\b", norm
+    ):
+        return (
+            "Playlist especial do YouTube Music (Músicas curtidas/mixes) não é exposta "
+            "pela YouTube Data API v3."
+        )
+    return ""
+
+
 def list_account_playlists():
     items = []
     page_token = ""
@@ -1358,16 +2118,22 @@ def list_account_playlists():
             except (TypeError, ValueError):
                 count = 0
             subtitle = ("%d faixas" % count) if count else "Playlist da conta Google"
-            items.append({
+            title = str(sn.get("title") or "Playlist")
+            note = special_playlist_note(pid, title)
+            item = {
                 "id": pid,
                 "kind": "playlist",
                 "source": "google",
                 "subtype": "playlist",
-                "title": str(sn.get("title") or "Playlist"),
+                "title": title,
                 "subtitle": subtitle,
                 "thumb": _yt_thumbnail_url(sn),
                 "itemCount": count,
-            })
+            }
+            if note:
+                item["special"] = True
+                item["specialNote"] = note
+            items.append(item)
         page_token = str(data.get("nextPageToken") or "")
         if not page_token:
             break
@@ -1378,13 +2144,24 @@ def get_account_playlist(playlist_id):
     playlist_id = str(playlist_id or "")
     if not re.match(r"^[A-Za-z0-9_-]{2,80}$", playlist_id):
         raise ValueError("Playlist inválida.")
-    meta_data = _google_api_get("/playlists", {"part": "snippet,contentDetails", "id": playlist_id, "maxResults": "1"})
+    early_note = special_playlist_note(playlist_id, "")
+    if early_note:
+        raise ValueError(early_note)
+    try:
+        meta_data = _google_api_get("/playlists", {"part": "snippet,contentDetails", "id": playlist_id, "maxResults": "1"})
+    except ValueError as exc:
+        if special_playlist_note(playlist_id, ""):
+            raise ValueError(special_playlist_note(playlist_id, ""))
+        raise exc
     meta_items = meta_data.get("items") if isinstance(meta_data.get("items"), list) else []
     if not meta_items:
         raise ValueError("Playlist não encontrada na conta Google.")
     meta = meta_items[0] if isinstance(meta_items[0], dict) else {}
     meta_sn = meta.get("snippet") if isinstance(meta.get("snippet"), dict) else {}
     playlist_title = str(meta_sn.get("title") or "Playlist")
+    special_note = special_playlist_note(playlist_id, playlist_title)
+    if special_note:
+        raise ValueError(special_note)
     tracks = []
     page_token = ""
     for _ in range(6):
@@ -1567,7 +2344,7 @@ def direct_url(video_id, visitor):
         "context": {
             "client": {
                 "clientName": "VISIONOS",
-                "clientVersion": "1.02",
+                "clientVersion": visionos_client_version(),
                 "deviceMake": "Apple",
                 "deviceModel": "RealityDevice17,1",
                 "userAgent": UA_SAFARI,
@@ -1777,6 +2554,13 @@ class GunHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         for key, value in (headers or {}).items():
             self.send_header(key, value)
+        cookie_token = getattr(self, "_lan_set_cookie", "")
+        if cookie_token:
+            self._lan_set_cookie = ""
+            self.send_header(
+                "Set-Cookie",
+                "gun_lan=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800" % cookie_token,
+            )
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(body)
@@ -1784,11 +2568,48 @@ class GunHandler(BaseHTTPRequestHandler):
     def _json(self, status, payload, headers=None):
         self._send(status, json.dumps(payload, ensure_ascii=False), "application/json; charset=utf-8", headers)
 
+    def _check_lan_auth(self):
+        token = getattr(self.server, "lan_token", "") or ""
+        if not token:
+            return True
+        split = urlsplit(self.path)
+        query = parse_qs(split.query, keep_blank_values=True)
+        query_token = (query.get("t") or [""])[0]
+        cookie_token = ""
+        cookie = self.headers.get("Cookie") or ""
+        for part in cookie.split(";"):
+            name, sep, value = part.strip().partition("=")
+            if sep and name == "gun_lan":
+                cookie_token = value.strip()
+                break
+        if query_token and secrets.compare_digest(query_token, token):
+            if re.fullmatch(r"[A-Za-z0-9._~-]+", token):
+                self._lan_set_cookie = token
+            return True
+        if cookie_token and secrets.compare_digest(cookie_token, token):
+            return True
+        if split.path.startswith("/api/"):
+            self._json(
+                401,
+                {"error": "unauthorized", "message": "Token LAN necessário (?t=...)."},
+                {"cache-control": "no-store"},
+            )
+        else:
+            self._send(
+                401,
+                "Acesso restrito: abra a URL com ?t=<token>.".encode("utf-8"),
+                "text/plain; charset=utf-8",
+            )
+        return False
+
     def do_HEAD(self):
         self.do_GET()
 
     def do_GET(self):
         try:
+            self._lan_set_cookie = ""
+            if not self._check_lan_auth():
+                return
             self._route()
         except Exception as exc:  # keep the UI alive; log stack for debugging
             if os.environ.get("GUN_DEBUG"):
@@ -1820,6 +2641,9 @@ class GunHandler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         no_store = {"cache-control": "no-store"}
         try:
+            self._lan_set_cookie = ""
+            if not self._check_lan_auth():
+                return
             if path == "/api/account/login":
                 res = start_google_login()
                 res["status"] = account_status()
@@ -1840,6 +2664,10 @@ class GunHandler(BaseHTTPRequestHandler):
         split = urlsplit(self.path)
         path = split.path
         query = parse_qs(split.query, keep_blank_values=True)
+
+        if path == "/api/update":
+            self._json(200, check_for_update(), {"cache-control": "no-store"})
+            return
 
         if path == "/api/system/cursor":
             self._json(200, system_cursor_size(), {"cache-control": "no-store"})
@@ -1902,8 +2730,18 @@ class GunHandler(BaseHTTPRequestHandler):
             filter_raw, q_raw = rest.split("/", 1)
             filter_name = unquote(filter_raw)
             q = unquote(q_raw)
+            ct = (query.get("ct") or query.get("continuation") or [""])[0]
+            paged = "paged" in query or "ct" in query or "continuation" in query
             try:
-                self._json(200, search_library(q, filter_name))
+                if paged:
+                    page = search_library_page(q, filter_name, ct or None)
+                    self._json(200, page, {"cache-control": "no-store"})
+                else:
+                    page = search_library_page(q, filter_name)
+                    headers = {"cache-control": "no-store"}
+                    if page.get("next"):
+                        headers["x-gun-next-token"] = page["next"]
+                    self._json(200, page.get("items", []), headers)
             except Exception:
                 self._json(502, {"error": "library_failed"})
             return
@@ -1915,8 +2753,13 @@ class GunHandler(BaseHTTPRequestHandler):
                 return
             kind_raw, id_raw = rest.split("/", 1)
             kind, page_id = unquote(kind_raw), unquote(id_raw)
+            ct = (query.get("ct") or query.get("continuation") or [""])[0]
+            ik = (query.get("ik") or query.get("kind") or [""])[0]
             try:
-                self._json(200, browse(kind, page_id))
+                if ct:
+                    self._json(200, browse_continuation(kind, ct, ik or None), {"cache-control": "no-store"})
+                else:
+                    self._json(200, browse(kind, page_id), {"cache-control": "no-store"})
             except Exception:
                 self._json(502, {"error": "browse_failed"})
             return
@@ -1955,20 +2798,35 @@ class GunHandler(BaseHTTPRequestHandler):
 class GunServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    lan_token = ""
 
 
-def make_server(host="127.0.0.1", port=0):
-    return GunServer((host, port), GunHandler)
+def make_server(host="127.0.0.1", port=0, lan_token=None):
+    server = GunServer((host, port), GunHandler)
+    server.lan_token = lan_token or ""
+    return server
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="gUn backend (dev/web server)")
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--host", default=None)
     parser.add_argument("--port", type=int, default=8787)
+    parser.add_argument("--lan", action="store_true", help="escuta em 0.0.0.0 e exige token (?t= ou cookie)")
+    parser.add_argument("--token", default="", help="token do modo LAN (padrão: GUN_LAN_TOKEN ou gerado)")
     args = parser.parse_args(argv)
-    httpd = make_server(args.host, args.port)
-    host, port = httpd.server_address[:2]
-    print("gUn backend listening on http://%s:%d" % (host, port), flush=True)
+    host = args.host or ("0.0.0.0" if args.lan else "127.0.0.1")
+    token = ""
+    if args.lan:
+        token = (args.token or os.environ.get("GUN_LAN_TOKEN", "")).strip() or secrets.token_urlsafe(24)
+    httpd = make_server(host, args.port, lan_token=token or None)
+    bound_host, port = httpd.server_address[:2]
+    if token:
+        print("gUn backend (LAN) listening on http://%s:%d/?t=%s" % (bound_host, port, token), flush=True)
+        print("  Token: %s" % token, flush=True)
+        for lan_url in lan_urls(port):
+            print("  LAN: %s?t=%s" % (lan_url, token), flush=True)
+    else:
+        print("gUn backend listening on http://%s:%d" % (host, port), flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
