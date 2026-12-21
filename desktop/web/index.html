@@ -3415,12 +3415,12 @@
   function resolveUrl(track, latRec, opts) {
     opts = opts || {};
     var id = track.id;
-    if (opts.forceRefresh) {
+    if (opts.forceRefresh && !opts.noCache) {
       delete state.urls[id];
       delete state.cache[id];
       saveCache();
       updateCachePill();
-    } else {
+    } else if (!opts.noCache) {
       var have = cachedUrl(id);
       if (have) {
         if (latRec) { latRec.meta.cached = true; latRec.meta.resolve_ms = 0; lat.mark(latRec, 'cache_hit'); }
@@ -3428,7 +3428,7 @@
       }
     }
     if (latRec) latRec.meta.cached = false;
-    if (!opts.forceRefresh && state.inflight[id]) {
+    if (!opts.forceRefresh && !opts.noCache && state.inflight[id]) {
       if (latRec) { latRec.meta.inflight = true; latRec.meta.cached = false; latRec.meta.resolve_ms = 0; lat.mark(latRec, 'inflight_wait'); }
       return state.inflight[id].then(function (u) {
         if (latRec) lat.mark(latRec, 'url_ready');
@@ -3468,10 +3468,12 @@
         state.visitor = data.visitor;
         try { localStorage.setItem(VISITOR_KEY, data.visitor); } catch (e) {}
       }
-      state.urls[id] = data.url;
-      state.cache[id] = { url: data.url, ts: Date.now() };
-      saveCache();
-      updateCachePill();
+      if (!opts.noCache) {
+        state.urls[id] = data.url;
+        state.cache[id] = { url: data.url, ts: Date.now() };
+        saveCache();
+        updateCachePill();
+      }
       if (latRec) {
         latRec.meta.cached = false;
         latRec.meta.resolve_ms = Math.round((performance.now() - resolveStart) * 1000) / 1000;
@@ -3480,8 +3482,10 @@
       }
       return data.url;
     });
-    state.inflight[id] = p;
-    p.catch(function () {}).then(function () { if (state.inflight[id] === p) delete state.inflight[id]; });
+    if (!opts.noCache) {
+      state.inflight[id] = p;
+      p.catch(function () {}).then(function () { if (state.inflight[id] === p) delete state.inflight[id]; });
+    }
     return p;
   }
   function prefetchResults(tracks) {
@@ -4320,6 +4324,9 @@
 
   /* ---------------- real waveform + BPM analysis ---------------- */
   var ANALYSIS_MAX_CONCURRENT = 2;
+  /* Chunks do download de análise são buscados um por vez para não disparar
+     o rate-limit do googlevideo (403) nem competir com o <audio> do deck. */
+  var ANALYSIS_FETCH_WORKERS = 1;
   var ANALYSIS_PARTIAL_BYTES = 1536 * 1024;
   var analysisMem = {};
   var analysisJobs = {};
@@ -4890,7 +4897,7 @@
     return off === totalLen ? u8.buffer : u8.slice(0, off).buffer;
   }
   function fetchAudioPrefix(url, maxBytes, signal) {
-    var chunk = 262144;
+    var chunk = 524288;
     throwIfAborted(signal);
     return fetchAudioRange(url, 0, chunk - 1, signal).then(function (res) {
       var total = responseTotalBytes(res);
@@ -4922,7 +4929,7 @@
           }).then(function (buf) {
             throwIfAborted(signal);
             results[idx] = new Uint8Array(buf);
-            return worker();
+            return abortableDelay(120, signal).then(worker);
           });
         }
         function worker() {
@@ -4931,7 +4938,7 @@
           return fetchChunk(idx, 0);
         }
         var workers = [];
-        var n = Math.min(3, starts.length);
+        var n = Math.min(ANALYSIS_FETCH_WORKERS, starts.length);
         for (var wi = 0; wi < n; wi++) workers.push(worker());
         return Promise.all(workers).then(function () {
           throwIfAborted(signal);
@@ -4950,7 +4957,7 @@
     throwIfAborted(signal);
     if (prefix && prefix.complete) return Promise.resolve(prefix.buffer);
     if (prefix && prefix.total && prefix.received < prefix.total) {
-      var chunk = 262144;
+      var chunk = 524288;
       var total = prefix.total;
       var starts = [];
       for (var s = prefix.received; s < total; s += chunk) starts.push(s);
@@ -4966,11 +4973,11 @@
         }).then(function (buf) {
           throwIfAborted(signal);
           results[idx] = new Uint8Array(buf);
-          return worker();
+          return abortableDelay(120, signal).then(worker);
         });
       }
       var workers = [];
-      var n = Math.min(3, starts.length);
+      var n = Math.min(ANALYSIS_FETCH_WORKERS, starts.length);
       for (var wi = 0; wi < n; wi++) workers.push(worker());
       var prefixU8 = new Uint8Array(prefix.buffer);
       return Promise.all(workers).then(function () {
@@ -4998,8 +5005,7 @@
         attempt++;
         var delay = 500 * attempt;
         return abortableDelay(delay, signal).then(function () {
-          deleteCached(track.id);
-          return resolveUrl(track, null, { forceRefresh: true }).then(function (fresh) {
+          return resolveUrl(track, null, { forceRefresh: true, noCache: true }).then(function (fresh) {
             throwIfAborted(signal);
             return run(fresh);
           });
@@ -5533,6 +5539,10 @@
           });
         });
       }
+      /* URL dedicada para o download de análise: não consome o range budget
+         da URL que o <audio> do deck está usando para tocar. */
+      var analysisUrlP = resolveUrl(track, null, { forceRefresh: true, noCache: true })
+        .catch(function () { return url; });
       var existingPartial = analysisMem[id] && analysisMem[id].version === ANALYSIS_VERSION && analysisMem[id].complete === false
         ? analysisMem[id] : null;
       var partialPromise;
@@ -5541,7 +5551,10 @@
       } else {
         partialPromise = withAnalysisSlot(signal, function () {
           throwIfAborted(signal);
-          return fetchUrlAudioWithRefresh(track, url, signal, job, 'partial').then(function (pref) {
+          return analysisUrlP.then(function (aurl) {
+            throwIfAborted(signal);
+            return fetchUrlAudioWithRefresh(track, aurl, signal, job, 'partial');
+          }).then(function (pref) {
             throwIfAborted(signal);
             job._prefix = pref;
             return decodeAndDownmix(pref.buffer.slice(0)).then(function (decoded) {
@@ -5568,7 +5581,10 @@
         if (result.prefix) job._prefix = result.prefix;
         return withAnalysisSlot(signal, function () {
           throwIfAborted(signal);
-          return fetchUrlAudioWithRefresh(track, url, signal, job, 'full').then(function (buf) {
+          return analysisUrlP.then(function (aurl) {
+            throwIfAborted(signal);
+            return fetchUrlAudioWithRefresh(track, aurl, signal, job, 'full');
+          }).then(function (buf) {
             throwIfAborted(signal);
             decodeScratchCopy(buf);
             return decodeAndDownmix(buf).then(function (decoded) {
@@ -5748,23 +5764,43 @@
     };
     deck.analysisKey = id;
     deck.analysisListener = listener;
-    var p = getAnalysis(track, url, listener, offlineBlob);
-    if (p && p.then) {
-      p.then(function (data) {
-        if (req !== deck.reqId || deck.analysisFor !== id) return;
-        listener(data);
-        if (!offlineBlob && url && !state.scratchCache[id] && !scratchJobs[id]) ensureScratchBuffer(track, url);
-      }).catch(function (err) {
-        if (req !== deck.reqId || deck.analysisFor !== id) return;
-        if (isAbortError(err)) return;
-        deck.analysisState = 'error';
-        deck.analysisError = err && err.message ? err.message : 'falha na análise';
-        updateBpmDisplay(deck);
-        updateAnalysisRetry(deck);
-        renderWave(deck, true);
-        if (window.console && console.warn) console.warn('gUn análise:', err);
-      });
+    function startAnalysisJob() {
+      if (req !== deck.reqId || deck.analysisFor !== id) return;
+      var p = getAnalysis(track, url, listener, offlineBlob);
+      if (p && p.then) {
+        p.then(function (data) {
+          if (req !== deck.reqId || deck.analysisFor !== id) return;
+          listener(data);
+          if (!offlineBlob && url && !state.scratchCache[id] && !scratchJobs[id]) ensureScratchBuffer(track, url);
+        }).catch(function (err) {
+          if (req !== deck.reqId || deck.analysisFor !== id) return;
+          if (isAbortError(err)) return;
+          deck.analysisState = 'error';
+          deck.analysisError = err && err.message ? err.message : 'falha na análise';
+          updateBpmDisplay(deck);
+          updateAnalysisRetry(deck);
+          renderWave(deck, true);
+          if (window.console && console.warn) console.warn('gUn análise:', err);
+        });
+      }
     }
+    /* Espera o <audio> carregar os metadados antes de baixar a faixa para
+       análise: a reprodução tem prioridade e o CDN não recebe rajada de requests. */
+    var audioEl = deck.audio;
+    if (offlineBlob || !audioEl || !audioEl.src || audioEl.readyState >= 1) {
+      startAnalysisJob();
+      return;
+    }
+    var kickTimer = 0;
+    function kickAnalysis() {
+      if (kickTimer) { clearTimeout(kickTimer); kickTimer = 0; }
+      audioEl.removeEventListener('loadedmetadata', kickAnalysis);
+      audioEl.removeEventListener('error', kickAnalysis);
+      startAnalysisJob();
+    }
+    audioEl.addEventListener('loadedmetadata', kickAnalysis);
+    audioEl.addEventListener('error', kickAnalysis);
+    kickTimer = setTimeout(kickAnalysis, 6000);
   }
 
   var SCRATCH_SECS_PER_TURN = 1.8;

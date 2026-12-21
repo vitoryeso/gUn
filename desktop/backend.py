@@ -198,7 +198,6 @@ DEFAULT_FILTER_PARAMS = "EgWKAQIIAWoMEA4QChADEAQQCRAF"
 
 HTTP_TIMEOUT = 25
 PROXY_TIMEOUT = 30
-MAX_PROXY_CHUNK = 262144
 
 GITHUB_REPO = "vitoryeso/gUn"
 UPDATE_API_URL = "https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO
@@ -2475,35 +2474,65 @@ def resolve(video_id, known_visitor=None):
     raise AudioError(last_err)
 
 
-def proxy_audio(url, range_header):
-    """Fetch an allowed googlevideo URL, capping Range requests to 256 KiB."""
+def stream_audio(handler, url, range_header):
+    """Proxy an allowed googlevideo URL as a pass-through stream.
+
+    Forwards the browser's Range (no artificial chunk cap) and writes upstream
+    chunks as they arrive. This keeps Chromium's <audio> to a single range
+    request per seek instead of a burst of 256 KiB requests that triggered
+    googlevideo's 403 rate-limit at >1 MiB.
+    """
     if not allowed_url(url):
-        return 400, "text/plain; charset=utf-8", {}, b"invalid audio url"
+        handler._send(400, b"invalid audio url", "text/plain; charset=utf-8")
+        return
     started = time.monotonic_ns()
     headers = {"user-agent": UA_DESKTOP}
     parsed_range = parse_range(range_header)
     if parsed_range is not None:
         start, end = parsed_range
-        cap = start + MAX_PROXY_CHUNK - 1
-        effective_end = min(end, cap) if end is not None else cap
-        headers["range"] = "bytes=%d-%d" % (start, effective_end)
+        headers["range"] = "bytes=%d-%d" % (start, end) if end is not None else "bytes=%d-" % start
     try:
-        resp = requests.get(url, headers=headers, timeout=PROXY_TIMEOUT)
+        resp = requests.get(url, headers=headers, timeout=PROXY_TIMEOUT, stream=True)
     except requests.RequestException:
-        return 502, "text/plain; charset=utf-8", {}, b"upstream_failed"
-    dur_us = (time.monotonic_ns() - started) // 1000
-    dur_ms = dur_us // 1000
-    ct = resp.headers.get("content-type") or "application/octet-stream"
-    out_headers = {
-        "accept-ranges": "bytes",
-        "cache-control": "private, max-age=3600",
-        "server-timing": "gun_proxy;dur=%d" % dur_ms,
-        "x-gun-proxy-us": str(dur_us),
-    }
-    cr = resp.headers.get("content-range")
-    if cr:
-        out_headers["content-range"] = cr
-    return resp.status_code, ct, out_headers, resp.content
+        handler._send(502, b"upstream_failed", "text/plain; charset=utf-8")
+        return
+    try:
+        dur_us = (time.monotonic_ns() - started) // 1000
+        ct = resp.headers.get("content-type") or "application/octet-stream"
+        handler.send_response(resp.status_code)
+        handler.send_header("Content-Type", ct)
+        length = resp.headers.get("content-length")
+        if length:
+            handler.send_header("Content-Length", length)
+        cr = resp.headers.get("content-range")
+        if cr:
+            handler.send_header("content-range", cr)
+        handler.send_header("accept-ranges", "bytes")
+        handler.send_header("cache-control", "private, max-age=3600")
+        handler.send_header("server-timing", "gun_proxy;dur=%d" % (dur_us // 1000))
+        handler.send_header("x-gun-proxy-us", str(dur_us))
+        handler.send_header("Connection", "close")
+        cookie_token = getattr(handler, "_lan_set_cookie", "")
+        if cookie_token:
+            handler._lan_set_cookie = ""
+            handler.send_header(
+                "Set-Cookie",
+                "gun_lan=%s; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800" % cookie_token,
+            )
+        handler.end_headers()
+        if handler.command != "HEAD":
+            for chunk in resp.iter_content(chunk_size=65536):
+                if chunk:
+                    handler.wfile.write(chunk)
+                    handler.wfile.flush()
+    except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError, OSError, requests.RequestException):
+        pass
+    finally:
+        try:
+            resp.close()
+        except Exception:
+            pass
+        handler.close_connection = True
 
 
 def fetch_thumb(url):
@@ -2782,8 +2811,7 @@ class GunHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/api/audio/"):
             url = query.get("u", [None])[0]
-            status, ct, headers, body = proxy_audio(url or "", self.headers.get("Range"))
-            self._send(status, body, ct, headers)
+            stream_audio(self, url or "", self.headers.get("Range"))
             return
 
         if path == "/api/thumb":
@@ -2798,6 +2826,7 @@ class GunHandler(BaseHTTPRequestHandler):
 class GunServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 64
     lan_token = ""
 
 
