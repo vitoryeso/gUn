@@ -331,7 +331,7 @@ Cookies só por ambiente continuam disponíveis para o resolvedor, sem UI de imp
 | `POST /api/account/logout` | **Desktop:** remove o token OAuth local e volta ao modo anônimo |
 | `GET /api/account/playlists` | **Desktop (conectado):** playlists da conta Google via YouTube Data API v3 → array de itens `kind:"playlist", source:"google"` |
 | `GET /api/account/playlists/{id}` | **Desktop (conectado):** detalhe da playlist com `tracks` (título, artista, duração, thumb) |
-| `GET /api/update` | Versão e atualização: `{current, latest, url, behind}` (GitHub releases/latest, cache ~6 h, timeout curto; `GUN_UPDATE_CHECK=0` desliga) |
+| `GET /api/update` | Versão e atualização: `{current, latest, url, behind, assets}` (lê `releases/latest/download/latest.json`, fallback API GitHub, cache ~6 h; `GUN_UPDATE_CHECK=0` desliga) |
 
 ### Backend de browse
 
@@ -387,7 +387,7 @@ Cookies só por ambiente continuam disponíveis para o resolvedor, sem UI de imp
    .\tools\update_local.ps1 -NoRestart   # só troca os arquivos
    ```
    O script encerra processos `gUn` antes da troca, preserva `%APPDATA%\gUn` e `%LOCALAPPDATA%\gUn\webview` e aceita `-Source`, `-InstallDir`, `-DesktopExe` e `-BackupDir` para testes isolados.
-- **Verificação de versão:** `GET /api/update` lê `VERSION`, consulta `https://api.github.com/repos/vitoryeso/gUn/releases/latest` com timeout de 4 s, guarda o resultado em memória e em disco por ~6 h (`%LOCALAPPDATA%\gUn\update_cache.json` no Windows; `~/.cache/gUn/update_cache.json` no Linux) e devolve `{current, latest, url, behind}`. Defina `GUN_UPDATE_CHECK=0` para desligar a consulta (retorna `behind: false`). A topbar mostra um aviso discreto e clicável quando `behind` é verdadeiro; sem backend (web estática) o aviso simplesmente não aparece.
+- **Verificação de versão:** o workflow de release gera `latest.json` e `SHA256SUMS.txt` na própria release (via `tools/build_release_manifest.py`), com versão, URL e assets (`name`, `url`, `size`, `sha256`, `platform`, `kind`). `GET /api/update` lê `VERSION`, consulta `https://github.com/vitoryeso/gUn/releases/latest/download/latest.json` com timeout de 4 s e usa `https://api.github.com/repos/vitoryeso/gUn/releases/latest` apenas como fallback para releases antigas sem manifesto. O resultado fica em memória e em disco por ~6 h (`%LOCALAPPDATA%\gUn\update_cache.json` no Windows; `~/.cache/gUn/update_cache.json` no Linux) e devolve `{current, latest, url, behind, assets}`. Defina `GUN_UPDATE_CHECK=0` para desligar a consulta (retorna `behind: false`). A topbar mostra um aviso discreto e clicável quando `behind` é verdadeiro; sem backend (web estática) o aviso simplesmente não aparece.
 - **Modo LAN (opt-in):** o padrão continua sendo `127.0.0.1` sem autenticação. Com `--lan`, o servidor escuta em `0.0.0.0` e exige um token simples (`--token`, `GUN_LAN_TOKEN` ou um token aleatório impresso ao subir):
 
 ```sh

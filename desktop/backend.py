@@ -200,11 +200,13 @@ HTTP_TIMEOUT = 25
 PROXY_TIMEOUT = 30
 
 GITHUB_REPO = "vitoryeso/gUn"
+UPDATE_MANIFEST_URL = "https://github.com/%s/releases/latest/download/latest.json" % GITHUB_REPO
 UPDATE_API_URL = "https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO
 UPDATE_RELEASES_URL = "https://github.com/%s/releases/latest" % GITHUB_REPO
 UPDATE_CACHE_TTL = 6 * 60 * 60
 UPDATE_FETCH_TIMEOUT = 4
 _SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _update_lock = threading.Lock()
 _update_memory = {}
 
@@ -253,6 +255,56 @@ def update_cache_path():
     return Path(base) / "gUn" / "update_cache.json"
 
 
+def _normalize_update_assets(raw):
+    if isinstance(raw, dict):
+        items = []
+        for name, item in raw.items():
+            if isinstance(item, dict):
+                item = dict(item)
+                item.setdefault("name", name)
+                items.append(item)
+    elif isinstance(raw, list):
+        items = raw
+    else:
+        return []
+    assets = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name") or "").strip()
+        url = str(item.get("url") or "").strip()
+        sha = str(item.get("sha256") or "").strip().lower()
+        size = item.get("size")
+        if not name or "/" in name or "\\" in name or ".." in name:
+            continue
+        if not url.startswith("https://") or not _SHA256_RE.match(sha):
+            continue
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+            continue
+        asset = {"name": name, "url": url, "size": size, "sha256": sha}
+        platform = str(item.get("platform") or "").strip().lower()
+        kind = str(item.get("kind") or "").strip().lower()
+        if platform:
+            asset["platform"] = platform
+        if kind:
+            asset["kind"] = kind
+        assets.append(asset)
+    assets.sort(key=lambda item: item["name"])
+    return assets
+
+
+def _normalize_update_manifest(data):
+    if not isinstance(data, dict):
+        return None
+    latest = str(data.get("version") or data.get("latest") or data.get("tag") or data.get("tag_name") or "").strip().lstrip("vV")
+    if not parse_semver(latest):
+        return None
+    url = str(data.get("release_url") or data.get("url") or data.get("html_url") or "").strip()
+    if not url.startswith("https://"):
+        url = UPDATE_RELEASES_URL
+    return {"latest": latest, "url": url, "assets": _normalize_update_assets(data.get("assets"))}
+
+
 def _read_update_cache(path):
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -260,14 +312,10 @@ def _read_update_cache(path):
         return None
     if not isinstance(data, dict) or not isinstance(data.get("fetched_at"), (int, float)):
         return None
-    latest = str(data.get("latest") or "").lstrip("vV")
-    if not parse_semver(latest):
+    normalized = _normalize_update_manifest(data)
+    if normalized is None:
         return None
-    return {
-        "fetched_at": float(data["fetched_at"]),
-        "latest": latest,
-        "url": str(data.get("url") or UPDATE_RELEASES_URL),
-    }
+    return {"fetched_at": float(data["fetched_at"]), **normalized}
 
 
 def _write_update_cache(path, data):
@@ -279,6 +327,24 @@ def _write_update_cache(path, data):
         os.replace(tmp, path)
     except OSError:
         pass
+
+
+def _fetch_latest_manifest():
+    try:
+        resp = requests.get(
+            UPDATE_MANIFEST_URL,
+            headers={"Accept": "application/json", "User-Agent": "gUn/" + current_version()},
+            timeout=UPDATE_FETCH_TIMEOUT,
+        )
+    except requests.RequestException:
+        return None
+    if resp.status_code != 200:
+        return None
+    try:
+        data = resp.json()
+    except ValueError:
+        return None
+    return _normalize_update_manifest(data)
 
 
 def _fetch_latest_release():
@@ -296,20 +362,19 @@ def _fetch_latest_release():
         data = resp.json()
     except ValueError:
         return None
-    if not isinstance(data, dict):
-        return None
-    latest = str(data.get("tag_name") or "").strip().lstrip("vV")
-    if not parse_semver(latest):
-        return None
-    url = str(data.get("html_url") or "").strip()
-    if not url.startswith("https://"):
-        url = UPDATE_RELEASES_URL
-    return {"latest": latest, "url": url}
+    return _normalize_update_manifest(data) if isinstance(data, dict) else None
+
+
+def _fetch_latest_update():
+    manifest = _fetch_latest_manifest()
+    if manifest is not None:
+        return manifest
+    return _fetch_latest_release()
 
 
 def check_for_update(fetcher=None, cache_path=None, now=None):
     current = current_version()
-    result = {"current": current, "latest": current, "url": UPDATE_RELEASES_URL, "behind": False}
+    result = {"current": current, "latest": current, "url": UPDATE_RELEASES_URL, "behind": False, "assets": []}
     if os.environ.get("GUN_UPDATE_CHECK", "").strip() == "0":
         return result
     cache_file = Path(cache_path) if cache_path is not None else update_cache_path()
@@ -327,17 +392,14 @@ def check_for_update(fetcher=None, cache_path=None, now=None):
             with _update_lock:
                 _update_memory[key] = disk
     if cached is None:
-        fetch = fetcher or _fetch_latest_release
+        fetch = fetcher or _fetch_latest_update
         try:
             fresh = fetch()
         except Exception:
             fresh = None
-        if isinstance(fresh, dict) and parse_semver(fresh.get("latest")):
-            cached = {
-                "fetched_at": now,
-                "latest": str(fresh["latest"]).lstrip("vV"),
-                "url": str(fresh.get("url") or UPDATE_RELEASES_URL),
-            }
+        normalized = _normalize_update_manifest(fresh) if isinstance(fresh, dict) else None
+        if normalized is not None:
+            cached = {"fetched_at": now, **normalized}
             with _update_lock:
                 _update_memory[key] = cached
             _write_update_cache(cache_file, cached)
@@ -346,6 +408,7 @@ def check_for_update(fetcher=None, cache_path=None, now=None):
     if cached:
         result["latest"] = cached["latest"]
         result["url"] = cached["url"]
+        result["assets"] = cached.get("assets", [])
         result["behind"] = version_is_newer(cached["latest"], current)
     return result
 

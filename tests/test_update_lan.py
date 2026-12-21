@@ -61,6 +61,7 @@ def test_check_for_update_fetches_and_caches(monkeypatch, tmp_path):
         "latest": "1.5.0",
         "url": "https://github.com/vitoryeso/gUn/releases/tag/v1.5.0",
         "behind": True,
+        "assets": [],
     }
     assert len(calls) == 1
     assert cache.is_file()
@@ -120,6 +121,90 @@ def test_check_for_update_disabled_and_failure(monkeypatch, tmp_path):
     assert info2["url"].startswith("https://github.com/vitoryeso/gUn/releases")
 
 
+class _FakeResponse:
+    def __init__(self, status_code, payload):
+        self.status_code = status_code
+        self._payload = payload
+
+    def json(self):
+        return self._payload
+
+
+def _manifest(version="1.6.0"):
+    return {
+        "schema": 1,
+        "version": version,
+        "tag": "v" + version,
+        "release_url": f"https://github.com/vitoryeso/gUn/releases/tag/v{version}",
+        "assets": [
+            {
+                "name": f"gUnSetup-{version}.exe",
+                "url": f"https://github.com/vitoryeso/gUn/releases/download/v{version}/gUnSetup-{version}.exe",
+                "size": 123,
+                "sha256": "a" * 64,
+                "platform": "windows",
+                "kind": "installer",
+            }
+        ],
+    }
+
+
+def test_normalize_update_manifest_filters_invalid_assets():
+    payload = _manifest()
+    payload["assets"].extend([
+        {"name": "insecure.exe", "url": "http://example.test/bad.exe", "size": 1, "sha256": "b" * 64},
+        {"name": "../evil.exe", "url": "https://example.test/evil.exe", "size": 1, "sha256": "c" * 64},
+        {"name": "bad-hash.exe", "url": "https://example.test/bad.exe", "size": 1, "sha256": "not-a-sha"},
+    ])
+    normalized = backend._normalize_update_manifest(payload)
+    assert normalized["latest"] == "1.6.0"
+    assert normalized["url"] == "https://github.com/vitoryeso/gUn/releases/tag/v1.6.0"
+    assert [item["name"] for item in normalized["assets"]] == ["gUnSetup-1.6.0.exe"]
+
+
+def test_check_for_update_prefers_manifest(monkeypatch, tmp_path):
+    monkeypatch.setenv("GUN_VERSION", "1.4.0")
+    monkeypatch.delenv("GUN_UPDATE_CHECK", raising=False)
+    calls = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        if url == backend.UPDATE_MANIFEST_URL:
+            return _FakeResponse(200, _manifest("1.6.0"))
+        raise AssertionError("GitHub API should not be called when manifest exists")
+
+    monkeypatch.setattr(backend.requests, "get", fake_get)
+    backend._update_memory.clear()
+    info = backend.check_for_update(cache_path=tmp_path / "update_cache.json", now=1000.0)
+    assert info["latest"] == "1.6.0"
+    assert info["behind"] is True
+    assert info["assets"][0]["sha256"] == "a" * 64
+    assert calls == [backend.UPDATE_MANIFEST_URL]
+
+
+def test_check_for_update_falls_back_to_api_when_manifest_missing(monkeypatch, tmp_path):
+    monkeypatch.setenv("GUN_VERSION", "1.4.0")
+    monkeypatch.delenv("GUN_UPDATE_CHECK", raising=False)
+    calls = []
+
+    def fake_get(url, **kwargs):
+        calls.append(url)
+        if url == backend.UPDATE_MANIFEST_URL:
+            return _FakeResponse(404, {})
+        return _FakeResponse(200, {
+            "tag_name": "v1.5.0",
+            "html_url": "https://github.com/vitoryeso/gUn/releases/tag/v1.5.0",
+        })
+
+    monkeypatch.setattr(backend.requests, "get", fake_get)
+    backend._update_memory.clear()
+    info = backend.check_for_update(cache_path=tmp_path / "update_cache.json", now=1000.0)
+    assert info["latest"] == "1.5.0"
+    assert info["behind"] is True
+    assert info["assets"] == []
+    assert calls == [backend.UPDATE_MANIFEST_URL, backend.UPDATE_API_URL]
+
+
 def _start_server(server):
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -161,7 +246,7 @@ def test_lan_token_protects_routes(monkeypatch):
         r = conn.getresponse()
         data = json.loads(r.read().decode("utf-8"))
         assert r.status == 200
-        assert set(data) == {"current", "latest", "url", "behind"}
+        assert set(data) == {"current", "latest", "url", "behind", "assets"}
 
         conn.request("GET", "/api/update?t=s3cret-token")
         r = conn.getresponse()
