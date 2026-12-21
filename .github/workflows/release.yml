@@ -4,9 +4,18 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da release (ex.: v1.6.0)"
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   windows:
@@ -16,6 +25,8 @@ jobs:
       GUN_CERT_PASSWORD: ${{ secrets.GUN_CERT_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -23,8 +34,8 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content VERSION -Raw).Trim()
-          if ("v$v" -ne "${{ github.ref_name }}") {
-            throw "Tag ${{ github.ref_name }} != VERSION v$v"
+          if ("v$v" -ne "$env:RELEASE_TAG") {
+            throw "Tag $env:RELEASE_TAG != VERSION v$v"
           }
       - name: Install build dependencies
         shell: pwsh
@@ -57,7 +68,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $tag = "${{ github.ref_name }}"
+          $tag = "$env:RELEASE_TAG"
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) { gh release create $tag --generate-notes }
           gh release upload $tag desktop/dist/installers/*.exe desktop/dist/installers/*.msi --clobber
@@ -66,36 +77,49 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
       - name: Tag must match VERSION
-        run: test "v$(tr -d '[:space:]' < VERSION)" = "${{ github.ref_name }}"
-      - name: Install toolchain
+        run: test "v$(tr -d '[:space:]' < VERSION)" = "$RELEASE_TAG"
+      - name: Build Linux artifacts in Ubuntu 26.10 container
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld dpkg-dev fakeroot rpm shellcheck
-      - name: Install Ship nightly
-        run: |
+          docker run --rm -i \
+            -v "$GITHUB_WORKSPACE:/work" -w /work \
+            ubuntu:26.10 bash -s <<'EOF'
+          set -euo pipefail
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
+            curl ca-certificates clang lld dpkg-dev fakeroot rpm jq git xz-utils desktop-file-utils >/dev/null
           curl -fsSL https://ship-lang.dev/releases.json -o /tmp/ship-rel.json
-          file=$(jq -r '.artifacts[] | select(.target=="linux-amd64") | .file' /tmp/ship-rel.json)
-          sha=$(jq -r '.artifacts[] | select(.target=="linux-amd64") | .sha256' /tmp/ship-rel.json)
+          file="$(jq -r '.artifacts[] | select(.target=="linux-amd64") | .file' /tmp/ship-rel.json)"
+          sha="$(jq -r '.artifacts[] | select(.target=="linux-amd64") | .sha256' /tmp/ship-rel.json)"
           curl -fsSL "https://ship-lang.dev/downloads/$file" -o /tmp/ship.tar.gz
           echo "$sha  /tmp/ship.tar.gz" | sha256sum -c -
-          mkdir -p "$HOME/.local/bin" "$HOME/ship"
-          tar -xzf /tmp/ship.tar.gz -C "$HOME/ship"
-          find "$HOME/ship" -maxdepth 3 -type f -perm -111 -exec ln -sf {} "$HOME/.local/bin/" \;
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Check Ship app
-        run: ship check -t @live apps/gUn
-      - name: Build gUn Linux binary
-        run: |
+          mkdir -p /opt/ship
+          tar -xzf /tmp/ship.tar.gz -C /opt/ship
+          chmod +x /opt/ship/*
+          export PATH="/opt/ship:$PATH"
+          ship check -t @live apps/gUn
           mkdir -p build
           ship build -t @live apps/gUn --profile release -o build/gUn
-      - name: Build deb and rpm
-        run: bash linux/build_linux_packages.sh --binary build/gUn
-      - name: Build AppImage
-        run: bash linux/build_appimage.sh --binary build/gUn
+          echo "gUn GLIBC versions: $(strings build/gUn | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -3 | tr '\n' ' ')"
+          bash linux/build_linux_packages.sh --binary build/gUn
+          bash linux/build_appimage.sh --binary build/gUn
+          version="$(tr -d '[:space:]' < VERSION)"
+          stage="/tmp/gUn-v${version}-linux-x86_64"
+          rm -rf "$stage"
+          mkdir -p "$stage/tools"
+          install -m 0755 build/gUn "$stage/gUn"
+          install -m 0644 README.md LATENCY.md CHANGELOG.md LICENSE "$stage/"
+          install -m 0644 tools/calibrate_pfl_loopback.py "$stage/tools/"
+          tar -C /tmp -czf "dist/linux/gUn-v${version}-linux-x86_64.tar.gz" "gUn-v${version}-linux-x86_64"
+          EOF
+      - name: Fix workspace ownership
+        run: sudo chown -R "$(id -u):$(id -g)" build dist
       - name: Build Flatpak (best effort)
         continue-on-error: true
         run: |
+          sudo apt-get update
           sudo apt-get install -y flatpak flatpak-builder
           flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub org.freedesktop.Platform//24.08 org.freedesktop.Sdk//24.08
@@ -104,10 +128,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="${GITHUB_REF_NAME}"
+          tag="$RELEASE_TAG"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --generate-notes
           shopt -s nullglob
-          files=(dist/linux/*.deb dist/linux/*.rpm dist/linux/*.AppImage dist/linux/*.flatpak)
+          files=(dist/linux/*.deb dist/linux/*.rpm dist/linux/*.AppImage dist/linux/*.flatpak dist/linux/*.tar.gz)
           if [ ${#files[@]} -gt 0 ]; then
             gh release upload "$tag" "${files[@]}" --clobber
           fi
@@ -119,6 +143,8 @@ jobs:
       - linux
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -126,7 +152,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="${GITHUB_REF_NAME}"
+          tag="$RELEASE_TAG"
           mkdir -p release-assets release-meta
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir release-assets --clobber
       - name: Build update manifest and checksums
@@ -134,7 +160,7 @@ jobs:
           version="$(tr -d '[:space:]' < VERSION)"
           python tools/build_release_manifest.py \
             --version "$version" \
-            --tag "$GITHUB_REF_NAME" \
+            --tag "$RELEASE_TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --assets-dir release-assets \
             --output-dir release-meta
@@ -142,5 +168,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" release-meta/latest.json release-meta/SHA256SUMS.txt \
+          gh release upload "$RELEASE_TAG" release-meta/latest.json release-meta/SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --clobber
