@@ -469,8 +469,11 @@
     writing-mode: vertical-lr; direction: rtl;
     width: 30px; flex: 1.4; min-height: 140px; max-height: 290px; background: transparent; cursor: pointer;
   }
+  /* Trilho em 100% da largura com a linha desenhada no centro (mesmo eixo do thumb);
+     no WebKit vertical-lr o trilho estreito ficava colado à esquerda. */
   .vslider::-webkit-slider-runnable-track {
-    width: 5px; border-radius: 999px; background: linear-gradient(0deg, #3a3f57, #202333);
+    width: 100%; border-radius: 0;
+    background: linear-gradient(0deg, #3a3f57, #202333) center / 5px 100% no-repeat;
   }
   .vslider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 24px; height: 14px; border-radius: 5px;
@@ -576,7 +579,10 @@
     -webkit-appearance: none; appearance: none; writing-mode: vertical-lr; direction: rtl;
     width: 22px; height: 100%; min-height: 60px; background: transparent; cursor: pointer; position: relative; z-index: 1;
   }
-  .eq-slider::-webkit-slider-runnable-track { width: 4px; border-radius: 999px; background: linear-gradient(0deg, #34384e, #222536); }
+  .eq-slider::-webkit-slider-runnable-track {
+    width: 100%; border-radius: 0;
+    background: linear-gradient(0deg, #34384e, #222536) center / 4px 100% no-repeat;
+  }
   .eq-slider::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none; width: 18px; height: 11px; border-radius: 4px;
     background: linear-gradient(180deg, #f4f5fa, #b8bfd4); border: 1px solid #0b0c13;
