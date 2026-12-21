@@ -16,7 +16,7 @@
 </p>
 <p align="center"><sub>Windows: <code>.exe</code> (Inno) e <code>.msi</code> · Linux: <code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code> e Flatpak</sub></p>
 
-Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/). Documentação resumida em inglês: [`README.en.md`](README.en.md).
+Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/). Documentação resumida em inglês: [`README.en.md`](README.en.md). Itens futuros e experimentos em [`ROADMAP.md`](ROADMAP.md).
 
 Dois decks com capa/platter, pads de hot cue e loop, waveform real com grade de beats, BPM detectado em Web Worker, tempo fader com faixas ±8/16/50%, **beat sync** (SYNC + MASTER com alinhamento de fase e faixa automática), mixer com faders, crossfader equal-power, master, saídas independentes MASTER + FONE (PFL) e equalizador Web Audio por canal/master com medidores reais, além de uma biblioteca completa de YouTube Music (músicas, artistas, álbuns, EPs, playlists, recentes e favoritos) com páginas ricas de artista.
 
