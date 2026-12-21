@@ -2305,6 +2305,14 @@
     eps: 'Buscar EPs…', playlists: 'Buscar playlists…',
     recent: 'Filtrar recentes…', favorites: 'Filtrar favoritos…'
   };
+  var TAB_PLACEHOLDER_EN = {
+    songs: 'Search songs…', artists: 'Search artists…', albums: 'Search albums…',
+    eps: 'Search EPs…', playlists: 'Search playlists…',
+    recent: 'Filter recents…', favorites: 'Filter favorites…'
+  };
+  function tabPlaceholder(tab) {
+    return (LANG === 'en' ? TAB_PLACEHOLDER_EN : TAB_PLACEHOLDER)[tab] || TAB_PLACEHOLDER.songs;
+  }
   var PLACEHOLDER_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<' +
     'svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">' +
     '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
@@ -4323,6 +4331,7 @@
     }
     var btn = $('play-' + deck.id);
     btn.textContent = deck.loading ? '…' : (a.paused ? '▶' : '⏸');
+    btn.setAttribute('aria-label', deck.loading ? ('Carregando deck ' + deck.id) : (a.paused ? ('Tocar deck ' + deck.id) : ('Pausar deck ' + deck.id)));
     btn.classList.toggle('waiting', deck.loading);
     var cls = deck.loading ? 'loading' : (a.paused ? '' : 'playing');
     var text = deck.loading ? tr('deck.state.loading') : (a.paused ? (deck.track ? tr('deck.state.ready') : 'idle') : tr('deck.state.playing'));
@@ -6425,6 +6434,9 @@
   function loadTrack(id, track, isRetry, autoPlay, opts) {
     opts = opts || {};
     resumeAudio();
+    if (document.body.getAttribute('data-sheet') === 'library' && window.gunResponsive && typeof window.gunResponsive.closeSheet === 'function') {
+      window.gunResponsive.closeSheet();
+    }
     var deck = decks[id];
     var audio = deck.audio;
     var req = ++deck.reqId;
@@ -6517,11 +6529,17 @@
       lat.mark(latLoad, 'src_set');
       applyDeckTempo(deck);
       if (deck.cueAudio) {
-        deck.cueAudio.src = audio.src;
-        deck.cueAudio.preload = deck.pfl ? 'auto' : 'metadata';
-        deck.cueAudio.playbackRate = audio.playbackRate || 1;
-        deck.cueAudio.volume = cueGraph ? 1 : clamp(state.output.cueLevel, 0, 1);
-        deck.cueAudio.load();
+        var cueNeeded = deck.pfl || state.output.cueMix > 0.001;
+        /* Sem PFL/cue mix não toca o cueAudio: evita um segundo download da faixa. */
+        if (cueNeeded) {
+          deck.cueAudio.preload = 'auto';
+          deck.cueAudio.src = audio.src;
+          deck.cueAudio.playbackRate = audio.playbackRate || 1;
+          deck.cueAudio.volume = cueGraph ? 1 : clamp(state.output.cueLevel, 0, 1);
+          deck.cueAudio.load();
+        } else {
+          deck.cueAudio.preload = 'none';
+        }
       }
       applyVolumes();
       audio.load();
@@ -8682,7 +8700,7 @@
     var libQ = $('lib-q');
     if (libQ) {
       libQ.value = $('q').value || '';
-      libQ.placeholder = TAB_PLACEHOLDER[state.libraryTab];
+      libQ.placeholder = tabPlaceholder(state.libraryTab);
       try { libQ.focus(); } catch (e) {}
     }
   }
@@ -8923,10 +8941,15 @@
     });
   }
   function searchStatusText(tab, count) {
-    var noun = tab === 'songs' ? ' — escolha A ou B para carregar.' : ' — clique para abrir.';
+    var en = LANG === 'en';
+    var names = { songs: 'songs', artists: 'artists', albums: 'albums', eps: 'EPs', playlists: 'playlists' };
+    var name = en ? names[tab] : TAB_PLACEHOLDER[tab].replace('Buscar ', '').replace('…', '');
+    var noun = tab === 'songs' ? (en ? ' — choose A or B to load.' : ' — escolha A ou B para carregar.') : (en ? ' — click to open.' : ' — clique para abrir.');
+    var unit = count === 1 ? (en ? ' item' : ' item') : (en ? ' items' : ' itens');
+    var prep = en ? ' in ' : ' em ';
     return count
-      ? count + ' itens em ' + TAB_PLACEHOLDER[tab].replace('Buscar ', '').replace('…', '') + noun
-      : 'Nenhum resultado para a busca.';
+      ? count + unit + prep + name + noun
+      : (en ? 'No results for this search.' : 'Nenhum resultado para a busca.');
   }
   function fetchTabSearch(tab, q, opts) {
     opts = opts || {};
@@ -9578,13 +9601,14 @@
     hideBrowseHead();
     if (!wasLocal && (tab === 'recent' || tab === 'favorites')) {
       $('q').value = '';
+      if ($('lib-q')) $('lib-q').value = '';
     }
     var tabs = document.querySelectorAll('.lib-tab');
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].classList.toggle('active', tabs[i].getAttribute('data-tab') === tab);
     }
-    $('q').placeholder = TAB_PLACEHOLDER[tab];
-    if ($('lib-q')) $('lib-q').placeholder = TAB_PLACEHOLDER[tab];
+    $('q').placeholder = tabPlaceholder(tab);
+    if ($('lib-q')) $('lib-q').placeholder = tabPlaceholder(tab);
     updatePlaylistTools();
     var hint = $('library-hint');
     if (tab === 'recent') hint.innerHTML = 'Ordenadas pela última vez que carregaram no gUn. Duplo clique carrega no deck ativo sem tocar.';
@@ -10413,6 +10437,8 @@
       loadCache();
       updateCachePill();
       updateOfflineUsageUI();
+      var ttlInput = $('url-ttl-input');
+      if (ttlInput) ttlInput.value = String(state.prefs.urlTtlMin);
       if (offline.usage > offlineLimitBytes()) {
         offlineEvictFor(0, '').catch(function () {}).then(function () { syncOfflineUI(); });
       }
@@ -10460,8 +10486,9 @@
       setStatus('Importação concluída: ' + summary + '.');
     }).catch(function (err) {
       var msg = err && err.message ? err.message : String(err);
+      var cleanMsg = msg.replace(/\.+$/, '');
       setDataMsg('Importação falhou: ' + msg, 'err');
-      setStatus('Importação falhou: ' + msg + '. Estado atual preservado.');
+      setStatus('Importação falhou: ' + cleanMsg + '. Estado atual preservado.');
     });
   }
   function setDataMsg(text, cls) {
