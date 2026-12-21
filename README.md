@@ -66,11 +66,11 @@ python tools/sync_page.py                    # Page.html (Ship) == desktop/web/i
 
 `tools/sync_page.py` sobe `ship exec apps/gUn@live`, busca `http://127.0.0.1:8787/` e compara com `desktop/web/index.html`. Sem `ship` no `PATH` (como no CI) ele pula com aviso e sai 0; use `--require-ship` para exigir `ship` num check local/pré-commit. A UI canônica continua em `apps/gUn/g-un.sexp` (Page.html) — edite via Ship e espelhe em `desktop/web/index.html`.
 
-O workflow `.github/workflows/release.yml` roda em tags `vX.Y.Z` (precisa bater com `VERSION`): gera `gUn.exe`, `gUnSetup-*.exe`, `gUn-*.msi`, `.deb`, `.rpm`, `.AppImage` e tenta o `.flatpak`, anexando tudo à release. Assinatura opcional via secrets `GUN_CERT_PFX_BASE64` e `GUN_CERT_PASSWORD`.
+O workflow `.github/workflows/release.yml` roda em tags `vX.Y.Z` (precisa bater com `VERSION`) e também pode ser disparado manualmente (`workflow_dispatch`, input `tag`): gera `gUn.exe`, `gUnSetup-*.exe`, `gUn-*.msi`, `.deb`, `.rpm`, `.AppImage`, `.flatpak` (best effort) e o tarball Linux, anexando tudo à release. O job Linux usa o toolchain Ship pinado na release pré-release `ship-toolchain` (nightly de 2026-12-17, glibc 2.34) porque o nightly atual do ship-lang.dev exige GLIBC 2.44 e não inclui Std no arquivo. Assinatura opcional via secrets `GUN_CERT_PFX_BASE64` e `GUN_CERT_PASSWORD`.
 
 ## Site / landing
 
-A landing page estática fica em [`site/`](site/index.html), publicada em **https://yesolabs-site.web.app** (Firebase Hosting, projeto `yesolabs-site`; config em `site/firebase.json`/`site/.firebaserc`), com screenshots reais, recursos, downloads e instruções de instalação. Para testar localmente:
+A landing page estática fica em [`site/`](site/index.html), publicada em **https://gun.vitoryeso.com** (domínio customizado Firebase Hosting; fallback https://yesolabs-site.web.app, projeto `yesolabs-site`; config em `site/firebase.json`/`site/.firebaserc`), com screenshots reais, recursos, downloads e instruções de instalação. Para testar localmente:
 
 ```sh
 cd site && python -m http.server 8080   # http://127.0.0.1:8080/
