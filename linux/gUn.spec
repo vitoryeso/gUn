@@ -1,6 +1,6 @@
 %global debug_package %{nil}
 %global __strip /bin/true
-%{!?gun_version:%global gun_version 1.5.0}
+%{!?gun_version:%global gun_version 1.6.0}
 
 Name:           gun
 Version:        %{gun_version}

@@ -2,6 +2,22 @@
 
 Todas as mudanças relevantes do gUn. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); a versão canônica fica em [`VERSION`](VERSION).
 
+## [1.6.0] — 2026-12-21
+
+### Adicionado
+
+- **Auto-update local**: `tools/update_local.ps1` baixa a release, valida hash/SHA-256, faz backup e rollback da instalação anterior, integrado ao `GET /api/update` que agora lê `latest.json`/manifesto da release (`35ade7e`, `a1f27e2`).
+- **Manifesto de release**: `tools/build_release_manifest.py` gera `latest.json`/checksums no workflow a partir dos assets publicados (`a1f27e2`).
+
+### Corrigido
+
+- **Sliders verticais** (faders A/B/MASTER, EQ A/B, MASTER EQ): trilho e thumb agora ficam centralizados no eixo vertical (`d18e50a`, `c6c2e55`).
+- **Platter**: clique/Enter davam `TypeError` e não alternavam play/pause (`c6c2e55`).
+- **Streaming/URL do CDN**: proxy envia chunks fechados de 1 MiB no `Range`, evitando o 403 do googlevideo em `Range` aberto (`c6c2e55`).
+- **Layout desktop/phone/gunbar**: modais acima do topbar/dock, breakpoint compacto em ≤800 px (pads C5–C8 visíveis em 1365×768), SAÍDAS/output-rack cabendo no gunbar, crossfader e sliders alinhados, descript do artista com clamp e “ler mais” (`93bc7e0`).
+- **Acessibilidade/interação**: Space não sequestra controles focados, cards de artista/álbum/playlist focáveis por teclado, foco preso nos modais, hambúrguer alterna a sheet em phone/gunbar (`c6c2e55`).
+- **Follow-ups**: placeholder i18n ao trocar aba, plural de status, TTL do import, aria-label do play, sem 2º download do `cueAudio`, sheet fecha ao carregar faixa (`3dd7dac`).
+
 ## [1.5.0] — 2026-12-21
 
 ### Adicionado

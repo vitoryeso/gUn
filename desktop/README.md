@@ -50,11 +50,11 @@ cd desktop
 
 Saídas em `desktop\dist\installers\`:
 
-- `gUnSetup-1.5.0.exe` — instalador Inno Setup, por usuário (sem admin), com
+- `gUnSetup-1.6.0.exe` — instalador Inno Setup, por usuário (sem admin), com
   o **ícone cinza do instalador** (`installer/assets/icon.ico`), instala em
   `%LOCALAPPDATA%\Programs\gUn`, cria atalhos no Desktop e no Menu Iniciar
   (ícone escuro original do app) e registra desinstalador.
-- `gUn-1.5.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
+- `gUn-1.6.0.msi` — pacote Windows Installer x64 `perUser` via WiX, mesma
   pasta de instalação e atalhos (ícone escuro), `MajorUpgrade` com upgrade de
   mesma versão; `ARPPRODUCTICON` usa o ícone cinza (`InstallerIcon.ico`).
   Tem wizard em português (`WixUI_InstallDir`): boas-vindas, aviso/licença,
@@ -68,8 +68,8 @@ Ambos preservam `%LOCALAPPDATA%\gUn\webview` (favoritos/cache) ao desinstalar
 e podem ser instalados silenciosamente:
 
 ```powershell
-.\dist\installers\gUnSetup-1.5.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-msiexec /i .\dist\installers\gUn-1.5.0.msi /qn
+.\dist\installers\gUnSetup-1.6.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+msiexec /i .\dist\installers\gUn-1.6.0.msi /qn
 ```
 
 São alternativas para o mesmo app: não instale os dois ao mesmo tempo (ambos
@@ -158,7 +158,7 @@ seguem opcionais só para o resolvedor, sem UI: `GUN_COOKIES=C:\...\cookies.txt`
  - `requirements.txt` — dependências de runtime.
 - `build.ps1` — build PyInstaller para Windows x64 (lê `VERSION` e embute no executável).
 - `sign.ps1` — assinatura opcional via `signtool.exe` (`GUN_CERT_PFX`/`GUN_CERT_PASSWORD`).
-- `build_installers.ps1` — compila `gUnSetup-1.5.0.exe` (Inno) e `gUn-1.5.0.msi` (WiX); instala as extensões WiX UI/Util em `~/.wix` se faltarem.
+- `build_installers.ps1` — compila `gUnSetup-1.6.0.exe` (Inno) e `gUn-1.6.0.msi` (WiX); instala as extensões WiX UI/Util em `~/.wix` se faltarem.
  - `installer\inno\gUn.iss` e `installer\wix\gUn.wxs` — definições dos instaladores; `installer\wix\license.rtf` contém o texto MIT exibido no wizard do MSI (o Inno usa a mesma licença MIT do `LICENSE`).
 - `assets/icon.svg`, `assets/icon.png`, `assets/icon.ico` — ícone do app: uma
   Desert Eagle enferrujada em SVG vetorial (design gerado pelo subagente agy
