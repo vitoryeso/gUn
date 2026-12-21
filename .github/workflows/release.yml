@@ -32,7 +32,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r desktop/requirements.txt pyinstaller
           choco install innosetup -y --no-progress
-          dotnet tool install --global wix
+          # Pinned to match the WiX extension version required by build_installers.ps1
+          dotnet tool install --global wix --version 6.0.2
       - name: Optional code-signing certificate
         if: ${{ env.GUN_CERT_PFX_BASE64 != '' }}
         shell: pwsh
@@ -83,11 +84,11 @@ jobs:
           find "$HOME/ship" -maxdepth 3 -type f -perm -111 -exec ln -sf {} "$HOME/.local/bin/" \;
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Check Ship app
-        run: ship check apps/gUn@live
+        run: ship check -t @live apps/gUn
       - name: Build gUn Linux binary
         run: |
           mkdir -p build
-          ship build apps/gUn@live --release -o build/gUn
+          ship build -t @live apps/gUn --profile release -o build/gUn
       - name: Build deb and rpm
         run: bash linux/build_linux_packages.sh --binary build/gUn
       - name: Build AppImage
