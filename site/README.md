@@ -1,12 +1,13 @@
 # gUn — site / landing page
 
-Página estática pronta para Firebase Hosting. Não publique sem pedido explícito do autor.
+Página estática publicada em **https://yesolabs-site.web.app** (projeto Firebase `yesolabs-site`, site `yesolabs-site`). Não publique sem pedido explícito do autor.
 
 ## Estrutura
 
 - `index.html`, `site.css` — landing page (PT-BR) com recursos, downloads, instruções e screenshots reais.
 - `assets/` — ícone, wordmark e screenshots copiados de `desktop/assets/` e `docs/screenshots/`.
-- `firebase.json` — configuração de Hosting (`public: "."`).
+- `firebase.json` — configuração de Hosting (`site: "yesolabs-site"`, `public: "."`).
+- `.firebaserc` — projeto Firebase padrão (`yesolabs-site`).
 
 ## Atualizar assets a partir do repositório
 
@@ -32,11 +33,9 @@ Pré-requisitos: `firebase-tools` (`npm i -g firebase-tools`) e login (`firebase
 
 ```sh
 cd site
-firebase init hosting      # apenas na primeira vez; escolha o projeto e public "."
-# ou use o firebase.json já pronto:
-firebase deploy --only hosting --project SEU_FIREBASE_PROJECT_ID
+firebase deploy --only hosting --project yesolabs-site
 ```
 
-O projeto Firebase não está fixado no repositório (`.firebaserc` fica a critério do deploy). Se um domínio customizado for usado, configure em Hosting → Custom domains no console do Firebase.
+O projeto/site estão fixados em `.firebaserc` e `firebase.json`; o deploy publica em https://yesolabs-site.web.app. Se um domínio customizado for usado, configure em Hosting → Custom domains no console do Firebase.
 
 Links de download apontam para `https://github.com/vitoryeso/gUn/releases/latest` e para as tags `v1.x`; publique o site depois de anexar os instaladores na release correspondente.

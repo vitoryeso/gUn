@@ -14,3 +14,6 @@ __pycache__/
 
 # Flatpak staged build files
 linux/flatpak/files/
+
+# Firebase Hosting deploy cache
+site/.firebase/

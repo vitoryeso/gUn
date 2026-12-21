@@ -70,13 +70,13 @@ O workflow `.github/workflows/release.yml` roda em tags `vX.Y.Z` (precisa bater 
 
 ## Site / landing
 
-A landing page estática fica em [`site/`](site/index.html), pronta para Firebase Hosting (`site/firebase.json`), com screenshots reais, recursos, downloads e instruções de instalação. Para testar localmente:
+A landing page estática fica em [`site/`](site/index.html), publicada em **https://yesolabs-site.web.app** (Firebase Hosting, projeto `yesolabs-site`; config em `site/firebase.json`/`site/.firebaserc`), com screenshots reais, recursos, downloads e instruções de instalação. Para testar localmente:
 
 ```sh
 cd site && python -m http.server 8080   # http://127.0.0.1:8080/
 ```
 
-O deploy (`firebase deploy --only hosting --project SEU_PROJETO`) está documentado em [`site/README.md`](site/README.md) e não é feito automaticamente. Versão em inglês resumida: [`README.en.md`](README.en.md).
+O deploy (`cd site && firebase deploy --only hosting --project yesolabs-site`) está documentado em [`site/README.md`](site/README.md). Versão em inglês resumida: [`README.en.md`](README.en.md).
 
 ## Linux (pacotes `.deb`, `.rpm`, AppImage e Flatpak)
 
