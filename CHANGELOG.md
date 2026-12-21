@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes do gUn. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); a versão canônica fica em [`VERSION`](VERSION).
 
+## [1.5.0] — 2026-12-21
+
+### Adicionado
+
+- **Browse na barra lateral**: artistas, álbuns e playlists abrem dentro do painel direito (decks e mixer sempre visíveis), com botão `← Voltar` e pilha de navegação; no modo gunbar o browse abre como gaveta à direita e no phone fica dentro do painel da biblioteca (`40e9f3b`).
+- **Empacotamento Flatpak**: correções de staging, ícone/desktop app-id, refs `master` do `flatpak-builder` e limite de espaço do ostree (`f992cc5`, `2e5dad7`, `2c9833f`, `707c607`, `f9888ba`).
+- **`ROADMAP.md`** com as frentes futuras publicadas (inclui a avaliação do backend em Blood).
+
+### Corrigido
+
+- **Reprodução parando com erro do CDN (403 acima de 1 MiB)**: o proxy `/api/audio` agora faz streaming pass-through do `Range` (sem limitar cada resposta a 256 KiB), eliminando a rajada de requisições do Chromium ao googlevideo que causava o erro `FFmpegDemuxer` e interrompia a música (`6b8b210`).
+- **Análise BPM**: passa a resolver uma URL de stream dedicada, baixar chunks de 512 KiB de forma sequencial com espaçamento e só iniciar depois dos metadados do `<audio>`, sem competir com o deck; a fila de aceite do servidor subiu para 64 conexões (`6b8b210`).
+
 ## [1.4.0] — 2026-12-20
 
 ### Adicionado

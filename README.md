@@ -84,14 +84,14 @@ Instaladores nativos para as principais distros, ambos com o app no menu, ícone
 
 ```sh
 ship build apps/gUn@live --release -o build/gUn
-bash linux/build_linux_packages.sh --version 1.4.0
+bash linux/build_linux_packages.sh --version 1.5.0
 # saídas em dist/linux/
-sudo apt install ./dist/linux/gun_1.4.0_amd64.deb       # Ubuntu/Debian/Mint/Pop!
-sudo dnf install ./dist/linux/gun-1.4.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
+sudo apt install ./dist/linux/gun_1.5.0_amd64.deb       # Ubuntu/Debian/Mint/Pop!
+sudo dnf install ./dist/linux/gun-1.5.0-1.x86_64.rpm    # Fedora/RHEL/openSUSE
 ```
  
-- `.deb`: `gun_1.4.0_amd64.deb` (depende de `libc6 >= 2.34` e `bash`; recomenda `yt-dlp`, `xdg-utils`, `chromium | firefox`).
-- `.rpm`: `gun-1.4.0-1.x86_64.rpm` (mesmos `Requires`/`Recommends`).
+- `.deb`: `gun_1.5.0_amd64.deb` (depende de `libc6 >= 2.34` e `bash`; recomenda `yt-dlp`, `xdg-utils`, `chromium | firefox`).
+- `.rpm`: `gun-1.5.0-1.x86_64.rpm` (mesmos `Requires`/`Recommends`).
 - Para rebuildar: requer `dpkg-deb` (e `fakeroot` se a versão não tiver `--root-owner-group`) para o `.deb`; para o `.rpm` usa `rpmbuild` se instalado, senão Docker com `linux/Dockerfile.rpm`.
 - Instala `/usr/libexec/gUn/gUn`, `/usr/bin/gUn` (symlink), `/usr/bin/gUn-launcher`, `/usr/share/applications/gUn.desktop`, ícones em `/usr/share/icons/hicolor/.../apps/gUn.*` e docs em `/usr/share/doc/gun/`.
 - Instale `yt-dlp` recente (recomendado via pip/pipx em `~/.local/bin`, que o launcher inclui no `PATH`) e um navegador compatível.
@@ -130,7 +130,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 .venv\Scripts\python.exe desktop_app.py   # janela nativa
 .\build.ps1                               # gera desktop\dist\gUn.exe
-.\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.4.0.exe e gUn-1.4.0.msi
+.\build_installers.ps1                    # gera desktop\dist\installers\gUnSetup-1.5.0.exe e gUn-1.5.0.msi
 ```
 
 O executável embute Python, `requests`, `yt-dlp` e a UI redesign v2 (`desktop/web/index.html`, mantida em sincronia com `Page.html` do app Ship); requer WebView2 Runtime (padrão no Windows 10/11). Login Google por OAuth 2.0 para playlists (veja abaixo); cookies opcionais só por ambiente (`GUN_COOKIES`/`GUN_COOKIES_FROM_BROWSER`) para o resolvedor; fallback `yt-dlp` forçável com `GUN_RESOLVER=ytdlp`.
@@ -149,7 +149,7 @@ Os instaladores usam uma variante cinza do ícone (`desktop/installer/assets/ico
 
 - **A SEGUIR**: o botão `＋` em cada faixa enfileira a música (`localStorage gun.queue.v1`, até 100, sem duplicar). A aba permite carregar em `A`/`B`, remover item ou `LIMPAR` a fila.
 - **Sets**: `+ Novo set` abre um modal próprio (sem `prompt` nativo, compatível com WebView2) e salva uma cópia da fila A SEGUIR em `localStorage gun.sets.v1` (até 30 sets). Clicar num set recarrega suas faixas em A SEGUIR; `×` abre confirmação para remover.
-- **Explorar / páginas**: abrir artista, álbum ou playlist substitui o console por uma página completa (hero grande + seções em tela cheia); o playback continua na barra inferior. `←` volta para a tela anterior (pilha) ou para a biblioteca.
+- **Explorar / páginas**: abrir artista, álbum ou playlist mostra o browse dentro do painel lateral direito (decks e mixer continuam visíveis); o botão `← Voltar` percorre a pilha (álbum → artista → biblioteca). No modo gunbar abre como gaveta à direita e no phone fica no painel da biblioteca.
 - **Master Output**: identidade por deck usando os taps `AnalyserNode` pós-EQ/fader/crossfader de A e B; o `masterAnalyser` continua só para nível/dB total e `−∞ dB` em silêncio. **HEAT** = STFT waterfall log com duas camadas aditivas/screen: A vermelho `#e52d3b`, B aço `#c7c7cc`; quando ambos tocam, as colunas misturam as cores (vermelho+aço → rosa/claro). **FFT** = 64 bandas espelhadas A para cima (vermelho) e B para baixo (aço), cada uma com peak-hold na sua cor. **SCOPE** = sobreposição dos traços de tempo dos decks ativos (A vermelho, B aço) em screen. Alterna modos pelos botões ou clique no canvas.
 - **Conta (desktop)**: botão de usuário na topbar abre o modal **Conta Google / YouTube Music**. Mostra `Modo anônimo`, `Aguardando login no navegador…` ou `Conta Google conectada` (`email · nome`), inicia o **OAuth 2.0 do Google** (escopo `youtube.readonly`) no navegador padrão e permite sair. O token fica só no computador; a aba **Playlists** (busca vazia) lista e abre as playlists da conta Google conectada via YouTube Data API v3.
 - **Master EQ + SAÍDAS** ficam no rack inferior; **EQ A/B** ficam dentro do mixer. Todos os IDs/controles de áudio continuam os mesmos.
