@@ -22,8 +22,8 @@ modules:
       - install -Dm755 files/gUn-launcher /app/bin/gUn-launcher
       - sed -i 's|/usr/libexec/gUn/gUn|/app/libexec/gUn/gUn|g' /app/bin/gUn-launcher
       - install -Dm644 files/gUn.desktop /app/share/applications/io.github.vitoryeso.gUn.desktop
-      - install -Dm644 files/icons/gUn.png /app/share/icons/hicolor/512x512/apps/gUn.png
-      - install -Dm644 files/icons/gUn.svg /app/share/icons/hicolor/scalable/apps/gUn.svg
+      - install -Dm644 files/icons/gUn.png /app/share/icons/hicolor/512x512/apps/io.github.vitoryeso.gUn.png
+      - install -Dm644 files/icons/gUn.svg /app/share/icons/hicolor/scalable/apps/io.github.vitoryeso.gUn.svg
       - install -Dm644 files/docs/README.md /app/share/doc/gun/README.md
       - install -Dm644 files/docs/LATENCY.md /app/share/doc/gun/LATENCY.md
       - install -Dm644 files/docs/CHANGELOG.md /app/share/doc/gun/CHANGELOG.md

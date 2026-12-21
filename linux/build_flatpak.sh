@@ -77,6 +77,7 @@ install -m 0644 "$ROOT/LATENCY.md" "$FILES/docs/LATENCY.md"
 install -m 0644 "$ROOT/CHANGELOG.md" "$FILES/docs/CHANGELOG.md"
 install -m 0644 "$ROOT/LICENSE" "$FILES/docs/LICENSE"
 sed -e 's|^Exec=.*|Exec=gUn-launcher|' -e 's|^TryExec=.*|TryExec=gUn-launcher|' \
+    -e 's|^Icon=.*|Icon=io.github.vitoryeso.gUn|' \
     "$ROOT/linux/gUn.desktop" > "$FILES/gUn.desktop"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gun-flatpak.XXXXXX")"
