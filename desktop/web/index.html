@@ -1271,6 +1271,26 @@
   .data-msg { margin: 4px 0 0; min-height: 16px; font-size: 11px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
   .data-msg.ok { color: var(--fg); }
   .data-msg.err { color: var(--danger); }
+
+  /* ---------- update banner, language toggle and focus ---------- */
+  .update-banner {
+    display: inline-flex; align-items: center; max-width: 220px; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+    border: 1px solid rgba(229, 45, 59, 0.65); background: rgba(229, 45, 59, 0.16);
+    color: var(--fg); border-radius: 999px; padding: 6px 10px;
+    font-size: 10.5px; font-weight: 700; text-decoration: none;
+  }
+  .update-banner:hover { background: rgba(229, 45, 59, 0.28); }
+  .update-banner.hidden { display: none; }
+  .lang-btn {
+    border: 1px solid var(--line); background: #141416; border-radius: 999px;
+    padding: 7px 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+    color: var(--muted); white-space: nowrap;
+  }
+  .lang-btn:hover { color: var(--fg); border-color: var(--accent-b); }
+  *:focus-visible { outline: 2px solid var(--accent-2) !important; outline-offset: 2px; }
+  .platter:focus-visible { outline-offset: 4px; }
+  @media (max-width: 1080px) { .update-banner { max-width: 130px; } }
 </style>
 </head>
 <body>
@@ -1291,6 +1311,8 @@
         <button type="submit" class="btn">Buscar</button>
       </form>
       <div class="top-status" id="status">Pronto — busque uma música para começar.</div>
+      <a class="update-banner hidden" id="update-banner" href="https://github.com/vitoryeso/gUn/releases/latest" target="_blank" rel="noopener"></a>
+      <button type="button" class="lang-btn" id="lang-btn" title="Alternar idioma PT/EN" aria-label="Alternar idioma da interface">PT</button>
       <button type="button" class="lat-btn" id="data-open" title="Exportar/importar dados locais e áudio offline">DADOS</button>
       <button type="button" class="lat-btn" id="latency-btn" title="Abrir provas de latência">PROVA</button>
       <button type="button" class="account-btn" id="account-btn" title="Conta: modo anônimo" aria-label="Abrir conta YouTube Music" aria-haspopup="dialog" aria-controls="account-modal">
@@ -1385,7 +1407,7 @@
         <div class="deck-body">
           <div class="platter-wrap">
             <div class="glow-ring"></div>
-            <div class="platter" id="platter-A">
+            <div class="platter" id="platter-A" tabindex="0" role="button" aria-label="Platter do deck A — arraste para scratch, clique para play/pause">
               <img class="cover empty" id="cover-A" alt="">
               <div class="spindle"></div>
             </div>
@@ -1403,7 +1425,7 @@
             </div>
           </div>
         </div>
-        <div class="wave-wrap"><canvas id="wave-A" class="wave"></canvas></div>
+        <div class="wave-wrap"><canvas id="wave-A" class="wave" role="img" aria-label="Waveform do deck A — sem faixa"></canvas></div>
         <div class="seek-row">
           <input id="seek-A" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek deck A">
           <div class="beat-jump" role="group" aria-label="Beat Jump deck A">
@@ -1479,7 +1501,7 @@
         <div class="deck-body">
           <div class="platter-wrap">
             <div class="glow-ring"></div>
-            <div class="platter" id="platter-B">
+            <div class="platter" id="platter-B" tabindex="0" role="button" aria-label="Platter do deck B — arraste para scratch, clique para play/pause">
               <img class="cover empty" id="cover-B" alt="">
               <div class="spindle"></div>
             </div>
@@ -1497,7 +1519,7 @@
             </div>
           </div>
         </div>
-        <div class="wave-wrap"><canvas id="wave-B" class="wave"></canvas></div>
+        <div class="wave-wrap"><canvas id="wave-B" class="wave" role="img" aria-label="Waveform do deck B — sem faixa"></canvas></div>
         <div class="seek-row">
           <input id="seek-B" class="seek" type="range" min="0" max="1000" value="0" aria-label="Seek deck B">
           <div class="beat-jump" role="group" aria-label="Beat Jump deck B">
@@ -1534,7 +1556,7 @@
           </div>
         </div>
         <div class="output-canvas-wrap">
-          <canvas id="wave-output" class="output-wave"></canvas>
+          <canvas id="wave-output" class="output-wave" role="img" aria-label="Master Output — HEAT · −∞ dB"></canvas>
           <div class="output-scale" id="output-scale">
             <span>16k</span>
             <span>2k</span>
@@ -1834,6 +1856,444 @@
     var m = Math.floor(s / 60);
     s = s % 60;
     return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  /* ---------------- i18n (pt-BR default / en) + update banner ---------------- */
+  var LANG_KEY = 'gun.lang.v1';
+  var LANG = 'pt';
+  try { LANG = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'pt'; } catch (e) { LANG = 'pt'; }
+  var I18N = {
+    pt: {
+      'menu.title': 'Mostrar/ocultar biblioteca',
+      'search.placeholder': 'Buscar músicas…',
+      'search.button': 'Buscar',
+      'status.ready': 'Pronto — busque uma música para começar.',
+      'data.button': 'DADOS',
+      'data.title': 'Exportar/importar dados locais e áudio offline',
+      'proof.button': 'PROVA',
+      'proof.title': 'Abrir provas de latência',
+      'account.title': 'Conta: modo anônimo',
+      'account.aria': 'Abrir conta YouTube Music',
+      'nav.controller': 'Controladora',
+      'nav.explore': 'Explorar',
+      'nav.library': 'Biblioteca',
+      'nav.exploreTitle': 'Explorar e buscar',
+      'nav.libraryTitle': 'Biblioteca local',
+      'newSet': '+ Novo set',
+      'newSet.title': 'Salvar a fila A SEGUIR como um set',
+      'dataBtn': 'Dados / Offline',
+      'dataBtn.title': 'Backup, M3U/M3U8 e áudio offline',
+      'sets.aria': 'Favoritos, recentes e sets',
+      'panel.library': 'BIBLIOTECA',
+      'panel.queue': 'A SEGUIR',
+      'tab.songs': 'Músicas',
+      'tab.artists': 'Artistas',
+      'tab.albums': 'Álbuns',
+      'tab.eps': 'EPs',
+      'tab.playlists': 'Playlists',
+      'tab.recent': 'Recentes',
+      'tab.favorites': 'Favoritos',
+      'libq.placeholder': 'Buscar músicas…',
+      'libq.aria': 'Buscar na biblioteca',
+      'library.hint': 'Clique em <b>A</b> ou <b>B</b> para carregar a faixa no deck (o play não inicia sozinho). O ponto verde marca faixas já resolvidas no cache.',
+      'queue.title': 'A SEGUIR',
+      'queue.clear': 'LIMPAR',
+      'queue.hint': 'Adicione músicas pelo <b>＋</b> dos resultados. Sets salvos ficam na barra lateral; clique num set para carregá-lo em A SEGUIR.',
+      'queue.empty': 'A SEGUIR está vazia. Use o ＋ nos resultados para enfileirar a próxima faixa.',
+      'deck.empty': 'Nenhuma faixa',
+      'deck.emptyHint': 'Carregue uma música da biblioteca',
+      'deck.fav': 'Favoritar faixa',
+      'deck.pfl.title': 'PFL: ouvir este deck no fone (pré-fader)',
+      'deck.tempo.aria': 'Tempo deck {d}',
+      'deck.seek.aria': 'Seek deck {d}',
+      'deck.play.aria': 'Tocar deck {d}',
+      'deck.cue.title': 'Cue (Shift+clique define o ponto de cue)',
+      'deck.sync.title': 'Beat sync: iguala BPM e alinha a fase ao outro deck',
+      'deck.trange.title': 'Faixa do tempo — clique para alternar 8/16/50%',
+      'deck.bj.aria': 'Beat Jump deck {d}',
+      'deck.bj.back': 'Beat Jump para trás (←)',
+      'deck.bj.fwd': 'Beat Jump para frente (→)',
+      'deck.bj.size': 'Tamanho do Beat Jump — clique para alternar',
+      'deck.state.loading': 'resolvendo',
+      'deck.state.ready': 'pronta',
+      'deck.state.playing': 'tocando',
+      'deck.state.error': 'erro',
+      'pads.hint': 'Vazio: marca · clique: pula · dir.: limpa',
+      'pad.cue.aria': 'Hot cue {n} do deck {d}',
+      'pad.loop.aria': 'Loop de {b} no deck {d}',
+      'platter.aria': 'Platter do deck {d} — arraste para scratch, clique para play/pause',
+      'wave.aria': 'Waveform do deck {d}',
+      'wave.none': 'sem faixa',
+      'eq.reset.deck': 'Zerar EQ do deck {d}',
+      'eq.reset.master': 'Zerar EQ master',
+      'output.legend': 'Cores por deck: A vermelho, B aço',
+      'output.heat': 'Espectrograma Waterfall STFT logarítmico',
+      'output.fft': 'Espectro logarítmico com peak-hold',
+      'output.scope': 'Osciloscópio em tempo real',
+      'output.canvas': 'Master Output',
+      'outputs.title': 'SAÍDAS',
+      'outputs.help.title': 'Como ligar caixa/PA e fone',
+      'outputs.help.aria': 'Ajuda de roteamento de saídas',
+      'outputs.auto.title': 'Calibrar automaticamente o PFL DLY pela latência dos AudioContexts',
+      'outputs.split.title': 'Split cue: MASTER no canal L e FONE no canal R da saída MASTER (para uma única saída estéreo)',
+      'outputs.enable.title': 'Liberar a lista de saídas (o Chrome pede permissão de microfone só para listar os dispositivos)',
+      'outputs.enable': 'HABILITAR',
+      'outputs.test': 'TESTE',
+      'outputs.test.title': 'Tocar um beep de teste no MASTER e no FONE (L/R no split)',
+      'outputs.default': 'Padrão do sistema',
+      'outputs.master.aria': 'Saída master',
+      'outputs.cue.aria': 'Saída do fone',
+      'outputs.cuevol.aria': 'Volume do fone',
+      'outputs.delay.aria': 'Compensação de delay do PFL em milissegundos (positivo atrasa o fone)',
+      'modal.close': 'Fechar',
+      'set.title': 'Novo set',
+      'set.note': 'Salva a fila A SEGUIR como um set local neste navegador.',
+      'set.placeholder': 'Nome do set',
+      'set.aria': 'Nome do set',
+      'set.cancel': 'Cancelar',
+      'set.save': 'Salvar set',
+      'account.heading': 'Conta Google / YouTube Music',
+      'account.help': 'O gUn usa <b>OAuth 2.0 do Google</b> para que você entre com sua conta e carregue suas playlists do YouTube Music (escopo <code>youtube.readonly</code>). O login abre no seu navegador padrão e o gUn guarda o token somente neste computador (<code>oauth_token.json</code>), sem ver sua senha. O streaming de áudio continua usando o resolvedor do app.',
+      'account.login': 'Entrar com Google',
+      'account.logout': 'Sair da conta Google',
+      'routing.title': 'Como ligar MASTER e FONE',
+      'latency.title': 'Provas de latência',
+      'latency.bench': 'Rodar benchmark',
+      'latency.export': 'Exportar JSON',
+      'latency.clear': 'Limpar',
+      'data.modalTitle': 'Dados locais & Offline',
+      'data.export': 'Exportar JSON',
+      'data.import': 'Importar JSON',
+      'data.queueM3u': 'Fila M3U',
+      'data.queueM3u8': 'Fila M3U8',
+      'data.setsM3u8': 'Exportar sets M3U8',
+      'data.urlClear': 'Limpar cache de URL',
+      'data.offlineClear': 'Limpar tudo',
+      'data.refresh': '↻ Atualizar',
+      'data.clearCache': 'Limpar cache',
+      'update.available': 'Nova versão v{v} disponível',
+      'update.title': 'Abrir release v{v}',
+      'lang.title': 'Alternar idioma PT/EN',
+      'lang.aria': 'Alternar idioma da interface',
+      'browse.aria': 'Explorar'
+    },
+    en: {
+      'menu.title': 'Show/hide library',
+      'search.placeholder': 'Search songs…',
+      'search.button': 'Search',
+      'status.ready': 'Ready — search for a song to start.',
+      'data.button': 'DATA',
+      'data.title': 'Export/import local data and offline audio',
+      'proof.button': 'PROOF',
+      'proof.title': 'Open latency proofs',
+      'account.title': 'Account: anonymous mode',
+      'account.aria': 'Open YouTube Music account',
+      'nav.controller': 'Controller',
+      'nav.explore': 'Explore',
+      'nav.library': 'Library',
+      'nav.exploreTitle': 'Explore and search',
+      'nav.libraryTitle': 'Local library',
+      'newSet': '+ New set',
+      'newSet.title': 'Save the Up Next queue as a set',
+      'dataBtn': 'Data / Offline',
+      'dataBtn.title': 'Backup, M3U/M3U8 and offline audio',
+      'sets.aria': 'Favorites, recents and sets',
+      'panel.library': 'LIBRARY',
+      'panel.queue': 'UP NEXT',
+      'tab.songs': 'Songs',
+      'tab.artists': 'Artists',
+      'tab.albums': 'Albums',
+      'tab.eps': 'EPs',
+      'tab.playlists': 'Playlists',
+      'tab.recent': 'Recents',
+      'tab.favorites': 'Favorites',
+      'libq.placeholder': 'Search songs…',
+      'libq.aria': 'Search the library',
+      'library.hint': 'Click <b>A</b> or <b>B</b> to load the track into the deck (play does not start by itself). The green dot marks tracks already resolved in the cache.',
+      'queue.title': 'UP NEXT',
+      'queue.clear': 'CLEAR',
+      'queue.hint': 'Add songs with <b>＋</b> in the results. Saved sets live in the sidebar; click a set to load it into Up Next.',
+      'queue.empty': 'Up Next is empty. Use ＋ in the results to queue the next track.',
+      'deck.empty': 'No track',
+      'deck.emptyHint': 'Load a song from the library',
+      'deck.fav': 'Favorite track',
+      'deck.pfl.title': 'PFL: hear this deck in headphones (pre-fader)',
+      'deck.tempo.aria': 'Deck {d} tempo',
+      'deck.seek.aria': 'Deck {d} seek',
+      'deck.play.aria': 'Play deck {d}',
+      'deck.cue.title': 'Cue (Shift+click sets the cue point)',
+      'deck.sync.title': 'Beat sync: matches BPM and aligns phase to the other deck',
+      'deck.trange.title': 'Tempo range — click to cycle 8/16/50%',
+      'deck.bj.aria': 'Deck {d} Beat Jump',
+      'deck.bj.back': 'Beat Jump backward (←)',
+      'deck.bj.fwd': 'Beat Jump forward (→)',
+      'deck.bj.size': 'Beat Jump size — click to cycle',
+      'deck.state.loading': 'resolving',
+      'deck.state.ready': 'ready',
+      'deck.state.playing': 'playing',
+      'deck.state.error': 'error',
+      'pads.hint': 'Empty: set · click: jump · right-click: clear',
+      'pad.cue.aria': 'Deck {d} hot cue {n}',
+      'pad.loop.aria': 'Deck {d} loop {b}',
+      'platter.aria': 'Deck {d} platter — drag to scratch, click for play/pause',
+      'wave.aria': 'Deck {d} waveform',
+      'wave.none': 'no track',
+      'eq.reset.deck': 'Reset deck {d} EQ',
+      'eq.reset.master': 'Reset master EQ',
+      'output.legend': 'Deck colors: A red, B steel',
+      'output.heat': 'Logarithmic STFT waterfall spectrogram',
+      'output.fft': 'Logarithmic spectrum with peak-hold',
+      'output.scope': 'Real-time oscilloscope',
+      'output.canvas': 'Master Output',
+      'outputs.title': 'OUTPUTS',
+      'outputs.help.title': 'How to connect PA and headphones',
+      'outputs.help.aria': 'Output routing help',
+      'outputs.auto.title': 'Auto-calibrate PFL DLY from AudioContext latency',
+      'outputs.split.title': 'Split cue: MASTER on L and PHONES on R of the MASTER output (for a single stereo output)',
+      'outputs.enable.title': 'Unlock output list (Chrome asks for microphone permission only to list devices)',
+      'outputs.enable': 'ENABLE',
+      'outputs.test': 'TEST',
+      'outputs.test.title': 'Play a test beep on MASTER and PHONES (L/R in split)',
+      'outputs.default': 'System default',
+      'outputs.master.aria': 'Master output',
+      'outputs.cue.aria': 'Headphone output',
+      'outputs.cuevol.aria': 'Headphone volume',
+      'outputs.delay.aria': 'PFL delay compensation in milliseconds (positive delays phones)',
+      'modal.close': 'Close',
+      'set.title': 'New set',
+      'set.note': 'Saves the Up Next queue as a local set in this browser.',
+      'set.placeholder': 'Set name',
+      'set.aria': 'Set name',
+      'set.cancel': 'Cancel',
+      'set.save': 'Save set',
+      'account.heading': 'Google / YouTube Music account',
+      'account.help': 'gUn uses <b>Google OAuth 2.0</b> so you can sign in and load your YouTube Music playlists (scope <code>youtube.readonly</code>). Sign-in opens in your default browser and gUn stores the token only on this computer (<code>oauth_token.json</code>), without seeing your password. Audio streaming still uses the app resolver.',
+      'account.login': 'Sign in with Google',
+      'account.logout': 'Sign out of Google',
+      'routing.title': 'How to connect MASTER and HEADPHONES',
+      'latency.title': 'Latency proofs',
+      'latency.bench': 'Run benchmark',
+      'latency.export': 'Export JSON',
+      'latency.clear': 'Clear',
+      'data.modalTitle': 'Local data & Offline',
+      'data.export': 'Export JSON',
+      'data.import': 'Import JSON',
+      'data.queueM3u': 'Queue M3U',
+      'data.queueM3u8': 'Queue M3U8',
+      'data.setsM3u8': 'Export sets M3U8',
+      'data.urlClear': 'Clear URL cache',
+      'data.offlineClear': 'Clear all',
+      'data.refresh': '↻ Refresh',
+      'data.clearCache': 'Clear cache',
+      'update.available': 'New version v{v} available',
+      'update.title': 'Open release v{v}',
+      'lang.title': 'Switch language PT/EN',
+      'lang.aria': 'Switch interface language',
+      'browse.aria': 'Explore'
+    }
+  };
+  function tr(key, vars) {
+    var dict = I18N[LANG] || I18N.pt;
+    var out = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : (I18N.pt[key] || key);
+    if (vars) {
+      Object.keys(vars).forEach(function (k) { out = out.split('{' + k + '}').join(String(vars[k])); });
+    }
+    return out;
+  }
+  var I18N_TEXT = [
+    ['#search-form button[type="submit"]', 'search.button'],
+    ['#data-open', 'data.button'],
+    ['#latency-btn', 'proof.button'],
+    ['#nav-controls span', 'nav.controller'],
+    ['#nav-explore span', 'nav.explore'],
+    ['#nav-library span', 'nav.library'],
+    ['#new-set-btn', 'newSet'],
+    ['#data-btn', 'dataBtn'],
+    ['.panel-tab[data-panel="library"]', 'panel.library'],
+    ['.queue-title b', 'queue.title'],
+    ['#queue-clear', 'queue.clear'],
+    ['.lib-tab[data-tab="songs"]', 'tab.songs'],
+    ['.lib-tab[data-tab="artists"]', 'tab.artists'],
+    ['.lib-tab[data-tab="albums"]', 'tab.albums'],
+    ['.lib-tab[data-tab="eps"]', 'tab.eps'],
+    ['.lib-tab[data-tab="playlists"]', 'tab.playlists'],
+    ['.lib-tab[data-tab="recent"]', 'tab.recent'],
+    ['.lib-tab[data-tab="favorites"]', 'tab.favorites'],
+    ['#pads-hint-A', 'pads.hint'],
+    ['#pads-hint-B', 'pads.hint'],
+    ['.rack-outputs .out-title', 'outputs.title'],
+    ['#sink-enable', 'outputs.enable'],
+    ['#cue-test', 'outputs.test'],
+    ['#set-modal-title', 'set.title'],
+    ['#set-modal-note', 'set.note'],
+    ['#set-modal-cancel', 'set.cancel'],
+    ['#set-modal-save', 'set.save'],
+    ['#account-modal-title', 'account.heading'],
+    ['#account-login', 'account.login'],
+    ['#account-logout', 'account.logout'],
+    ['#routing-title', 'routing.title'],
+    ['#lat-title', 'latency.title'],
+    ['#lat-bench', 'latency.bench'],
+    ['#lat-export', 'latency.export'],
+    ['#lat-clear', 'latency.clear'],
+    ['#data-modal-title', 'data.modalTitle'],
+    ['#data-export-json', 'data.export'],
+    ['#data-import-json', 'data.import'],
+    ['#data-queue-m3u', 'data.queueM3u'],
+    ['#data-queue-m3u8', 'data.queueM3u8'],
+    ['#data-sets-m3u8', 'data.setsM3u8'],
+    ['#url-cache-clear', 'data.urlClear'],
+    ['#offline-clear-all', 'data.offlineClear'],
+    ['#playlist-refresh', 'data.refresh'],
+    ['#playlist-clear-cache', 'data.clearCache']
+  ];
+  var I18N_HTML = [
+    ['#library-hint', 'library.hint'],
+    ['.panel-pane[data-pane="queue"] .library-hint', 'queue.hint'],
+    ['.account-help', 'account.help']
+  ];
+  var I18N_ATTR = [
+    ['#menu-btn', 'title', 'menu.title'],
+    ['#menu-btn', 'aria-label', 'menu.title'],
+    ['#q', 'placeholder', 'search.placeholder'],
+    ['#lib-q', 'placeholder', 'libq.placeholder'],
+    ['#lib-q', 'aria-label', 'libq.aria'],
+    ['#data-open', 'title', 'data.title'],
+    ['#latency-btn', 'title', 'proof.title'],
+    ['#account-btn', 'title', 'account.title'],
+    ['#account-btn', 'aria-label', 'account.aria'],
+    ['#nav-controls', 'title', 'nav.controller'],
+    ['#nav-explore', 'title', 'nav.exploreTitle'],
+    ['#nav-library', 'title', 'nav.libraryTitle'],
+    ['#new-set-btn', 'title', 'newSet.title'],
+    ['#data-btn', 'title', 'dataBtn.title'],
+    ['#sets-list', 'aria-label', 'sets.aria'],
+    ['#browse-view', 'aria-label', 'browse.aria'],
+    ['#output-rack .output-legend', 'aria-label', 'output.legend'],
+    ['#out-help', 'title', 'outputs.help.title'],
+    ['#out-help', 'aria-label', 'outputs.help.aria'],
+    ['#cue-auto', 'title', 'outputs.auto.title'],
+    ['#split-cue', 'title', 'outputs.split.title'],
+    ['#sink-enable', 'title', 'outputs.enable.title'],
+    ['#cue-test', 'title', 'outputs.test.title'],
+    ['#sink-master', 'aria-label', 'outputs.master.aria'],
+    ['#sink-cue', 'aria-label', 'outputs.cue.aria'],
+    ['#cue-level', 'aria-label', 'outputs.cuevol.aria'],
+    ['#cue-delay', 'aria-label', 'outputs.delay.aria'],
+    ['#set-name-input', 'placeholder', 'set.placeholder'],
+    ['#set-name-input', 'aria-label', 'set.aria'],
+    ['#set-modal-close', 'aria-label', 'modal.close'],
+    ['#account-close', 'aria-label', 'modal.close'],
+    ['#routing-close', 'aria-label', 'modal.close'],
+    ['#lat-close', 'aria-label', 'modal.close'],
+    ['#data-close', 'aria-label', 'modal.close']
+  ];
+  var I18N_PER_DECK_ATTR = [
+    ['#tempo-{d}', 'aria-label', 'deck.tempo.aria'],
+    ['#seek-{d}', 'aria-label', 'deck.seek.aria'],
+    ['#play-{d}', 'aria-label', 'deck.play.aria'],
+    ['#cue-{d}', 'title', 'deck.cue.title'],
+    ['#sync-{d}', 'title', 'deck.sync.title'],
+    ['#trange-{d}', 'title', 'deck.trange.title'],
+    ['#bj-back-{d}', 'title', 'deck.bj.back'],
+    ['#bj-fwd-{d}', 'title', 'deck.bj.fwd'],
+    ['#bj-size-{d}', 'title', 'deck.bj.size'],
+    ['#fav-{d}', 'title', 'deck.fav'],
+    ['#pfl-{d}', 'title', 'deck.pfl.title']
+  ];
+  var updateBannerState = { latest: '', url: '' };
+  function renderUpdateBanner() {
+    var banner = $('update-banner');
+    if (!banner) return;
+    if (!updateBannerState.latest) { banner.classList.add('hidden'); return; }
+    banner.textContent = tr('update.available').replace('{v}', updateBannerState.latest);
+    banner.title = tr('update.title').replace('{v}', updateBannerState.latest);
+    banner.href = updateBannerState.url || 'https://github.com/vitoryeso/gUn/releases/latest';
+    banner.classList.remove('hidden');
+  }
+  function checkUpdateBanner() {
+    var banner = $('update-banner');
+    if (!banner || typeof fetch !== 'function') return;
+    fetch('/api/update', { cache: 'no-store' }).then(function (res) {
+      if (!res || !res.ok) throw new Error('update_http');
+      return res.json();
+    }).then(function (data) {
+      if (!data || !data.behind || !data.latest) return;
+      updateBannerState.latest = String(data.latest);
+      updateBannerState.url = String(data.url || '');
+      renderUpdateBanner();
+    }).catch(function () {});
+  }
+  function queueSubText(count) {
+    if (LANG === 'en') return 'Up next queue · ' + count + (count === 1 ? ' track' : ' tracks');
+    return 'Fila de preparação · ' + count + (count === 1 ? ' faixa' : ' faixas');
+  }
+  function applyLang() {
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'pt-BR';
+    I18N_TEXT.forEach(function (item) {
+      var el = document.querySelector(item[0]);
+      if (el) el.textContent = tr(item[1]);
+    });
+    I18N_HTML.forEach(function (item) {
+      var el = document.querySelector(item[0]);
+      if (el) el.innerHTML = tr(item[1]);
+    });
+    I18N_ATTR.forEach(function (item) {
+      var el = document.querySelector(item[0]);
+      if (el) el.setAttribute(item[1], tr(item[2]));
+    });
+    var queueTab = document.querySelector('.panel-tab[data-panel="queue"]');
+    if (queueTab && queueTab.firstChild) queueTab.firstChild.nodeValue = tr('panel.queue') + ' ';
+    var langBtn = $('lang-btn');
+    if (langBtn) {
+      langBtn.textContent = LANG === 'en' ? 'EN' : 'PT';
+      langBtn.title = tr('lang.title');
+      langBtn.setAttribute('aria-label', tr('lang.aria'));
+    }
+    ['#sink-master', '#sink-cue'].forEach(function (sel) {
+      var opt = document.querySelector(sel + ' option[value="default"]');
+      if (opt) opt.textContent = tr('outputs.default');
+    });
+    var modes = document.querySelectorAll('[data-out-mode]');
+    for (var m = 0; m < modes.length; m++) {
+      var mode = modes[m].getAttribute('data-out-mode');
+      modes[m].title = tr('output.' + mode);
+    }
+    var resets = document.querySelectorAll('.eq-reset');
+    for (var r = 0; r < resets.length; r++) {
+      var grp = resets[r].getAttribute('data-eq-reset');
+      resets[r].title = tr('eq.reset.deck', { d: grp }).replace('Reset deck master EQ', 'Reset master EQ');
+      if (grp === 'master') resets[r].title = tr('eq.reset.master');
+    }
+    ['A', 'B'].forEach(function (d) {
+      I18N_PER_DECK_ATTR.forEach(function (item) {
+        var el = document.querySelector(item[0].replace('{d}', d));
+        if (el) el.setAttribute(item[1], tr(item[2], { d: d }));
+      });
+      var bjGroup = document.querySelector('#deck-' + d + ' .beat-jump');
+      if (bjGroup) bjGroup.setAttribute('aria-label', tr('deck.bj.aria', { d: d }));
+      var deck = (typeof decks !== 'undefined' && decks) ? decks[d] : null;
+      if (deck) {
+        var titleEl = $('title-' + d);
+        if (titleEl && !deck.track) titleEl.textContent = tr('deck.empty');
+        var artistEl = $('artist-' + d);
+        if (artistEl && !deck.track) artistEl.textContent = tr('deck.emptyHint');
+        var rangeBtn = $('trange-' + d);
+        if (rangeBtn) rangeBtn.title = tr('deck.trange.title');
+        var bjBtn = $('bj-size-' + d);
+        if (bjBtn) bjBtn.title = tr('deck.bj.size');
+        if (typeof renderPads === 'function') renderPads(deck);
+        if (typeof updateDeckUI === 'function') updateDeckUI(deck);
+      }
+    });
+    var statusEl = $('status');
+    if (statusEl) {
+      if (statusEl.textContent === I18N.pt['status.ready']) statusEl.textContent = tr('status.ready');
+      else if (statusEl.textContent === I18N.en['status.ready']) statusEl.textContent = tr('status.ready');
+    }
+    var queueSub = $('queue-sub');
+    if (queueSub && typeof state !== 'undefined' && state.queue) queueSub.textContent = queueSubText(state.queue.length);
+    renderUpdateBanner();
   }
 
   var state = {
@@ -3304,16 +3764,20 @@
       title.textContent = deck.track.title;
       artist.textContent = deck.track.artist || deck.track.subtitle || '';
     } else {
-      title.textContent = 'Nenhuma faixa';
-      artist.textContent = 'Carregue uma música da biblioteca';
+      title.textContent = tr('deck.empty');
+      artist.textContent = tr('deck.emptyHint');
     }
     var btn = $('play-' + deck.id);
     btn.textContent = deck.loading ? '…' : (a.paused ? '▶' : '⏸');
     btn.classList.toggle('waiting', deck.loading);
     var cls = deck.loading ? 'loading' : (a.paused ? '' : 'playing');
-    var text = deck.loading ? 'resolvendo' : (a.paused ? (deck.track ? 'pronta' : 'idle') : 'tocando');
-    if ($('deck-' + deck.id).classList.contains('error')) { cls = 'error'; text = 'erro'; }
+    var text = deck.loading ? tr('deck.state.loading') : (a.paused ? (deck.track ? tr('deck.state.ready') : 'idle') : tr('deck.state.playing'));
+    if ($('deck-' + deck.id).classList.contains('error')) { cls = 'error'; text = tr('deck.state.error'); }
     setDeckState(deck, cls, text);
+    var wave = $('wave-' + deck.id);
+    if (wave) wave.setAttribute('aria-label', tr('wave.aria', { d: deck.id }) + ' — ' + (deck.track ? deck.track.title : tr('wave.none')));
+    var platter = $('platter-' + deck.id);
+    if (platter) platter.setAttribute('aria-label', tr('platter.aria', { d: deck.id }) + ' — ' + (deck.track ? deck.track.title : tr('wave.none')));
     if (typeof updateMiniBar === 'function') updateMiniBar();
   }
 
@@ -3339,7 +3803,7 @@
     if (!btn) return;
     var r = Math.round(deckTempoRange(deck) * 100);
     btn.textContent = '±' + r + '%';
-    btn.title = 'Faixa do tempo ±' + r + '% — clique para alternar 8/16/50%';
+    btn.title = tr('deck.trange.title') + ' (±' + r + '%)';
   }
   function setDeckTempoRange(deck, range, preserveRate) {
     var oldRate = deckRate(deck);
@@ -3414,7 +3878,7 @@
     var btn = $('bj-size-' + deck.id);
     if (!btn) return;
     btn.textContent = beatJumpLabel(deck.beatJump);
-    btn.title = 'Beat Jump: ' + beatJumpLabel(deck.beatJump).replace('b', ' beat(s)') + ' — clique para alternar (½, 1, 2, 4, 8, 16)';
+    btn.title = tr('deck.bj.size') + ' (' + beatJumpLabel(deck.beatJump) + ')';
   }
   function cycleBeatJump(deck) {
     if (!deck) return;
@@ -4571,6 +5035,8 @@
         var c = deck.cues[i];
         if (c != null) { btn.classList.add('set'); sub.textContent = fmt(c); }
         else sub.textContent = '—';
+        btn.setAttribute('aria-label', tr('pad.cue.aria', { n: i + 1, d: deck.id }) + (c != null ? ' — ' + fmt(c) : ''));
+        btn.setAttribute('aria-pressed', c != null ? 'true' : 'false');
       } else {
         var beats = LOOP_BEATS[i];
         label.textContent = loopBeatLabel(beats);
@@ -4578,6 +5044,8 @@
         if (active) btn.classList.add('active');
         sub.textContent = active ? 'ON' : loopBeatWord(beats);
         btn.title = 'Loop de ' + loopBeatLabel(beats) + ' ' + loopBeatWord(beats);
+        btn.setAttribute('aria-label', tr('pad.loop.aria', { b: loopBeatLabel(beats), d: deck.id }) + (active ? ' — ON' : ''));
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
       btn.appendChild(label);
       btn.appendChild(sub);
@@ -6021,12 +6489,12 @@
     if (!list) return;
     var count = state.queue.length;
     $('queue-count').textContent = String(count);
-    $('queue-sub').textContent = 'Fila de preparação · ' + count + (count === 1 ? ' faixa' : ' faixas');
+    $('queue-sub').textContent = queueSubText(count);
     list.innerHTML = '';
     if (!count) {
       var empty = document.createElement('li');
       empty.className = 'lib-empty';
-      empty.textContent = 'A SEGUIR está vazia. Use o ＋ nos resultados para enfileirar a próxima faixa.';
+      empty.textContent = tr('queue.empty');
       list.appendChild(empty);
       return;
     }
@@ -6325,7 +6793,7 @@
       var time = $('mini-time-' + id);
       var cov = $('mini-cover-' + id);
       var pr = $('mini-prog-' + id);
-      if (title) title.textContent = t ? t.title : 'Nenhuma faixa';
+      if (title) title.textContent = t ? t.title : tr('deck.empty');
       if (artist) artist.textContent = t ? (t.artist || t.album || '—') : '—';
       var dur = isFinite(a.duration) && a.duration > 0 ? a.duration : 0;
       if (time) time.textContent = fmt(a.currentTime || 0) + ' / ' + (dur ? fmt(dur) : '0:00');
@@ -8486,6 +8954,14 @@
   renderQueue();
   updateMiniBar();
   scheduleIdlePrefetch();
+  var langBtn = $('lang-btn');
+  if (langBtn) langBtn.addEventListener('click', function () {
+    LANG = LANG === 'en' ? 'pt' : 'en';
+    try { localStorage.setItem(LANG_KEY, LANG); } catch (e) {}
+    applyLang();
+  });
+  applyLang();
+  checkUpdateBanner();
 
   document.addEventListener('keydown', function (ev) {
     var tag = ev.target && ev.target.tagName;
@@ -8621,6 +9097,14 @@
     }
     wrap.addEventListener('pointerup', endDrag);
     wrap.addEventListener('pointercancel', endDrag);
+
+    wrap.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        setActiveDeck(id);
+        if (deck.track) togglePlay(id);
+      }
+    });
 
     wrap.addEventListener('wheel', function (ev) {
       var a = deck.audio;
@@ -8800,11 +9284,15 @@
       if (outTimeB) outTimeB.fill(128);
     }
 
-    if (outReadout) {
-      var modeLabel = outMode === 'heat' ? 'STFT LOG' : (outMode === 'fft' ? 'FFT PEAK' : 'SCOPE');
-      var dbText = isFinite(rmsDb) ? rmsDb.toFixed(1) + ' dB' : '−∞ dB';
-      outReadout.textContent = modeLabel + ' · ' + dbText;
-    }
+      if (outReadout) {
+        var modeLabel = outMode === 'heat' ? 'STFT LOG' : (outMode === 'fft' ? 'FFT PEAK' : 'SCOPE');
+        var dbText = isFinite(rmsDb) ? rmsDb.toFixed(1) + ' dB' : '−∞ dB';
+        outReadout.textContent = modeLabel + ' · ' + dbText;
+        if (outCanvas) {
+          var outLabel = tr('output.canvas') + ' — ' + modeLabel + ' · ' + dbText;
+          if (outCanvas.getAttribute('aria-label') !== outLabel) outCanvas.setAttribute('aria-label', outLabel);
+        }
+      }
 
     if (outMode === 'heat') {
       var shift = 2;
