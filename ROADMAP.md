@@ -13,5 +13,5 @@ Itens fora da versão atual (1.4.0). Cada item só entra quando houver um teste 
 
 - Controladora MIDI (hardware).
 - Widgets e modo mobile dedicado.
-- Vídeo promocional e `gun.vitoryeso.com`.
+- Vídeo promocional.
 - Paridade de contas/playlists Google no servidor Ship (hoje só no desktop).

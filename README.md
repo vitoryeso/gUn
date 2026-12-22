@@ -10,11 +10,14 @@
   <a href="https://github.com/vitoryeso/gUn/releases/latest">
     <img src="https://img.shields.io/badge/Download-Windows%20%7C%20Linux-e52d3b?style=for-the-badge&logo=github&logoColor=white" alt="Baixar gUn — Windows e Linux">
   </a>
+  <a href="https://gun.vitoryeso.com">
+    <img src="https://img.shields.io/badge/Site-gun.vitoryeso.com-1b1b1f?style=for-the-badge&logo=firefox&logoColor=white" alt="Site oficial do gUn">
+  </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-c7c7cc?style=for-the-badge" alt="Licença MIT">
   </a>
 </p>
-<p align="center"><sub>Windows: <code>.exe</code> (Inno) e <code>.msi</code> · Linux: <code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code> e Flatpak</sub></p>
+<p align="center"><sub>Windows: <code>.exe</code> (Inno) e <code>.msi</code> · Linux: <code>.deb</code>, <code>.rpm</code>, <code>.AppImage</code> e Flatpak · Site: <a href="https://gun.vitoryeso.com">gun.vitoryeso.com</a></sub></p>
 
 Console DJ para YouTube Music escrito em [Ship](https://ship-lang.dev/). Documentação resumida em inglês: [`README.en.md`](README.en.md). Itens futuros e experimentos em [`ROADMAP.md`](ROADMAP.md).
 

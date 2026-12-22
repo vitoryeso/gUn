@@ -1,6 +1,7 @@
 # gUn — DJ Console for YouTube Music
 
 [![Download](https://img.shields.io/badge/Download-Windows%20%7C%20Linux-e52d3b?style=for-the-badge&logo=github&logoColor=white)](https://github.com/vitoryeso/gUn/releases/latest)
+[![Site](https://img.shields.io/badge/Site-gun.vitoryeso.com-1b1b1f?style=for-the-badge&logo=firefox&logoColor=white)](https://gun.vitoryeso.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-c7c7cc?style=for-the-badge)](LICENSE)
 
 gUn is an open-source two-deck DJ console for YouTube Music written in [Ship](https://ship-lang.dev/), with a native Windows desktop app (WebView2 + Python backend) and Linux packages (`.deb`, `.rpm`, AppImage, Flatpak). The full Portuguese documentation is in [README.md](README.md); this is a short English overview.
@@ -24,7 +25,9 @@ ship exec apps/gUn@live      # http://127.0.0.1:8787
 ship check apps/gUn@live
 ```
 
-## Downloads
+## Website and downloads
+
+Official landing page: [gun.vitoryeso.com](https://gun.vitoryeso.com) (source in `site/`).
 
 Get the latest installers on the [Releases page](https://github.com/vitoryeso/gUn/releases):
 
