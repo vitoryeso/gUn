@@ -296,6 +296,15 @@ def main(argv: list[str] | None = None) -> int:
             page.goto(base_url, wait_until="networkidle")
             page.wait_for_timeout(600)
 
+            def hide_cursor():
+                page.evaluate(
+                    """() => {
+                      const c = document.getElementById('gun-cursor');
+                      if (c) c.classList.add('hidden');
+                      document.documentElement.classList.remove('gun-cursor-ready');
+                    }"""
+                )
+
             # Populate the library and load one track into each deck.
             page.fill("#q", "Daft Punk")
             page.press("#q", "Enter")
@@ -311,7 +320,8 @@ def main(argv: list[str] | None = None) -> int:
                 add = page.locator("#results .result .queue-btn").nth(i)
                 if add.count():
                     add.click()
-            page.wait_for_timeout(800)
+            page.wait_for_timeout(3500)
+            hide_cursor()
             page.screenshot(path=str(out_dir / "gun-controladora.png"))
 
             # Artist page (Explorar).
@@ -322,7 +332,8 @@ def main(argv: list[str] | None = None) -> int:
             page.wait_for_timeout(300)
             page.locator("#results .result.card").first.click()
             page.wait_for_selector("#browse-view .browse-head .browse-title", timeout=8000)
-            page.wait_for_timeout(900)
+            page.wait_for_timeout(3500)
+            hide_cursor()
             page.screenshot(path=str(out_dir / "gun-explorar.png"))
 
             # Back to controladora: PFL B + SPLIT active, close-up on MASTER OUTPUT + EQ/SAÍDAS.
@@ -335,7 +346,8 @@ def main(argv: list[str] | None = None) -> int:
             delay = page.locator("#cue-delay")
             if delay.count():
                 delay.evaluate("el => { el.value = '2'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
-            page.wait_for_timeout(500)
+            page.wait_for_timeout(3500)
+            hide_cursor()
             boxes = []
             for selector in ("#output-rack", "#eq-rack"):
                 el = page.locator(selector)

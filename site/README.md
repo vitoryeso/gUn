@@ -5,18 +5,38 @@ Página estática publicada em **https://gun.vitoryeso.com** (domínio customiza
 ## Estrutura
 
 - `index.html`, `site.css` — landing page (PT-BR) com recursos, downloads, instruções e screenshots reais.
-- `assets/` — ícone, wordmark e screenshots copiados de `desktop/assets/` e `docs/screenshots/`.
+- `assets/` — logo atual (`brand-gun.png` + `brand-wm.png`), ícone e screenshots otimizadas.
 - `firebase.json` — configuração de Hosting (`site: "yesolabs-site"`, `public: "."`).
 - `.firebaserc` — projeto Firebase padrão (`yesolabs-site`).
 
 ## Atualizar assets a partir do repositório
 
+Screenshots novas da UI atual:
+
 ```sh
-cp desktop/assets/icon.png site/assets/icon.png
-cp desktop/web/brand-wm.png site/assets/brand-wm.png
-cp docs/screenshots/gun-controladora.png site/assets/screenshot-controladora.png
-cp docs/screenshots/gun-explorar.png site/assets/screenshot-explorar.png
-cp docs/screenshots/gun-saidas-eq.png site/assets/screenshot-saidas.png
+python tools/capture_screenshots.py
+```
+
+O script usa o backend real com fixtures locais (sem rede), esconde o cursor customizado e espera os toasts antes de capturar.
+
+Depois, gere os assets otimizados do site:
+
+```sh
+python - <<'PY'
+from PIL import Image
+for src, dst, size in [
+    ("desktop/web/brand-gun.png", "site/assets/brand-gun.png", (298, 192)),
+    ("desktop/web/brand-wm.png", "site/assets/brand-wm.png", (360, 194)),
+    ("desktop/assets/icon.png", "site/assets/icon.png", (256, 256)),
+    ("docs/screenshots/gun-controladora.png", "site/assets/screenshot-controladora.png", None),
+    ("docs/screenshots/gun-explorar.png", "site/assets/screenshot-explorar.png", None),
+    ("docs/screenshots/gun-saidas-eq.png", "site/assets/screenshot-saidas.png", None),
+]:
+    im = Image.open(src).convert("RGBA")
+    if size:
+        im.thumbnail(size, Image.LANCZOS)
+    im.save(dst, "PNG", optimize=True)
+PY
 ```
 
 ## Testar localmente

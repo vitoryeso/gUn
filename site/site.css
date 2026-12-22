@@ -32,7 +32,8 @@ code {
   padding: 22px 0;
 }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-.brand img:first-child { border-radius: 8px; }
+.brand-gun { height: 34px; width: auto; display: block; object-fit: contain; }
+.brand-wm { height: 24px; width: auto; display: block; object-fit: contain; }
 .nav-links { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
 .nav-links a { text-decoration: none; }
 .nav-links a:hover { color: var(--fg); }
