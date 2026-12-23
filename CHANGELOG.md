@@ -4,6 +4,8 @@ Todas as mudanças relevantes do gUn. O formato segue [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [1.7.0] — 2026-12-23
+
 ### Adicionado
 
 - **Repeat por deck**: botão `↻` no transporte de cada deck ativa loop nativo (`audio.loop`) e no `cueAudio`, persistido em `gun.repeat.v1` (`c991f13`).

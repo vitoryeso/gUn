@@ -3,7 +3,7 @@
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="gUn"
            Manufacturer="Vitor Yeso"
-           Version="1.6.0"
+           Version="1.7.0"
            UpgradeCode="DB5C0EC3-F5DD-436E-AA9F-7B5763EF750B"
            Scope="perUser"
            Compressed="yes">
