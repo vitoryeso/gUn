@@ -353,6 +353,14 @@
   .deck.deck-b .btn-sync.active { color: #050505; }
   .btn-sync.master { color: var(--a2); border-color: var(--a); box-shadow: inset 0 0 0 1px var(--a); font-size: 8.5px; }
   .deck.deck-b .btn-sync.master { color: var(--fg); }
+  .btn-repeat {
+    flex: none; width: 40px; height: 44px; border-radius: 8px; border: 1px solid var(--line-2);
+    background: var(--panel-2); color: var(--muted); font-size: 16px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  }
+  .btn-repeat:hover { color: var(--fg); border-color: var(--a); }
+  .btn-repeat.active { background: var(--a); color: #fff; border-color: transparent; }
+  .deck.deck-b .btn-repeat.active { color: #050505; }
   .deck.sync-master .deck-badge { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.28); }
   .btn-play {
     width: 64px; height: 44px; border-radius: 8px; border: 0; font-size: 18px; font-weight: 800;
@@ -900,6 +908,7 @@
   .transport { gap: 8px; margin-top: 0; }
   .btn-cue { height: 40px; border-radius: 7px; border-color: var(--line-2); background: #1a1a1c; font-size: 12px; font-weight: 700; }
   .btn-sync { height: 40px; border-radius: 7px; }
+  .btn-repeat { height: 40px; border-radius: 7px; }
   .btn-cue:hover { background: #242426; }
   .btn-play { width: 58px; height: 40px; border-radius: 7px; background: #f5f5f5; color: #050505; font-size: 16px; font-weight: 700; }
   .deck.playing .btn-play { background: var(--a); color: #fff; }
@@ -1204,7 +1213,7 @@
     .wave { min-height: 32px; }
     .tempo input { height: 16px; }
     .tempo-range { height: 16px; min-width: 26px; padding: 0 4px; font-size: 8px; }
-    .btn-cue, .btn-sync, .btn-play { height: 36px; }
+    .btn-cue, .btn-sync, .btn-play, .btn-repeat { height: 36px; }
     .pads-section { margin-top: 1px; }
     .pads-head { margin-bottom: 3px; }
     .pad { height: 28px; }
@@ -1219,6 +1228,7 @@
     .btn-cue { min-width: 0; padding: 0 6px; }
     .btn-sync { flex: none; width: 46px; padding: 0 2px; }
     .btn-play { flex: none; width: 48px; }
+    .btn-repeat { flex: none; width: 36px; }
   }
 
   @container (max-width: 290px) {
@@ -1227,6 +1237,7 @@
     .transport { gap: 5px; }
     .btn-sync { width: 40px; font-size: 8.5px; }
     .btn-play { width: 44px; }
+    .btn-repeat { width: 30px; font-size: 13px; }
     .deck-pfl { padding: 0 6px; }
     .tempo label { letter-spacing: 0.04em; }
     .bj-btn { width: 22px; height: 18px; }
@@ -1492,9 +1503,10 @@
   body.mode-phone .tempo-meta { flex-wrap: wrap; gap: 2px 5px; min-width: 0; justify-content: flex-start; }
   body.mode-phone .transport { gap: 7px; min-width: 0; }
   body.mode-phone .transport button { min-width: 0; }
-  body.mode-phone .btn-cue, body.mode-phone .btn-sync, body.mode-phone .btn-play { height: 44px; }
+  body.mode-phone .btn-cue, body.mode-phone .btn-sync, body.mode-phone .btn-play, body.mode-phone .btn-repeat { height: 44px; }
   body.mode-phone .btn-cue, body.mode-phone .btn-sync { padding: 0 8px; }
   body.mode-phone .btn-play { width: 58px; flex: none; }
+  body.mode-phone .btn-repeat { width: 46px; flex: none; }
   body.mode-phone .tempo input { height: 24px; }
   body.mode-phone .tempo-range { height: 36px; min-width: 44px; font-size: 10px; }
   body.mode-phone .deck-fav { width: 38px; height: 38px; font-size: 19px; }
@@ -1644,8 +1656,9 @@
   body.mode-gunbar .tempo input { height: 12px; }
   body.mode-gunbar .tempo-range { height: 15px; min-width: 24px; padding: 0 3px; font-size: 7.5px; }
   body.mode-gunbar .transport { gap: 4px; }
-  body.mode-gunbar .btn-cue, body.mode-gunbar .btn-sync, body.mode-gunbar .btn-play { height: 28px; }
+  body.mode-gunbar .btn-cue, body.mode-gunbar .btn-sync, body.mode-gunbar .btn-play, body.mode-gunbar .btn-repeat { height: 28px; }
   body.mode-gunbar .btn-play { width: 42px; font-size: 13px; }
+  body.mode-gunbar .btn-repeat { width: 28px; font-size: 13px; }
   body.mode-gunbar .btn-cue { font-size: 9px; }
   body.mode-gunbar .btn-sync { font-size: 8.5px; }
   body.mode-gunbar .wave-wrap, body.mode-gunbar .deck-tools, body.mode-gunbar .pads-section { display: none; }
@@ -1799,8 +1812,9 @@
     body.mode-gunbar .deck-head { gap: 3px; }
     body.mode-gunbar .track-title { font-size: 11px; }
     body.mode-gunbar .track-artist { font-size: 8.5px; }
-    body.mode-gunbar .btn-cue, body.mode-gunbar .btn-sync, body.mode-gunbar .btn-play { height: 26px; }
+    body.mode-gunbar .btn-cue, body.mode-gunbar .btn-sync, body.mode-gunbar .btn-play, body.mode-gunbar .btn-repeat { height: 26px; }
     body.mode-gunbar .btn-play { width: 34px; font-size: 12px; }
+    body.mode-gunbar .btn-repeat { width: 24px; font-size: 11px; }
     body.mode-gunbar .btn-cue, body.mode-gunbar .btn-sync { padding: 0 3px; font-size: 8px; }
     body.mode-gunbar .mixer { padding: 4px 3px; }
     body.mode-gunbar .mixer-channels { gap: 2px; }
@@ -1819,8 +1833,9 @@
     body.mode-phone .platter-wrap { width: 88px; height: 88px; }
     body.mode-phone .deck-controls { gap: 5px; }
     body.mode-phone .transport { gap: 5px; }
-    body.mode-phone .btn-cue, body.mode-phone .btn-sync, body.mode-phone .btn-play { height: 44px; }
+    body.mode-phone .btn-cue, body.mode-phone .btn-sync, body.mode-phone .btn-play, body.mode-phone .btn-repeat { height: 44px; }
     body.mode-phone .btn-play { width: 52px; }
+    body.mode-phone .btn-repeat { width: 42px; }
     body.mode-phone .mobile-dock button { font-size: 7.5px; letter-spacing: 0.04em; }
   }
   @media (max-width: 320px) {
@@ -1965,6 +1980,7 @@
               <button class="btn-cue" id="cue-A" title="Cue (Shift+clique define o ponto de cue)">CUE</button>
               <button class="btn-sync" id="sync-A" type="button" aria-pressed="false" title="Beat sync: iguala BPM e alinha a fase ao outro deck">SYNC</button>
               <button class="btn-play" id="play-A" aria-label="Tocar deck A">▶</button>
+              <button class="btn-repeat" id="repeat-A" type="button" aria-pressed="false" title="Repetir faixa (loop)" aria-label="Repetir faixa no deck A">↻</button>
             </div>
           </div>
         </div>
@@ -2081,6 +2097,7 @@
               <button class="btn-cue" id="cue-B" title="Cue (Shift+clique define o ponto de cue)">CUE</button>
               <button class="btn-sync" id="sync-B" type="button" aria-pressed="false" title="Beat sync: iguala BPM e alinha a fase ao outro deck">SYNC</button>
               <button class="btn-play" id="play-B" aria-label="Tocar deck B">▶</button>
+              <button class="btn-repeat" id="repeat-B" type="button" aria-pressed="false" title="Repetir faixa (loop)" aria-label="Repetir faixa no deck B">↻</button>
             </div>
           </div>
         </div>
@@ -2382,6 +2399,7 @@
   var FX_KEY = 'gun.fx.v1';
   var WAVE_KEY = 'gun.wave.v1';
   var KEYLOCK_KEY = 'gun.keylock.v1';
+  var REPEAT_KEY = 'gun.repeat.v1';
   var CACHE_TTL = URL_TTL_DEFAULT_MIN * 60 * 1000;
   var LOOP_BEATS = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
   var PREFETCH_LIMIT = 1;
@@ -2527,6 +2545,8 @@
       'deck.play.aria': 'Tocar deck {d}',
       'deck.cue.title': 'Cue (Shift+clique define o ponto de cue)',
       'deck.sync.title': 'Beat sync: iguala BPM e alinha a fase ao outro deck',
+      'deck.repeat.title': 'Repetir faixa (loop)',
+      'deck.repeat.aria': 'Repetir faixa no deck {d}',
       'deck.trange.title': 'Faixa do tempo — clique para alternar 8/16/50%',
       'deck.bj.aria': 'Beat Jump deck {d}',
       'deck.bj.back': 'Beat Jump para trás (←)',
@@ -2645,6 +2665,8 @@
       'deck.play.aria': 'Play deck {d}',
       'deck.cue.title': 'Cue (Shift+click sets the cue point)',
       'deck.sync.title': 'Beat sync: matches BPM and aligns phase to the other deck',
+      'deck.repeat.title': 'Repeat track (loop)',
+      'deck.repeat.aria': 'Repeat track on deck {d}',
       'deck.trange.title': 'Tempo range — click to cycle 8/16/50%',
       'deck.bj.aria': 'Deck {d} Beat Jump',
       'deck.bj.back': 'Beat Jump backward (←)',
@@ -2820,6 +2842,8 @@
     ['#play-{d}', 'aria-label', 'deck.play.aria'],
     ['#cue-{d}', 'title', 'deck.cue.title'],
     ['#sync-{d}', 'title', 'deck.sync.title'],
+    ['#repeat-{d}', 'title', 'deck.repeat.title'],
+    ['#repeat-{d}', 'aria-label', 'deck.repeat.aria'],
     ['#trange-{d}', 'title', 'deck.trange.title'],
     ['#bj-back-{d}', 'title', 'deck.bj.back'],
     ['#bj-fwd-{d}', 'title', 'deck.bj.fwd'],
@@ -4206,6 +4230,7 @@
       offlineBlobUrl: '',
       currentAudioUrl: '',
       bank: 'cue',
+      repeat: false,
       cues: [null, null, null, null, null, null, null, null],
       cuePoint: 0,
       loop: null,
@@ -4231,9 +4256,16 @@
       analysisState: 'idle'
     };
     decks[id] = deck;
+    try {
+      var repeatPrefs = JSON.parse(localStorage.getItem(REPEAT_KEY) || '{}');
+      deck.repeat = !!(repeatPrefs && repeatPrefs[id]);
+    } catch (e) { deck.repeat = false; }
+    audio.loop = !!deck.repeat;
+    cueAudio.loop = !!deck.repeat;
     updateTempoRangeUI(deck);
     updateBeatJumpUI(deck);
     updateZoomUI(deck);
+    updateRepeatUI(deck);
 
     audio.volume = 0;
     audio.addEventListener('play', function () {
@@ -4342,6 +4374,8 @@
       if (deck.cueAudio) deck.cueAudio.playbackRate = audio.playbackRate || 1;
     });
     $('play-' + id).addEventListener('click', function () { togglePlay(deck); });
+    var repeatBtn = $('repeat-' + id);
+    if (repeatBtn) repeatBtn.addEventListener('click', function () { toggleRepeat(deck); });
     var analysisRetry = $('analysis-retry-' + id);
     if (analysisRetry) analysisRetry.addEventListener('click', function (ev) {
       ev.stopPropagation();
@@ -4509,6 +4543,33 @@
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       btn.title = on ? 'Keylock ON: o tom é preservado ao mudar o tempo (clique para desligar)' : 'Keylock OFF: mudar o tempo altera o tom, como vinil (clique para ligar)';
     }
+  }
+  function updateRepeatUI(deck) {
+    var btn = $('repeat-' + deck.id);
+    if (!btn) return;
+    btn.classList.toggle('active', !!deck.repeat);
+    btn.setAttribute('aria-pressed', deck.repeat ? 'true' : 'false');
+    btn.title = tr('deck.repeat.title') + (deck.repeat ? ' — ON' : ' — OFF');
+  }
+  function saveRepeatPrefs() {
+    try {
+      var out = {};
+      for (var rid in decks) {
+        if (decks[rid]) out[rid] = !!decks[rid].repeat;
+      }
+      localStorage.setItem(REPEAT_KEY, JSON.stringify(out));
+    } catch (e) {}
+  }
+  function toggleRepeat(deck) {
+    if (!deck) return;
+    deck.repeat = !deck.repeat;
+    try { deck.audio.loop = deck.repeat; } catch (e) {}
+    try { if (deck.cueAudio) deck.cueAudio.loop = deck.repeat; } catch (e) {}
+    saveRepeatPrefs();
+    updateRepeatUI(deck);
+    setStatus(deck.repeat
+      ? ('Repeat ligado no deck ' + deck.id + ' — a faixa reinicia ao terminar.')
+      : ('Repeat desligado no deck ' + deck.id + '.'));
   }
   function setKeylock(deck, on) {
     if (!deck) return;
