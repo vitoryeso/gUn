@@ -1844,6 +1844,86 @@
     body.mode-phone .mobile-dock button { font-size: 6.8px; letter-spacing: 0; }
     body.mode-phone .lib-tab { padding: 0 7px; font-size: 10px; }
   }
+
+  /* ---------- knob / potentiometer mode ---------- */
+  .knob-btn.active { background: var(--gold); border-color: var(--gold); color: #0b0b0d; }
+  body:not(.mode-phone):not(.mode-gunbar) .topbar .knob-btn { margin-left: auto; }
+  @media (max-width: 1850px) and (min-width: 641px) {
+    body:not(.mode-phone):not(.mode-gunbar) .topbar .lang-btn { margin-left: 0; }
+  }
+  body.mode-phone .knob-btn { order: 2; height: 44px; padding: 0 9px; font-size: 9px; border-radius: 8px; flex: none; }
+  body.mode-gunbar .knob-btn { margin-left: auto; height: 28px; padding: 0 6px; font-size: 8px; border-radius: 6px; flex: none; }
+  body.mode-gunbar .topbar .lang-btn { margin-left: 0; }
+  .knob-layer { display: contents; }
+  .knob { display: none; }
+  body.knobs .knob-layer { display: flex; align-items: center; justify-content: center; position: relative; min-width: 0; }
+  body.knobs .knob-layer > input[type="range"] { display: none !important; }
+  body.knobs .knob {
+    display: block; position: relative; flex: none;
+    width: var(--knob-size, 34px); height: var(--knob-size, 34px);
+    border-radius: 50%; cursor: ns-resize; touch-action: none; user-select: none;
+    -webkit-user-select: none; outline: none;
+  }
+  body.knobs .knob-ring {
+    position: absolute; inset: -5px; border-radius: 50%;
+    background: conic-gradient(from 225deg,
+      var(--knob-accent, #c7c7cc) 0deg calc(var(--p, 0.5) * 270deg),
+      #252731 calc(var(--p, 0.5) * 270deg) 270deg,
+      transparent 270deg 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    pointer-events: none;
+  }
+  body.knobs .knob-face {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle at 50% 38%, #555970 0%, #343746 38%, #1b1d26 74%, #0d0e13 100%);
+    border: 1px solid #050608;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -3px 6px rgba(0,0,0,.65);
+    pointer-events: none;
+  }
+  body.knobs .knob-ptr {
+    position: absolute; left: 50%; top: 50%;
+    width: 2px; height: 42%; border-radius: 2px;
+    background: var(--knob-accent, #c7c7cc);
+    box-shadow: 0 0 4px var(--knob-accent, #c7c7cc);
+    transform-origin: 50% 100%;
+    transform: translate(-50%, -100%) rotate(var(--ang, 0deg));
+    pointer-events: none;
+  }
+  body.knobs .knob.dragging .knob-face { filter: brightness(1.18); }
+  body.knobs .knob:focus-visible { outline: 2px solid var(--accent-2) !important; outline-offset: 4px; }
+  body.knobs .knob[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+  body.knobs .knob-layer.vslider { flex: 1.4; width: auto; min-height: 60px; max-height: 290px; }
+  body.knobs .knob-layer.vslider .knob { --knob-size: 46px; }
+  body.knobs .knob-layer.eq-slider { align-self: stretch; width: 100%; height: auto; min-height: 40px; }
+  body.knobs .knob-layer.eq-slider .knob { --knob-size: 34px; }
+  body.knobs .knob-layer.xfader { width: 100%; height: auto; }
+  body.knobs .knob-layer.xfader .knob { --knob-size: 32px; }
+  body.knobs .xfader-block { flex: none; }
+  body.knobs .knob-layer.fx-amt { flex: 1; min-width: 22px; height: auto; }
+  body.knobs .knob-layer.fx-amt .knob { --knob-size: 20px; }
+  body.knobs .fx-row { min-height: 20px; }
+  body.knobs .out-row .knob-layer .knob { --knob-size: 20px; }
+  body.knobs .rack-outputs .out-block { gap: 1px 14px; }
+  body.knobs .tempo .knob-layer .knob { --knob-size: 30px; }
+  body.knobs .mixer-eq .knob-layer.eq-slider { min-height: 28px; }
+  body.knobs .mixer-eq .knob-layer.eq-slider .knob { --knob-size: 20px; }
+  body.mode-gunbar.knobs .mixer-eq .knob-layer.eq-slider { min-height: 22px; }
+  body.mode-gunbar.knobs .mixer-eq .knob-layer.eq-slider .knob { --knob-size: 16px; }
+  body.knobs .mobile-fader-strip .knob-layer { flex: 1; }
+  body.knobs .mobile-fader-strip .knob-layer .knob { --knob-size: 26px; }
+  body.mode-gunbar.knobs .knob-layer.vslider { min-height: 28px; }
+  body.mode-gunbar.knobs .knob-layer.vslider .knob { --knob-size: 30px; }
+  body.mode-gunbar.knobs .knob-layer.eq-slider .knob { --knob-size: 24px; }
+  body.mode-gunbar.knobs .knob-layer.eq-slider { min-height: 26px; }
+  body.mode-gunbar.knobs .knob-layer.xfader .knob { --knob-size: 24px; }
+  body.mode-gunbar.knobs .knob-layer.fx-amt .knob { --knob-size: 14px; }
+  body.mode-gunbar.knobs .fx-row { min-height: 16px; }
+  body.mode-gunbar.knobs .out-row .knob-layer .knob { --knob-size: 14px; }
+  body.mode-gunbar.knobs .rack-outputs .out-block { gap: 0 14px; }
+  body.mode-gunbar.knobs .rack-outputs #sink-status { display: none; }
+  body.mode-phone.knobs .knob-layer.vslider .knob { --knob-size: 44px; }
+  body.mode-phone.knobs .knob-layer.eq-slider .knob { --knob-size: 36px; }
 </style>
 </head>
 <body>
@@ -1865,6 +1945,7 @@
       </form>
       <div class="top-status" id="status" role="status" aria-live="polite">Pronto — busque uma música para começar.</div>
       <a class="update-banner hidden" id="update-banner" href="https://github.com/vitoryeso/gUn/releases/latest" target="_blank" rel="noopener"></a>
+      <button type="button" class="lang-btn knob-btn" id="knob-btn" title="Trocar sliders por knobs giratórios (potenciômetros)" aria-label="Alternar entre sliders e knobs giratórios" aria-pressed="false">POT</button>
       <button type="button" class="lang-btn" id="lang-btn" title="Alternar idioma PT/EN" aria-label="Alternar idioma da interface">PT</button>
       <button type="button" class="lat-btn" id="data-open" title="Exportar/importar dados locais e áudio offline">DADOS</button>
       <button type="button" class="lat-btn" id="latency-btn" title="Abrir provas de latência">PROVA</button>
@@ -11691,6 +11772,277 @@
     openLibrary: openLibrary,
     closeSheet: closeSheet,
     currentMode: function () { return body.dataset.layout || 'desktop'; }
+  };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  if (window.__gunKnobs) return;
+  window.__gunKnobs = true;
+
+  var STORE = 'gun.knobs.v1';
+  var body = document.body;
+  var layers = [];
+  var btn = document.getElementById('knob-btn');
+
+  function minOf(inp) { var v = parseFloat(inp.min); return isFinite(v) ? v : 0; }
+  function maxOf(inp) { var v = parseFloat(inp.max); return isFinite(v) ? v : 100; }
+  function stepOf(inp) { var v = parseFloat(inp.step); return (isFinite(v) && v > 0) ? v : 1; }
+  function decimalsOf(n) {
+    if (!isFinite(n)) return 0;
+    var s = String(n);
+    if (s.indexOf('e') >= 0 || s.indexOf('E') >= 0) {
+      var m = s.split(/[eE]/);
+      var base = (m[0].split('.')[1] || '').length;
+      var exp = parseInt(m[1], 10) || 0;
+      return Math.max(0, base - exp);
+    }
+    var i = s.indexOf('.');
+    return i < 0 ? 0 : s.length - i - 1;
+  }
+  function snap(inp, v) {
+    var mn = minOf(inp), mx = maxOf(inp), st = stepOf(inp);
+    if (!isFinite(v)) v = mn;
+    if (v < mn) v = mn;
+    if (v > mx) v = mx;
+    v = mn + Math.round((v - mn) / st) * st;
+    var dec = Math.max(decimalsOf(mn), decimalsOf(st), decimalsOf(mx));
+    if (dec) v = Number(v.toFixed(dec));
+    return v;
+  }
+  function isKnobInput(inp) {
+    return !!(inp && inp.tagName === 'INPUT' && inp.type === 'range' &&
+      !inp.classList.contains('seek') && !inp.hasAttribute('data-no-knob'));
+  }
+  function accentFor(inp) {
+    var el = inp;
+    while (el && el !== body) {
+      var c = el.classList;
+      if (c) {
+        if (c.contains('deck-a') || c.contains('channel-a') || c.contains('eq-group-a') || c.contains('mfs-a')) return 'var(--accent)';
+        if (c.contains('deck-b') || c.contains('channel-b') || c.contains('eq-group-b') || c.contains('mfs-b')) return 'var(--accent-b)';
+        if (c.contains('master-block') || c.contains('eq-group-m') || c.contains('mfs-m')) return 'var(--fg)';
+      }
+      el = el.parentElement;
+    }
+    return 'var(--accent-b2)';
+  }
+  function langIsEn() { return document.documentElement.lang === 'en'; }
+
+  function render(rec) {
+    var inp = rec.input, k = rec.knob;
+    var mn = minOf(inp), mx = maxOf(inp);
+    var v = parseFloat(inp.value);
+    if (!isFinite(v)) v = mn;
+    var p = (mx === mn) ? 0 : (v - mn) / (mx - mn);
+    if (p < 0) p = 0;
+    if (p > 1) p = 1;
+    k.style.setProperty('--p', p.toFixed(4));
+    k.style.setProperty('--ang', (-135 + p * 270).toFixed(1) + 'deg');
+    k.setAttribute('aria-valuemin', String(mn));
+    k.setAttribute('aria-valuemax', String(mx));
+    k.setAttribute('aria-valuenow', String(v));
+    k.setAttribute('aria-disabled', inp.disabled ? 'true' : 'false');
+  }
+
+  function makeLayer(inp) {
+    if (inp.__gunKnob) return inp.__gunKnob;
+    var layer = document.createElement('span');
+    layer.className = 'knob-layer';
+    var key = inp.id || (inp.dataset && inp.dataset.src ? ('mfs-' + inp.dataset.src) : '') || (inp.hasAttribute('data-eq-band') ? ('eq-' + inp.getAttribute('data-eq-group') + '-' + inp.getAttribute('data-eq-band')) : '');
+    if (key) layer.setAttribute('data-knob-for', key);
+    var baseClass = (inp.className || '').trim();
+    var knob = document.createElement('span');
+    knob.className = 'knob';
+    knob.setAttribute('role', 'slider');
+    knob.setAttribute('tabindex', '0');
+    var label = inp.getAttribute('aria-label') || inp.getAttribute('title') || inp.id || 'Controle';
+    knob.setAttribute('aria-label', label);
+    knob.title = label + ' — arraste ↑/↓ (Shift = fino) · wheel · duplo clique = reset';
+    knob.innerHTML = '<span class="knob-ring" aria-hidden="true"></span><span class="knob-face" aria-hidden="true"></span><span class="knob-ptr" aria-hidden="true"></span>';
+    inp.parentNode.insertBefore(layer, inp);
+    layer.appendChild(knob);
+    layer.appendChild(inp);
+    var defVal = parseFloat(inp.defaultValue);
+    if (!isFinite(defVal)) defVal = parseFloat(inp.getAttribute('value'));
+    var rec = { input: inp, layer: layer, knob: knob, baseClass: baseClass, def: defVal };
+    inp.__gunKnob = rec;
+    layers.push(rec);
+    knob.style.setProperty('--knob-accent', accentFor(inp));
+
+    function onValue() { render(rec); }
+    inp.addEventListener('input', onValue);
+    inp.addEventListener('change', onValue);
+
+    function commit(v, isEnd) {
+      if (inp.disabled) return;
+      var nv = snap(inp, v);
+      if (parseFloat(inp.value) !== nv) {
+        inp.value = String(nv);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (isEnd) inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    var drag = null;
+    knob.addEventListener('pointerdown', function (ev) {
+      if (inp.disabled) return;
+      if (ev.button !== undefined && ev.button !== 0) return;
+      try { knob.focus({ preventScroll: true }); } catch (e) { knob.focus(); }
+      drag = { id: ev.pointerId, y: ev.clientY, v: parseFloat(inp.value), moved: false };
+      try { knob.setPointerCapture(ev.pointerId); } catch (e) {}
+      knob.classList.add('dragging');
+    });
+    knob.addEventListener('pointermove', function (ev) {
+      if (!drag || drag.id !== ev.pointerId) return;
+      if (drag.moved) ev.preventDefault();
+      var mn = minOf(inp), mx = maxOf(inp), span = mx - mn;
+      if (Math.abs(drag.y - ev.clientY) > 2) drag.moved = true;
+      var px = ev.shiftKey ? 560 : ev.altKey ? 52 : 150;
+      var next = drag.v + ((drag.y - ev.clientY) / px) * span;
+      commit(next, false);
+    });
+    function endDrag(ev) {
+      if (!drag || (ev && drag.id !== ev.pointerId)) return;
+      drag = null;
+      knob.classList.remove('dragging');
+      try { if (ev && ev.pointerId != null) knob.releasePointerCapture(ev.pointerId); } catch (e) {}
+      commit(parseFloat(inp.value), true);
+    }
+    knob.addEventListener('pointerup', endDrag);
+    knob.addEventListener('pointercancel', endDrag);
+    knob.addEventListener('lostpointercapture', function () {
+      if (drag) { drag = null; knob.classList.remove('dragging'); }
+    });
+
+    knob.addEventListener('wheel', function (ev) {
+      if (inp.disabled) return;
+      ev.preventDefault();
+      var mn = minOf(inp), mx = maxOf(inp), span = mx - mn, st = stepOf(inp);
+      var delta = ev.shiftKey ? st : Math.max(st, span / 100);
+      commit(parseFloat(inp.value) + (ev.deltaY < 0 ? delta : -delta), false);
+    }, { passive: false });
+
+    knob.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Tab' && ev.key !== 'Escape') ev.stopPropagation();
+      if (inp.disabled) return;
+      var mn = minOf(inp), mx = maxOf(inp), span = mx - mn, st = stepOf(inp);
+      var step = ev.shiftKey ? st : Math.max(st, span / 100);
+      var d = 0;
+      if (ev.key === 'ArrowUp' || ev.key === 'ArrowRight') d = step;
+      else if (ev.key === 'ArrowDown' || ev.key === 'ArrowLeft') d = -step;
+      else if (ev.key === 'PageUp') d = span / 10;
+      else if (ev.key === 'PageDown') d = -span / 10;
+      else if (ev.key === 'Home') { ev.preventDefault(); commit(mn, true); return; }
+      else if (ev.key === 'End') { ev.preventDefault(); commit(mx, true); return; }
+      else return;
+      ev.preventDefault();
+      commit(parseFloat(inp.value) + d, true);
+    });
+
+    knob.addEventListener('dblclick', function (ev) {
+      ev.preventDefault();
+      if (inp.disabled) return;
+      if (inp.hasAttribute('data-eq-band')) {
+        inp.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      } else if (isFinite(rec.def)) {
+        commit(rec.def, true);
+      }
+      render(rec);
+    });
+
+    render(rec);
+    return rec;
+  }
+
+  function scan(root) {
+    if (!root) return;
+    var list;
+    if (root.tagName === 'INPUT') list = [root];
+    else if (root.querySelectorAll) list = root.querySelectorAll('input[type="range"]');
+    else return;
+    for (var i = 0; i < list.length; i++) {
+      if (isKnobInput(list[i]) && !list[i].__gunKnob) makeLayer(list[i]);
+    }
+  }
+
+  function syncMode() {
+    var on = body.classList.contains('knobs');
+    for (var i = 0; i < layers.length; i++) {
+      var rec = layers[i];
+      rec.layer.className = 'knob-layer' + (on && rec.baseClass ? ' ' + rec.baseClass : '');
+      rec.knob.style.setProperty('--knob-accent', accentFor(rec.input));
+      render(rec);
+    }
+  }
+
+  function updateBtn() {
+    if (!btn) return;
+    var on = body.classList.contains('knobs');
+    var en = langIsEn();
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = 'POT';
+    btn.title = en
+      ? (on ? 'Knobs mode ON — click to return to sliders' : 'Switch all sliders to rotary knobs (potentiometers)')
+      : (on ? 'Modo knobs LIGADO — clique para voltar aos sliders' : 'Trocar todos os sliders por knobs giratórios (potenciômetros)');
+    btn.setAttribute('aria-label', btn.title);
+  }
+
+  function announce(on) {
+    var st = document.getElementById('status');
+    if (!st) return;
+    var en = langIsEn();
+    if (on) st.textContent = en
+      ? 'Rotary knobs on — drag ↑/↓ (Shift = fine, double-click = reset).'
+      : 'Knobs giratórios ligados — arraste ↑/↓ (Shift = fino, duplo clique = reset).';
+    else st.textContent = en ? 'Sliders restored.' : 'Sliders restaurados.';
+  }
+
+  function apply(on, say) {
+    body.classList.toggle('knobs', !!on);
+    try { localStorage.setItem(STORE, on ? '1' : '0'); } catch (e) {}
+    scan(document);
+    syncMode();
+    updateBtn();
+    if (say) announce(!!on);
+  }
+
+  scan(document);
+  var initial = false;
+  try { initial = localStorage.getItem(STORE) === '1'; } catch (e) {}
+  if (initial) apply(true, false);
+  else { syncMode(); updateBtn(); }
+
+  if (btn) btn.addEventListener('click', function () {
+    apply(!body.classList.contains('knobs'), true);
+  });
+
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(function (muts) {
+      var addedAny = false;
+      for (var m = 0; m < muts.length; m++) {
+        var added = muts[m].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var n = added[j];
+          if (!n || n.nodeType !== 1) continue;
+          if (n.classList && n.classList.contains('knob-layer')) continue;
+          scan(n);
+          addedAny = true;
+        }
+      }
+      if (addedAny && body.classList.contains('knobs')) syncMode();
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(updateBtn).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  }
+
+  window.gunKnobs = {
+    set: apply,
+    isOn: function () { return body.classList.contains('knobs'); },
+    scan: function () { scan(document); syncMode(); },
+    layers: function () { return layers; }
   };
 })();
 </script>
