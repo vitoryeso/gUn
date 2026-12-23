@@ -1865,20 +1865,20 @@
     -webkit-user-select: none; outline: none;
   }
   body.knobs .knob-ring {
-    position: absolute; inset: -5px; border-radius: 50%;
+    position: absolute; inset: 0; border-radius: 50%;
     background: conic-gradient(from 225deg,
       var(--knob-accent, #c7c7cc) 0deg calc(var(--p, 0.5) * 270deg),
-      #252731 calc(var(--p, 0.5) * 270deg) 270deg,
+      #2a2c36 calc(var(--p, 0.5) * 270deg) 270deg,
       transparent 270deg 360deg);
-    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
-    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.2px));
     pointer-events: none;
   }
   body.knobs .knob-face {
-    position: absolute; inset: 0; border-radius: 50%;
+    position: absolute; inset: 3px; border-radius: 50%;
     background: radial-gradient(circle at 50% 38%, #555970 0%, #343746 38%, #1b1d26 74%, #0d0e13 100%);
     border: 1px solid #050608;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -3px 6px rgba(0,0,0,.65);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 4px rgba(0,0,0,.65);
     pointer-events: none;
   }
   body.knobs .knob-ptr {
@@ -1900,11 +1900,18 @@
   body.knobs .knob-layer.xfader { width: 100%; height: auto; }
   body.knobs .knob-layer.xfader .knob { --knob-size: 32px; }
   body.knobs .xfader-block { flex: none; }
-  body.knobs .knob-layer.fx-amt { flex: 1; min-width: 22px; height: auto; }
-  body.knobs .knob-layer.fx-amt .knob { --knob-size: 20px; }
-  body.knobs .fx-row { min-height: 20px; }
-  body.knobs .out-row .knob-layer .knob { --knob-size: 20px; }
-  body.knobs .rack-outputs .out-block { gap: 1px 14px; }
+  body.knobs .knob-layer.fx-amt { flex: 1; min-width: 30px; height: auto; }
+  body.knobs .knob-layer.fx-amt .knob { --knob-size: 24px; }
+  body.knobs .fx-row { min-height: 24px; }
+  body.knobs .out-row .knob-layer .knob { --knob-size: 24px; }
+  body.knobs .rack-outputs { padding: 6px 12px; }
+  body.knobs .rack-outputs .out-block { gap: 0 14px; }
+  body.knobs .rack-outputs .out-head { min-height: 15px; }
+  body.knobs .rack-outputs .out-enable { height: 14px; padding: 1px 6px; }
+  body.knobs .rack-outputs .out-help { width: 14px; height: 14px; }
+  body.knobs .rack-outputs .out-row select { height: 18px; }
+  body.knobs .rack-outputs .out-row-test { min-height: 15px; padding: 0; }
+  body.knobs .rack-outputs .out-status { line-height: 1.1; }
   body.knobs .tempo .knob-layer .knob { --knob-size: 30px; }
   body.knobs .mixer-eq .knob-layer.eq-slider { min-height: 28px; }
   body.knobs .mixer-eq .knob-layer.eq-slider .knob { --knob-size: 20px; }
@@ -1917,13 +1924,21 @@
   body.mode-gunbar.knobs .knob-layer.eq-slider .knob { --knob-size: 24px; }
   body.mode-gunbar.knobs .knob-layer.eq-slider { min-height: 26px; }
   body.mode-gunbar.knobs .knob-layer.xfader .knob { --knob-size: 24px; }
-  body.mode-gunbar.knobs .knob-layer.fx-amt .knob { --knob-size: 14px; }
-  body.mode-gunbar.knobs .fx-row { min-height: 16px; }
-  body.mode-gunbar.knobs .out-row .knob-layer .knob { --knob-size: 14px; }
+  body.mode-gunbar.knobs .knob-layer.fx-amt .knob { --knob-size: 18px; }
+  body.mode-gunbar.knobs .fx-row { min-height: 18px; gap: 2px; }
+  body.mode-gunbar.knobs .rack-fx { gap: 2px; }
+  body.mode-gunbar.knobs .out-row .knob-layer .knob { --knob-size: 20px; }
+  body.mode-gunbar.knobs .rack-outputs { padding: 4px 7px; }
   body.mode-gunbar.knobs .rack-outputs .out-block { gap: 0 14px; }
+  body.mode-gunbar.knobs .rack-outputs .out-head { min-height: 13px; }
+  body.mode-gunbar.knobs .rack-outputs .out-enable { height: 13px; padding: 0 4px; }
   body.mode-gunbar.knobs .rack-outputs #sink-status { display: none; }
   body.mode-phone.knobs .knob-layer.vslider .knob { --knob-size: 44px; }
   body.mode-phone.knobs .knob-layer.eq-slider .knob { --knob-size: 36px; }
+  body.mode-phone.knobs .knob-layer.fx-amt .knob { --knob-size: 28px; }
+  body.mode-phone.knobs .fx-row { min-height: 30px; }
+  body.mode-phone.knobs .out-row .knob-layer .knob { --knob-size: 30px; }
+  body.mode-phone.knobs .rack-outputs .out-row select { height: 24px; }
 </style>
 </head>
 <body>
@@ -11844,7 +11859,18 @@
     k.setAttribute('aria-valuemax', String(mx));
     k.setAttribute('aria-valuenow', String(v));
     k.setAttribute('aria-disabled', inp.disabled ? 'true' : 'false');
+    rec.lastVal = String(inp.value);
+    rec.lastDisabled = !!inp.disabled;
   }
+
+  function syncValues() {
+    if (!body.classList.contains('knobs')) return;
+    for (var i = 0; i < layers.length; i++) {
+      var rec = layers[i];
+      if (rec.lastVal !== String(rec.input.value) || rec.lastDisabled !== !!rec.input.disabled) render(rec);
+    }
+  }
+  setInterval(syncValues, 150);
 
   function makeLayer(inp) {
     if (inp.__gunKnob) return inp.__gunKnob;
@@ -11975,6 +12001,7 @@
       rec.knob.style.setProperty('--knob-accent', accentFor(rec.input));
       render(rec);
     }
+    syncValues();
   }
 
   function updateBtn() {

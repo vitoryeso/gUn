@@ -9,6 +9,10 @@ Todas as mudanças relevantes do gUn. O formato segue [Keep a Changelog](https:/
 - **Repeat por deck**: botão `↻` no transporte de cada deck ativa loop nativo (`audio.loop`) e no `cueAudio`, persistido em `gun.repeat.v1` (`c991f13`).
 - **Modo POT (knobs giratórios)**: botão `POT` na topbar troca todos os sliders (faders A/B/MASTER, crossfader, tempo, FX, EQ do mixer/master, saídas e faixa de faders do phone) por knobs que giram; arraste ↑/↓ (Shift = fino, Alt = ultra-fino), scroll do mouse, teclado (setas/PageUp/PageDown/Home/End) e duplo clique reseta; estado salvo em `gun.knobs.v1`. O seek das faixas continua como barra de progresso.
 
+### Corrigido
+
+- **Knobs POT em FX e SAÍDAS**: knobs maiores (24 px no desktop, 20 px no gunbar, 28–30 px no phone), anel de progresso desenhado dentro do corpo (sem sobrepor linhas/botões vizinhos) e sincronização contínua com mudanças programáticas (AUTO PFL DLY, FLAT, `updateFxUI`/`updateCueLevelUI`).
+
 ## [1.6.0] — 2026-12-21
 
 ### Adicionado
